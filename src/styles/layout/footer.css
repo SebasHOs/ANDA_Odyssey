@@ -1,0 +1,5 @@
+/* ---------- pie ---------- */
+footer{padding:6px 18px;font:500 10px var(--mono);color:#52688E;letter-spacing:.12em;text-transform:uppercase;
+  border-top:1px solid var(--line);background:rgba(5,10,22,.86);display:flex;gap:18px}
+footer b{color:#7FB6D8;font-weight:600}
+footer span+span::before{content:'|';margin-right:18px;color:rgba(78,201,240,.3)}

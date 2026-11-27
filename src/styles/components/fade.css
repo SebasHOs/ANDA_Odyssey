@@ -1,0 +1,4 @@
+/* ---------- fundido de transicion ---------- */
+#fade{position:absolute;inset:0;background:#03050B;opacity:0;pointer-events:none;
+  transition:opacity .45s ease;z-index:8}
+#fade.on{opacity:1}

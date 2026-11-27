@@ -1,0 +1,32 @@
+type User @table {
+  email: String!
+  createdAt: Timestamp!
+  displayName: String
+  avatarUrl: String
+}
+
+type Thought @table {
+  content: String!
+  createdAt: Timestamp!
+  expiresAt: Timestamp!
+  status: String!
+  importanceLevel: Int
+  user: User!
+}
+
+type Category @table {
+  name: String!
+  colorCode: String!
+  user: User!
+}
+
+type Tagging @table(key: ["thought", "category"]) {
+  thought: Thought!
+  category: Category!
+}
+
+type Notification @table {
+  triggerAt: Timestamp!
+  message: String!
+  thought: Thought!
+}

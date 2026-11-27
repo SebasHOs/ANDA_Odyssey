@@ -1,0 +1,96 @@
+/* ---------- interfaz de telefono ----------
+   Todo cuelga de body.touch: en escritorio nada de esto se aplica.
+   La cabecera y el pie desaparecen para dar todo el alto al juego; sus botones
+   viven en el menu (ver ui/touch/MobileMenu.js). */
+body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+body.touch input{-webkit-user-select:text;user-select:text}
+body.touch header,body.touch footer,body.touch #bottom{display:none}
+body.touch #game{touch-action:none}
+body.touch .keys.for-keys,body.touch .keys-hint{display:none}
+body.touch .keys.for-touch{display:grid}
+
+/* panel informativo: oculto salvo que se pida en el menu */
+body.touch #hud{display:none}
+body.touch.show-info #hud{display:block;z-index:4;pointer-events:none;min-width:0;padding:8px 10px;opacity:.92;
+  top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:auto}
+body.touch #hud h3{margin-bottom:5px}
+body.touch #hud .row{padding:1px 0;font-size:9px;gap:12px}
+
+/* ayuda: tarjeta centrada que se cierra al tocarla o al empezar a jugar */
+body.touch #controls{display:block;z-index:7;left:50%;top:46%;bottom:auto;transform:translate(-50%,-50%);
+  width:min(350px,calc(100% - 28px));max-width:none;max-height:calc(100% - 20px);overflow-y:auto}
+body.touch #controls.hide{display:none}
+body.touch #controls .keys{gap:5px 10px}
+body.touch #controls .keys span{font-size:11px;line-height:1.3}
+
+/* avisos y dialogos: arriba, lejos de los pulgares */
+body.touch #toast{white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 124px);
+  top:calc(10px + env(safe-area-inset-top))}
+body.touch #dialog{z-index:7;bottom:auto;top:calc(8px + env(safe-area-inset-top));
+  width:min(560px,calc(100% - 132px));transform:translateX(-50%) translateY(-12px)}
+body.touch #dialog.show{transform:translateX(-50%)}
+body.touch #dlgText{min-height:0;font-size:12.5px;line-height:1.5}
+body.touch #dialog .acts button{padding:9px 14px}
+body.touch #terminalPanel{z-index:7;width:min(430px,calc(100% - 24px));max-height:calc(100% - 16px);overflow-y:auto}
+body.touch #hint{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100% - 420px);text-align:center}
+body.touch #sceneTitle .b{font-size:clamp(17px,5vw,34px);letter-spacing:.12em}
+
+/* registro, seleccion y desafio: que quepan y se puedan desplazar */
+body.touch #register,body.touch #challenge{overflow-y:auto;align-items:safe center;touch-action:pan-y}
+body.touch #register input{font-size:16px}                 /* menos de 16px hace que iOS amplie la pagina */
+body.touch #register .card{padding:18px 18px 16px}
+body.touch #challenge .card{padding:16px 20px 16px}
+body.touch #challenge .core{width:46px;height:60px;margin:10px auto 8px}
+body.touch #challenge h2{font-size:24px}
+body.touch #challenge p{font-size:12px;margin-bottom:12px}
+body.touch #charSelect{touch-action:pan-y;overscroll-behavior:contain}
+body.touch #charSelect .frame{padding:14px 12px 12px;max-width:100%}
+body.touch #charSelect h2{font-size:15px;letter-spacing:.16em;margin-bottom:10px}
+body.touch #charSelect .eyebrow{font-size:8.5px;letter-spacing:.2em;margin-bottom:5px}
+body.touch #selCards{display:grid;grid-template-columns:repeat(3,minmax(0,116px));gap:8px}
+body.touch #selCards .card{width:auto;padding:6px 6px 8px}
+body.touch #selCards .card:hover{transform:none}
+body.touch #selCards .card.on{transform:translateY(-3px)}
+body.touch #selCards .stagebox{height:136px;margin-bottom:6px}
+body.touch #selCards canvas{width:96px;height:128px;margin-bottom:4px}
+body.touch #selCards .ring{width:70px;height:16px;bottom:5px}
+body.touch #selCards .cname{font-size:11px;letter-spacing:.16em}
+body.touch #selCards .ctitle{font-size:6.5px;letter-spacing:.06em;margin:3px 0 0}
+body.touch #selCards .pick{display:none}
+body.touch #selInfo{margin-top:10px;min-height:0;font-size:11.5px}
+body.touch #selStart{margin-top:10px;padding:13px 26px;font-size:12.5px;letter-spacing:.16em}
+body.touch #selIntro{padding:10px 14px}
+
+/* cinematica: botones mas grandes y dentro de la zona segura */
+body.touch #cineUI .btns{right:calc(10px + env(safe-area-inset-right))}
+body.touch #cineUI button{padding:10px 12px}
+body.touch #cineSub{max-width:92%;padding:8px 12px 9px;font-size:clamp(12.5px,1.75vw,21px)}
+
+/* showcase: el panel se acopla y se puede desplazar */
+body.touch #showcaseUI{display:block;left:calc(8px + env(safe-area-inset-left));top:8px;width:236px;
+  max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:10px 11px}
+body.touch #showInfo{bottom:auto;top:calc(8px + env(safe-area-inset-top));white-space:normal;text-align:center;
+  width:max-content;max-width:calc(100% - 370px);padding:6px 12px;font-size:10px}
+
+@media (orientation:landscape){
+  /* una sola fila de personajes y la ficha junto a los botones */
+  body.touch #charSelect .eyebrow,body.touch #charSelect .cn{display:none}
+  body.touch #charSelect .frame{padding:8px 12px}
+  body.touch #charSelect h2{margin-bottom:7px}
+  body.touch #selCards{grid-template-columns:repeat(6,minmax(0,118px))}
+  body.touch #selInfo{margin-top:7px}
+  body.touch #selInfo ul{display:none}
+  body.touch #selInfo p{margin:3px 0 0}
+  body.touch #selStart{margin-top:8px;padding:11px 26px}
+  body.touch #selIntro{display:inline-block;margin:8px 0 0 8px}
+}
+@media (orientation:portrait){
+  /* en vertical los pulgares ocupan todo el borde inferior: los avisos suben */
+  body.touch #hint{bottom:calc(214px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+  body.touch #dialog{top:calc(56px + env(safe-area-inset-top));width:calc(100% - 20px)}
+  body.touch #toast{max-width:calc(100% - 116px);left:calc(50% - 26px)}
+  body.touch #showcaseUI{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));right:8px;width:auto;max-height:40%}
+  body.touch #showcaseUI .grid{grid-template-columns:repeat(3,1fr)}
+  body.touch #showInfo{max-width:calc(100% - 120px);left:calc(50% - 26px)}
+}

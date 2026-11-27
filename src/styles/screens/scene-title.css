@@ -1,0 +1,9 @@
+/* ---------- rotulo de escenario ---------- */
+#sceneTitle{position:absolute;left:0;right:0;top:19%;text-align:center;z-index:6;pointer-events:none;opacity:0}
+#sceneTitle.show{animation:stIn 3.2s ease both}
+@keyframes stIn{0%{opacity:0;transform:translateY(10px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+#sceneTitle .a{font:700 clamp(10px,1.1vw,13px) var(--mono);letter-spacing:.5em;color:var(--acc2);text-shadow:0 2px 0 #000,0 0 14px #000}
+#sceneTitle .b{font:700 clamp(20px,3vw,38px) var(--mono);letter-spacing:.2em;color:#F2F7FF;margin-top:6px;
+  text-shadow:0 2px 0 #000,0 0 26px rgba(0,0,0,.9),0 0 18px rgba(78,201,240,.45)}
+#sceneTitle .l{width:min(420px,60%);height:2px;margin:12px auto 0;
+  background:linear-gradient(90deg,transparent,var(--cy),transparent)}

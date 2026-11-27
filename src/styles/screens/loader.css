@@ -1,0 +1,13 @@
+/* ---------- cargador ---------- */
+#loader{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:15px;background:var(--grid),radial-gradient(900px 500px at 50% 40%,#0F1F44,#04070E 70%);
+  transition:opacity .45s}
+#loader.gone{opacity:0;pointer-events:none}
+#loader .t{font:700 22px var(--mono);letter-spacing:.34em;color:#F2F7FF;text-shadow:0 0 24px rgba(78,201,240,.45)}
+#loader .t span{color:var(--acc2)}
+#loader .tag{font:500 10px var(--mono);letter-spacing:.36em;color:var(--cy);margin-top:-6px}
+#loadTrack{width:280px;height:8px;padding:1px;border:1px solid var(--line2);background:rgba(4,10,22,.8);overflow:hidden}
+#loadBar{height:100%;width:0;
+  background:repeating-linear-gradient(90deg,var(--cy) 0 6px,transparent 6px 8px);box-shadow:0 0 12px rgba(78,201,240,.6);transition:width .12s linear}
+#loadLabel{font:500 10.5px var(--mono);color:var(--dim);letter-spacing:.2em;text-transform:uppercase}
+#loadLabel::before{content:'> ';color:var(--cy)}

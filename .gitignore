@@ -1,0 +1,19 @@
+node_modules/
+dist/
+
+# configuracion local (cada quien la suya)
+.env
+.env.local
+.env.*.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

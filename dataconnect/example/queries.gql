@@ -1,0 +1,76 @@
+mutation CreateUserData @auth(level: USER) {
+  user_upsert(data: {
+    id_expr: "auth.uid",
+    email: "user@example.com",
+    createdAt_expr: "request.time"
+  })
+
+  category_insert(data: {
+    name: "General",
+    colorCode: "#FFFFFF",
+    userId_expr: "auth.uid"
+  })
+
+  thought_insert(data: {
+    content: "My first thought",
+    createdAt_expr: "request.time",
+    expiresAt_expr: "request.time + duration('86400s')",
+    status: "active",
+    userId_expr: "auth.uid"
+  })
+}
+
+mutation UpdateUserData($thoughtId: UUID!, $newContent: String!) @auth(level: USER) {
+  thought_update(id: $thoughtId, data: { content: $newContent })
+}
+
+mutation DeleteUserData($thoughtId: UUID!) @auth(level: USER) {
+  thought_delete(id: $thoughtId)
+}
+
+query GetUserData @auth(level: USER) {
+  user(id_expr: "auth.uid") {
+    email
+    displayName
+    thoughts_on_user(orderBy: [{createdAt: DESC}]) {
+      content
+      status
+    }
+    categories_on_user {
+      name
+    }
+  }
+}
+
+query ListMyThoughts @auth(level: USER) {
+  thoughts(where: {userId: {eq_expr: "auth.uid"}}, limit: 20) {
+    id
+    content
+    createdAt
+  }
+}
+
+mutation CreateNotification($thoughtId: UUID!, $message: String!) @auth(level: USER) {
+  notification_insert(data: {
+    message: $message,
+    triggerAt_expr: "request.time",
+    thoughtId: $thoughtId
+  })
+}
+
+query ListNotifications @auth(level: USER) {
+  notifications(where: {thought: {userId: {eq_expr: "auth.uid"}}}) {
+    message
+    triggerAt
+    thought {
+      content
+    }
+  }
+}
+
+mutation AddTagging($thoughtId: UUID!, $categoryId: UUID!) @auth(level: USER) {
+  tagging_insert(data: {
+    thoughtId: $thoughtId,
+    categoryId: $categoryId
+  })
+}

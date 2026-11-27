@@ -1,0 +1,27 @@
+/* ---------- cinematica de introduccion ---------- */
+#cineUI{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .4s}
+#cineUI.show{opacity:1}
+#cineUI .bar{position:absolute;left:0;right:0;height:7%;background:#000}
+#cineUI .bar.t{top:0} #cineUI .bar.b{bottom:0}
+#cineUI .btns{position:absolute;right:16px;top:calc(7% + 12px);display:flex;gap:8px}
+#cineUI.show .btns{pointer-events:auto}
+#cineUI button{font-size:10px;padding:7px 12px;--fill:linear-gradient(180deg,rgba(10,22,46,.82),rgba(4,10,24,.82))}
+#cineCap{position:absolute;left:0;right:0;bottom:calc(7% + 26px);text-align:center;
+  font:400 clamp(16px,2.2vw,27px) var(--mono);letter-spacing:.12em;color:#F2F7FF;
+  text-shadow:0 2px 0 #000,0 0 24px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.9);
+  opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .9s ease}
+#cineCap.show{opacity:1;transform:none}
+/* texto de ANDA: panel de transmision que se escribe letra a letra */
+#cineSub{position:absolute;left:50%;bottom:calc(7% + 20px);transform:translateX(-50%);width:max-content;max-width:86%;
+  text-align:left;font:500 clamp(14px,1.75vw,21px)/1.45 var(--mono);letter-spacing:.05em;color:#EAF6FF;
+  padding:10px 20px 11px;background:var(--brk),var(--scan),rgba(2,8,22,.86);border:1px solid var(--line2);
+  box-shadow:0 0 30px rgba(40,140,240,.25);text-shadow:0 0 10px rgba(143,228,255,.45);opacity:0;transition:opacity .18s}
+#cineSub.show{opacity:1}
+#cineSub::before{content:'ANDA ▸ ';font-size:.72em;letter-spacing:.24em;color:var(--acc2);font-weight:700}
+#cineSub .caret{font-style:normal;color:var(--cy);animation:caret .7s steps(2,jump-none) infinite}
+#cineSubB{visibility:hidden}
+@keyframes caret{50%{opacity:0}}
+#stage.cine #hint,#stage.cine #toast{display:none}
+#stage.cine #worldUI,#stage.cine #bottom{pointer-events:none}
+#stage #worldUI,#stage #bottom{transition:opacity .9s ease}
+#stage.cine-hud #worldUI,#stage.cine-hud #bottom{opacity:0;pointer-events:none}

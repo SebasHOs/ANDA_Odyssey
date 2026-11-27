@@ -1,0 +1,26 @@
+/* ===================== INTERFAZ · ANDA AI ODYSSEY (HUD tecnologico) =====================
+   Punto de entrada de los estilos. El orden importa (cascada): no reordenar. */
+
+@import './tokens.css';
+@import './base.css';
+@import './layout/header.css';
+@import './components/buttons.css';
+@import './layout/stage.css';
+@import './components/panels.css';
+@import './components/toast.css';
+@import './components/showcase.css';
+@import './components/hint.css';
+@import './components/fade.css';
+@import './screens/register.css';
+@import './screens/character-select.css';
+@import './screens/cinematic.css';
+@import './screens/scene-title.css';
+@import './screens/challenge.css';
+@import './screens/loader.css';
+@import './layout/footer.css';
+@import './responsive.css';
+
+/* interfaz de telefono: solo actua con body.touch y va despues de todo lo anterior */
+@import './touch/controls.css';
+@import './touch/menu.css';
+@import './touch/layout.css';

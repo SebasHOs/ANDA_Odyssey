@@ -1,0 +1,28 @@
+/* ---------- menu del telefono ---------- */
+body.touch.playing #btnMenu{display:flex;position:absolute;z-index:9;width:44px;height:40px;padding:0;
+  flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+#btnMenu i{display:block;width:18px;height:2px;background:currentColor}
+
+body.touch #menu{display:flex;position:absolute;inset:0;z-index:13;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:rgba(3,6,14,.74);backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+body.touch #menu.show{opacity:1;visibility:visible}
+#menu .sheet{width:min(440px,calc(100% - 20px));max-height:calc(100% - 16px);overflow-y:auto;
+  touch-action:pan-y;overscroll-behavior:contain;padding:12px 14px 14px;border:1px solid var(--line2);
+  background:var(--brk),var(--scan),linear-gradient(180deg,#0D1A33,#070F20);
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 50px rgba(40,120,220,.18)}
+#menu .top{display:flex;align-items:center;justify-content:space-between}
+#menu h3{font:700 11px var(--mono);letter-spacing:.26em;color:var(--cy);text-transform:uppercase}
+#menu h3::before{content:'// ';color:var(--acc2);letter-spacing:0}
+#menu h4{font:600 9px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:10px 0 6px}
+#menu .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#menu .grid button{min-height:42px;padding:6px 4px;font-size:10px;letter-spacing:.07em;--c:6px}
+#menuClose{width:40px;height:34px;padding:0}
+#menuExtra{margin-top:6px}
+@media (orientation:landscape){
+  #menu .sheet{width:min(660px,calc(100% - 24px));padding:10px 14px 12px}
+  #menu .grid{grid-template-columns:repeat(4,1fr)}
+  #menu .grid button{min-height:38px}
+  #menu h4{margin:8px 0 5px}
+}

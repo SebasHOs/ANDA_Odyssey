@@ -1,0 +1,24 @@
+/* ---------- presentacion del desafio ---------- */
+#challenge{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  background:var(--grid),radial-gradient(800px 500px at 50% 45%,rgba(14,44,84,.90),rgba(3,6,14,.95) 75%);
+  backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .35s ease}
+#challenge.show{opacity:1;pointer-events:auto}
+#challenge .card{width:min(470px,90vw);text-align:center;padding:26px 30px 20px;border:1px solid var(--line2);
+  background:var(--brk),var(--scan),linear-gradient(180deg,#0D1A33,#070F20);
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(40,140,240,.22);transform:translateY(14px);transition:transform .35s ease}
+#challenge.show .card{transform:none}
+#challenge .eyebrow{font:700 10px var(--mono);letter-spacing:.28em;color:var(--cy);text-transform:uppercase}
+#challenge .eyebrow b{color:var(--acc2)}
+#challenge .core{width:64px;height:84px;margin:18px auto 12px;position:relative;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(120deg,#DFF7FF 0 34%,#4EC9F0 34% 66%,#1C6FA8 66%);
+  animation:coreFloat 2.6s ease-in-out infinite}
+#challenge .core i{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 45%)}
+@keyframes coreFloat{50%{transform:translateY(-6px);filter:brightness(1.25)}}
+#challenge h2{font:700 30px var(--mono);letter-spacing:.24em;color:#F2F7FF;text-shadow:0 0 22px rgba(78,201,240,.5)}
+#challenge h2 span{color:var(--cy)}
+#challenge .st{display:inline-flex;align-items:center;gap:8px;margin:10px 0 12px;padding:4px 12px;border:1px solid var(--line);
+  font:600 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--acc2);background:rgba(242,193,78,.07)}
+#challenge .st i{width:6px;height:6px;background:var(--acc2);animation:led 1.2s steps(2,jump-none) infinite}
+#challenge p{font-size:13px;line-height:1.6;color:#A9BAD8;margin-bottom:16px}
+#challenge button{padding:12px 22px;font-size:12px;--c:9px}
+#challenge .keys-hint{margin-top:12px;font:500 10.5px var(--mono);letter-spacing:.08em;color:#5F7397}

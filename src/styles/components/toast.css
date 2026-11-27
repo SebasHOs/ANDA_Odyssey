@@ -1,0 +1,7 @@
+/* ---------- aviso emergente ---------- */
+#toast{position:absolute;left:50%;top:18px;transform:translate(-50%,-14px);
+  background:var(--scan),rgba(6,12,26,.94);border:1px solid var(--line2);border-left:3px solid var(--acc2);color:#E4EEFF;
+  padding:9px 16px;border-radius:2px;font:500 11.5px var(--mono);letter-spacing:.08em;opacity:0;transition:.25s;z-index:6;
+  box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 22px rgba(78,201,240,.14);pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast b{color:var(--acc2)}

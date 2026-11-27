@@ -1,0 +1,5 @@
+/* ---------- escenario ---------- */
+#stage{position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:var(--grid),#04070E}
+#game{display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+  box-shadow:0 0 0 1px rgba(78,201,240,.22),0 0 34px rgba(40,120,220,.16),0 24px 70px rgba(0,0,0,.7)}

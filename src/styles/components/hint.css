@@ -1,0 +1,9 @@
+/* ---------- aviso de interaccion ---------- */
+#hint{position:absolute;left:50%;bottom:74px;transform:translate(-50%,10px);
+  background:var(--scan),rgba(6,12,26,.92);border:1px solid var(--line2);color:#E4EEFF;
+  padding:8px 18px;border-radius:2px;font:500 12px var(--mono);letter-spacing:.08em;z-index:5;
+  opacity:0;transition:.18s;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 20px rgba(78,201,240,.16)}
+#hint::before,#hint::after{content:'';position:absolute;top:50%;width:10px;height:1px;background:var(--cy)}
+#hint::before{left:-11px} #hint::after{right:-11px}
+#hint.show{opacity:1;transform:translate(-50%,0)}
+#hint kbd{margin:0 3px}

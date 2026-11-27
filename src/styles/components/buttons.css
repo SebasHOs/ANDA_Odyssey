@@ -1,0 +1,19 @@
+/* ---------- botones: esquinas cortadas, borde luminoso y barrido al pasar el cursor ---------- */
+button{
+  --c:7px; --bd:var(--line2); --fill:linear-gradient(180deg,rgba(16,32,62,.94),rgba(7,15,32,.94));
+  position:relative;isolation:isolate;overflow:hidden;cursor:pointer;border:0;background:var(--bd);
+  font:600 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#BFD9F7;
+  padding:8px 13px;transition:color .15s;
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+}
+button::before{content:'';position:absolute;inset:1px;z-index:-2;background:var(--fill);
+  clip-path:polygon(calc(var(--c) - .6px) 0,100% 0,100% calc(100% - var(--c) + .6px),calc(100% - var(--c) + .6px) 100%,0 100%,0 calc(var(--c) - .6px))}
+button::after{content:'';position:absolute;inset:0;z-index:-1;transform:translateX(-120%);
+  background:linear-gradient(100deg,transparent 30%,rgba(143,228,255,.30) 50%,transparent 70%);transition:transform .5s ease}
+button:hover{--bd:var(--hi);--fill:linear-gradient(180deg,rgba(26,56,104,.96),rgba(10,26,54,.96));color:#fff}
+button:hover::after{transform:translateX(120%)}
+button:active{--fill:linear-gradient(180deg,rgba(40,110,160,.9),rgba(20,60,110,.9))}
+button:focus-visible{outline:none;--bd:#fff}
+button.on{--bd:var(--cy);--fill:linear-gradient(180deg,rgba(38,128,178,.82),rgba(12,58,104,.86));
+  color:#fff;text-shadow:0 0 8px rgba(143,228,255,.85)}
+button.sm{--c:5px;padding:6px 9px;font-size:10px}

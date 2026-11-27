@@ -1,0 +1,69 @@
+/* Modo "Interior": ESCENARIO 1 · interior de HARMAN AME B3.
+   La escena resuelve puertas y desafio; este modo la conecta con el motor. */
+
+import { NO_INPUT } from '../config/gameConfig.js';
+import { ENTRANCE_LAYOUT as L } from '../scenes/entrance/layout.js';
+
+export class InteriorMode {
+  constructor(game) { this.game = game; this.leaving = false; }
+
+  bounds() {
+    const sc = this.game.interior;
+    return { x0: 9, x1: sc.W - 9, y0: 100, y1: sc.H - 3 };
+  }
+  sceneSize() {
+    const sc = this.game.interior;
+    return { w: sc.W, h: sc.H + this.game.viewPadBottom() };
+  }
+
+  onKey(k) {
+    const g = this.game, p = g.player;
+    if (g.interior.locked) return;               // secuencia o desafio abiertos
+    if (k === ' ') p.jump(g.interior);
+    if (k === 'e') g.interior.interact(g);
+    if (k === '1') p.startAction('wave');
+    if (k === '2') p.startAction('celebrate');
+    if (k === 'r') { g.interior.arrive(p); g.centerCamera(); g.ui.toast('Posicion restablecida'); }
+  }
+
+  /* llega por el acceso principal, mirando al norte */
+  enter() {
+    const g = this.game;
+    g.setMode('interior');
+    g.interior.arrive(g.player);
+    g.centerCamera();
+    g.fade(false);
+    g.ui.sceneTitle('ESCENARIO 1', 'INTERIOR HARMAN AME B3');
+  }
+
+  /* vuelve a la fachada con un fundido */
+  exit() {
+    const g = this.game;
+    if (this.leaving) return;
+    this.leaving = true;
+    g.input.enabled = false;
+    g.fade(true);
+    setTimeout(() => {
+      g.spawn.entrance = { x: (L.doorX0 + L.doorX1) / 2, y: L.plazaBack + 18 };
+      g.setMode('entrance');
+      g.spawn.interior = null;                        // la proxima entrada vuelve al acceso principal
+      g.player.dir = 0;                               // sale de espaldas a las puertas
+      g.entrance.doorT = 1; g.entrance.doorOpening = false;   // se cierran tras el jugador
+      g.input.enabled = true;
+      this.leaving = false;
+      g.fade(false);
+      g.ui.toast('Has salido al <b>exterior</b> de HARMAN AME B3');
+    }, 480);
+  }
+
+  update(dt) {
+    const g = this.game, sc = g.interior, p = g.player;
+    p.update(dt, sc.locked ? NO_INPUT : g.input, g.interiorCol, g);
+    sc.update(dt, g);
+    const sz = this.sceneSize();
+    g.camera.update(dt, p, g.renderer.vw, g.renderer.vh, sz.w, sz.h);   // seguimiento suave
+    g.fitCamera(sz);
+    sc.draw(g.renderer.ctx, g.camera, g);
+    g.ui.updateHUD();
+  }
+}

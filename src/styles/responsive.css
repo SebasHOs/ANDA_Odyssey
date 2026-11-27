@@ -1,0 +1,4 @@
+/* Adaptacion de la interfaz de escritorio a ventanas pequenas y a "reducir movimiento". */
+@media (max-width:1020px){ .sys{display:none} }
+@media (max-width:860px){ #controls,#showcaseUI{display:none} #hud{min-width:0;font-size:11px} .sub{display:none} }
+@media (prefers-reduced-motion:reduce){ .logo::after,.sys i,button::after{animation:none;transition:none} }

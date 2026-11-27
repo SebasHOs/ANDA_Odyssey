@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="ANDA AI ODYSSEY · The future is yours to build. Videojuego de la Semana de la IA.">
+<meta name="theme-color" content="#050912">
+<title>ANDA AI ODYSSEY</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"></div>
+    <div>
+      <h1><span>ANDA</span> AI ODYSSEY</h1>
+      <div class="sub">The future is yours to build</div>
+    </div>
+    <div class="grow"></div>
+    <div class="sys"><i></i>Sistema en línea</div>
+    <div class="modes" id="modeBar">
+      <button id="btnEntrance" class="on">▣ Entrada</button>
+      <button id="btnInterior">▦ Interior</button>
+      <button id="btnWorld">◆ Mundo</button>
+      <button id="btnShow">◈ Character Showcase</button>
+      <button id="btnHelp" class="on">? Controles</button>
+    </div>
+  </header>
+
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <div id="worldUI">
+      <div class="panel" id="hud">
+        <h3>Panel informativo</h3>
+        <div class="row"><span>Operador</span><b id="hudName">—</b></div>
+        <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
+        <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
+        <div class="row"><span>Estado</span><b id="hudState">IDLE</b></div>
+        <div class="row"><span>Direccion</span><b id="hudDir">Sur</b></div>
+        <div class="row"><span>Coordenadas</span><b id="hudPos">0, 0</b></div>
+        <div class="row"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
+        <div class="row"><span>FPS</span><b id="hudFps">60</b></div>
+        <div class="row"><span>Zoom</span><b id="hudZoom">x2</b></div>
+      </div>
+
+      <div class="panel" id="controls">
+        <h3>Controles</h3>
+        <div class="keys for-touch">
+          <kbd>Joystick</kbd><span>Mover (8 direcciones)</span>
+          <kbd>A fondo</kbd><span>Empuja el joystick al borde para correr</span>
+          <kbd>E</kbd><span>Interactuar: hablar, abrir puertas, usar</span>
+          <kbd>Saltar</kbd><span>Saltar</span>
+          <kbd>Saludar</kbd><span>Saludar y celebrar con los botones pequeños</span>
+          <kbd>Menú</kbd><span>Escenarios, personaje, nombre, zoom</span>
+          <kbd>Girar</kbd><span>En horizontal se ve más escenario</span>
+        </div>
+        <div class="keys for-keys">
+          <kbd>W A S D</kbd><span>Mover (8 direcciones)</span>
+          <kbd>↑ ← ↓ →</kbd><span>Mover</span>
+          <kbd>Shift</kbd><span>Correr</span>
+          <kbd>Espacio</kbd><span>Saltar</span>
+          <kbd>E</kbd><span>Interactuar (con animacion)</span>
+          <kbd>1</kbd><span>Saludar</span>
+          <kbd>2</kbd><span>Celebrar</span>
+          <kbd>3</kbd><span>Ataque simulado</span>
+          <kbd>4</kbd><span>Animacion especial</span>
+          <kbd>R</kbd><span>Restablecer posicion</span>
+          <kbd>C</kbd><span>Cambiar de modo</span>
+          <kbd>H</kbd><span>Ocultar este panel</span>
+          <kbd>Rueda</kbd><span>Zoom pixel-perfect</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="showcaseUI">
+      <h3>Animacion</h3>
+      <div class="grid" id="animList">
+        <button data-a="idle" class="on">Idle</button>
+        <button data-a="walk">Walk</button>
+        <button data-a="run">Run</button>
+        <button data-a="jump">Jump</button>
+        <button data-a="wave">Wave</button>
+        <button data-a="celebrate">Celebrate</button>
+        <button data-a="attack">Attack</button>
+        <button data-a="special">Special</button>
+        <button data-a="interact">Interact</button>
+      </div>
+      <h3 class="gap">Direccion</h3>
+      <div id="dirList">
+        <button data-d="5">↖ NO</button><button data-d="4">↑ N</button><button data-d="3">↗ NE</button>
+        <button data-d="6">← O</button><button id="btnSpin">⟳</button><button data-d="2">→ E</button>
+        <button data-d="7">↙ SO</button><button data-d="0" class="on">↓ S</button><button data-d="1">↘ SE</button>
+      </div>
+      <div class="grid gap">
+        <button id="btnPause">❚❚ Pausar</button>
+        <button id="btnStep">▶| Fotograma</button>
+      </div>
+      <div class="ctl"><span>Escala</span><input id="showScale" type="range" min="2" max="7" value="5"></div>
+      <div class="ctl"><label><input id="showGrid" type="checkbox" checked> Mostrar guias</label></div>
+    </div>
+    <div id="showInfo"></div>
+
+    <div class="panel" id="dialog">
+      <div class="who" id="dlgWho">Erudito de los terrenos</div>
+      <div id="dlgText"></div>
+      <div class="acts">
+        <button id="dlgClose" class="sm">Cerrar</button>
+        <button id="dlgNext" class="sm on">Continuar ▸</button>
+      </div>
+    </div>
+
+    <div class="panel" id="terminalPanel">
+      <h3>Terminal de diagnostico</h3>
+      <div id="termBody"></div>
+      <div class="acts">
+        <button id="termClose" class="sm">Cerrar</button>
+      </div>
+    </div>
+
+    <div id="bottom">
+      <div class="panel" id="toolBar">
+        <button id="btnZoomOut" class="sm">−</button>
+        <button id="btnZoomReset" class="sm">Zoom 1:2</button>
+        <button id="btnZoomIn" class="sm">+</button>
+        <button id="btnFollow" class="sm on">⦿ Seguir</button>
+        <button id="btnName" class="sm">▤ Nombre</button>
+        <button id="btnChar" class="sm">✦ Personaje</button>
+        <button id="btnIntro" class="sm">▶ Intro</button>
+      </div>
+    </div>
+
+    <div id="hint"></div>
+
+    <!-- ============ controles tactiles (solo se muestran con body.touch) ============ -->
+    <div id="touch" class="off" aria-hidden="true">
+      <div id="joyZone">
+        <div id="joy"><div class="base"><i></i><i></i><i></i><i></i></div><div class="knob"></div></div>
+      </div>
+      <div id="pad">
+        <div class="tb act" data-key="e"><b>E</b><small>Acción</small></div>
+        <div class="tb jump" data-key=" ">
+          <svg viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6"/></svg><small>Saltar</small>
+        </div>
+        <div class="tb sm wave" data-key="1">
+          <svg viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4.1-2.1l-2.9-4a1.5 1.5 0 0 1 2.4-1.8L8 13z"/></svg><small>Saludar</small>
+        </div>
+        <div class="tb sm cheer" data-key="2">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg><small>Celebrar</small>
+        </div>
+        <div class="tb sm atk world-only" data-key="3">
+          <svg viewBox="0 0 24 24"><path d="M4 20C7 12 12 7 20 4M20 4l-6.5.8M20 4l-.8 6.5M4 20l3.2-.6M4 20l.6-3.2"/></svg><small>Ataque</small>
+        </div>
+        <div class="tb sm spc world-only" data-key="4">
+          <svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.4 3.4M15.6 15.6L19 19M19 5l-3.4 3.4M8.4 15.6L5 19"/><circle cx="12" cy="12" r="2.2"/></svg><small>Especial</small>
+        </div>
+      </div>
+    </div>
+    <button id="btnMenu" aria-label="Menú"><i></i><i></i><i></i></button>
+    <div id="menu">
+      <div class="sheet">
+        <div class="top"><h3>Menú</h3><button id="menuClose" class="sm" aria-label="Cerrar">✕</button></div>
+        <h4>Ir a</h4>
+        <div class="grid" id="menuModes"></div>
+        <h4>Jugador y vista</h4>
+        <div class="grid" id="menuTools"></div>
+        <div class="grid" id="menuExtra">
+          <button id="mReset" class="sm">↺ Posición inicial</button>
+          <button id="mInfo" class="sm">▤ Panel info</button>
+          <button id="mFull" class="sm">Pantalla completa</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cineUI">
+      <div class="bar t"></div><div class="bar b"></div>
+      <div id="cineCap"></div>
+      <div id="cineSub"><span id="cineSubA"></span><i class="caret">▌</i><span id="cineSubB"></span></div>
+      <div class="btns">
+        <button id="cineSound">♪ Sonido: ON</button>
+        <button id="cineSkip">SALTAR CINEMÁTICA ▸▸</button>
+      </div>
+    </div>
+    <div id="sceneTitle"><div class="a"></div><div class="b"></div><div class="l"></div></div>
+    <div id="fade"></div>
+
+    <div id="challenge">
+      <div class="card">
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Acceso 01</div>
+        <div class="core"><i></i></div>
+        <h2>DESAFÍO <span>01</span></h2>
+        <div class="st"><i></i>Núcleo 01 · en preparación</div>
+        <p>Has llegado al acceso del primer desafío. El minijuego se integrará aquí en la siguiente etapa del proyecto.</p>
+        <button id="chBack" class="on">◂ Regresar al escenario</button>
+        <div class="keys-hint"><kbd>Esc</kbd> o <kbd>Enter</kbd> para regresar</div>
+      </div>
+    </div>
+
+    <div id="register">
+      <div class="card">
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
+        <h2>HARMAN <span>AME B3</span></h2>
+        <p>Registra tu nombre para generar el gafete de visitante. El guardia de la entrada te saludara con el.</p>
+        <label for="regName">Nombre del operador</label>
+        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="off" spellcheck="false">
+        <button id="regOk" class="on">Registrar y entrar ▸</button>
+      </div>
+    </div>
+
+    <div id="charSelect">
+      <div class="frame">
+        <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de operador</div>
+        <h2>ELIGE A TU <span>PERSONAJE</span></h2>
+        <div id="selCards"></div>
+        <div id="selInfo"></div>
+        <button id="selStart">COMENZAR AVENTURA ▸</button>
+        <button id="selIntro">▶ VER CINEMÁTICA DE INTRODUCCIÓN</button>
+        <div class="keys-hint"><kbd>←</kbd> <kbd>→</kbd> cambiar · <kbd>Enter</kbd> comenzar</div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <footer>
+    <span><b>ANDA AI ODYSSEY</b></span>
+    <span><b>Canvas 2D</b> · sprites procedurales</span>
+    <span><b>6</b> personajes · <b>8</b> direcciones</span>
+    <span><b>0</b> recursos externos</span>
+  </footer>
+</div>
+
+<div id="loader">
+  <div class="t"><span>ANDA</span> AI ODYSSEY</div>
+  <div class="tag">THE FUTURE IS YOURS TO BUILD</div>
+  <div id="loadTrack"><div id="loadBar"></div></div>
+  <div id="loadLabel">Iniciando…</div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

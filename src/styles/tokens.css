@@ -1,0 +1,23 @@
+/* Variables de diseno: colores, tipografias y texturas del HUD. */
+:root{
+  --bg:#050912; --bg2:#0A1222; --panel:rgba(6,12,26,.90);
+  --line:rgba(78,201,240,.20); --line2:rgba(78,201,240,.46);
+  --txt:#E4EEFF; --dim:#7F94B8; --acc:#4EC9F0; --acc2:#F2C14E; --cy:#4EC9F0; --hi:#8FE4FF;
+  --mono:"Cascadia Code","JetBrains Mono","SF Mono","Roboto Mono",Consolas,"Liberation Mono",Menlo,ui-monospace,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --shadow:0 12px 36px rgba(0,0,0,.6);
+  /* esquinas de mira para paneles */
+  --brk:
+    linear-gradient(var(--cy),var(--cy)) 0 0/12px 2px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 0 0/2px 12px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 100% 0/12px 2px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 100% 0/2px 12px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 0 100%/12px 2px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 0 100%/2px 12px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 100% 100%/12px 2px no-repeat,
+    linear-gradient(var(--cy),var(--cy)) 100% 100%/2px 12px no-repeat;
+  --scan:repeating-linear-gradient(0deg,rgba(143,228,255,.035) 0 1px,transparent 1px 3px);
+  --grid:
+    linear-gradient(rgba(78,201,240,.045) 1px,transparent 1px) 0 0/34px 34px,
+    linear-gradient(90deg,rgba(78,201,240,.045) 1px,transparent 1px) 0 0/34px 34px;
+}

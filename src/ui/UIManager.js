@@ -1,0 +1,340 @@
+/* Interfaz HTML superpuesta al lienzo: paneles, dialogos, registro, seleccion
+   de personaje, avisos y HUD. Es el unico modulo (junto con LoadingScreen y la
+   cinematica) que toca el DOM; el motor le pide cosas por metodos. */
+
+import { registry, byId, ANIMS } from '../characters/index.js';
+import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
+import { MobileMenu } from './touch/MobileMenu.js';
+
+export class UIManager {
+  constructor(game) {
+    this.game = game;
+    this.profile = game.profile;        // persistencia del jugador (local + nube)
+    this.$ = id => document.getElementById(id);
+    this.worldLines = [
+      'Bienvenida a los <b>Terrenos de Entrenamiento</b>. Cada pixel de tu armadura fue reconstruido con codigo, sin una sola imagen externa.',
+      game.touch
+        ? 'Empuja el <b>joystick</b> hasta el borde para correr y mira como la capa reacciona al viento. Los botones pequenos saludan y celebran.'
+        : 'Prueba <b>Shift</b> para correr y mira como la capa reacciona al viento. El <b>1</b> saluda, el <b>2</b> celebra.',
+      game.touch
+        ? 'Si quieres estudiar tu propio diseno, abre el modo <b>Character Showcase</b> desde el menu.'
+        : 'Si quieres estudiar tu propio diseno, abre el modo <b>Character Showcase</b> desde el panel inferior.'
+    ];
+    this.dialogLines = this.worldLines;
+    this.dialogIndex = 0;
+    this.hintActive = false;            // hay un aviso de interaccion en pantalla?
+    this.bind();
+    if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
+  }
+  bind() {
+    const g = this.game;
+    this.$('btnEntrance').onclick = () => g.setMode('entrance');
+    this.$('btnWorld').onclick = () => g.setMode('world');
+    this.$('btnInterior').onclick = () => g.setMode('interior');
+    this.$('chBack').onclick = () => this.closeChallenge();
+    window.addEventListener('keydown', ev => {
+      if (!this.challengeOpen) return;
+      if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); this.closeChallenge(); }
+    });
+    this.$('regOk').onclick = () => this.submitName();
+    this.$('regName').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); this.submitName(); }
+    });
+    this.$('btnName').onclick = () => this.askName(true);
+    this.$('btnChar').onclick = () => this.openSelect();
+    this.$('selStart').onclick = () => this.startAdventure();
+    this.$('selIntro').onclick = () => this.startAdventure(true);
+    this.$('btnIntro').onclick = () => this.replayIntro();
+    window.addEventListener('keydown', ev => {
+      if (!this.selOpen) return;
+      const ids = registry.map(c => c.id);
+      const i = ids.indexOf(this.selId);
+      if (ev.key === 'ArrowRight' || ev.key === 'd') this.pick(ids[(i + 1) % ids.length]);
+      else if (ev.key === 'ArrowLeft' || ev.key === 'a') this.pick(ids[(i + ids.length - 1) % ids.length]);
+      else if (ev.key === 'Enter') this.startAdventure();
+    });
+    this.$('btnShow').onclick = () => g.setMode('showcase');
+    this.$('btnHelp').onclick = () => this.toggleHelp();
+    this.$('btnZoomIn').onclick = () => g.setZoom(g.camera.zoom + 1);
+    this.$('btnZoomOut').onclick = () => g.setZoom(g.camera.zoom - 1);
+    this.$('btnZoomReset').onclick = () => g.setZoom(g.defaultZoom());
+    this.$('btnFollow').onclick = () => {
+      g.camera.follow = !g.camera.follow;
+      this.$('btnFollow').classList.toggle('on', g.camera.follow);
+      this.toast('Camara: ' + (g.camera.follow ? 'siguiendo al personaje' : 'libre'));
+    };
+    this.$('dlgNext').onclick = () => this.nextDialog();
+    this.$('dlgClose').onclick = () => this.closeDialog();
+    this.$('termClose').onclick = () => this.closeTerminal();
+    // showcase
+    document.querySelectorAll('#animList button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#animList button').forEach(o => o.classList.remove('on'));
+        b.classList.add('on');
+        g.show.anim = b.dataset.a; g.show.frame = 0; g.show.t = 0;
+      };
+    });
+    document.querySelectorAll('#dirList button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#dirList button').forEach(o => o.classList.remove('on'));
+        b.classList.add('on');
+        g.show.dir = parseInt(b.dataset.d, 10); g.show.spin = false;
+        this.$('btnSpin').classList.remove('on');
+      };
+    });
+    this.$('btnSpin').onclick = () => {
+      g.show.spin = !g.show.spin;
+      this.$('btnSpin').classList.toggle('on', g.show.spin);
+    };
+    this.$('btnPause').onclick = () => {
+      g.show.paused = !g.show.paused;
+      this.$('btnPause').textContent = g.show.paused ? '▶ Reanudar' : '❚❚ Pausar';
+    };
+    this.$('btnStep').onclick = () => {
+      const n = ANIMS[g.show.anim].frames;
+      g.show.paused = true;
+      this.$('btnPause').textContent = '▶ Reanudar';
+      g.show.frame = (g.show.frame + 1) % n;
+    };
+    this.$('showScale').oninput = e => { g.show.scale = parseInt(e.target.value, 10); };
+    this.$('showGrid').onchange = e => { g.show.grid = e.target.checked; };
+  }
+  /* ------------------------- registro del jugador ------------------- */
+  loadName() { return this.profile.getName(); }
+  saveName(n) { this.profile.setName(n); }
+  askName(force) {
+    const g = this.game;
+    const stored = this.loadName();
+    if (stored && !force) {
+      g.playerName = stored; this.$('hudName').textContent = stored;
+      this.openSelect();
+      return;
+    }
+    g.input.enabled = false;
+    const box = this.$('register');
+    box.classList.add('show');
+    const inp = this.$('regName');
+    inp.value = stored || '';
+    setTimeout(() => inp.focus(), 60);
+  }
+  submitName() {
+    const inp = this.$('regName');
+    let n = (inp.value || '').trim().replace(/[<>]/g, '').slice(0, 18);
+    if (!n) n = 'Visitante';
+    this.game.playerName = n;
+    this.saveName(n);
+    this.$('hudName').textContent = n;
+    this.$('register').classList.remove('show');
+    this.toast('Registro completado · <b>' + n + '</b>');
+    // tras el registro inicial llega la seleccion de personaje
+    if (!this.game.started) this.openSelect();
+    else this.game.input.enabled = true;
+  }
+  /* ----------------------- seleccion de personaje ------------------- */
+  loadChar() { return byId(this.profile.getCharacterId()).id; }
+  saveChar(id) { this.profile.setCharacterId(id); }
+  buildSelect() {
+    // las tarjetas se generan a partir del registro: anadir un personaje no toca este codigo
+    const host = this.$('selCards');
+    host.innerHTML = '';
+    this.selCanvases = [];
+    registry.forEach((def, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.id = def.id;
+      card.style.setProperty('--acc', def.accent);
+      card.style.animationDelay = (i * 90) + 'ms';
+      card.innerHTML =
+        '<div class="stagebox"><div class="ring"></div><canvas width="' + CFG.SPR_W + '" height="' + CFG.SPR_H + '"></canvas></div>' +
+        '<div class="cname">' + def.name + '</div>' +
+        '<div class="ctitle">' + def.title + '</div>' +
+        '<button class="pick">Seleccionar</button>';
+      card.onclick = () => this.pick(def.id);
+      host.appendChild(card);
+      const cv = card.querySelector('canvas');
+      const cx = cv.getContext('2d');
+      cx.imageSmoothingEnabled = false;
+      this.selCanvases.push({ id: def.id, cx });
+    });
+  }
+  pick(id) {
+    this.selId = id;
+    document.querySelectorAll('#selCards .card').forEach(c => {
+      const on = c.dataset.id === id;
+      c.classList.toggle('on', on);
+      c.querySelector('.pick').textContent = on ? '\u2713 Seleccionado' : 'Seleccionar';
+    });
+    // ficha del personaje elegido (texto comun bajo las tarjetas)
+    const def = byId(id);
+    const info = this.$('selInfo');
+    info.style.setProperty('--acc', def.accent);
+    info.innerHTML = '<b>' + def.name + '</b> <i>' + def.title + '</i><p>' + def.blurb + '</p>' +
+      '<ul>' + def.traits.map(t => '<li>' + t + '</li>').join('') + '</ul>';
+  }
+  openSelect() {
+    if (!this.selCanvases) this.buildSelect();
+    this.pick(this.game.chars.charId);
+    this.selOpen = true;
+    this.game.input.enabled = false;
+    this.$('charSelect').classList.add('show');
+  }
+  tickSelect(time) {
+    if (!this.selOpen) return;
+    const a = ANIMS.idle;
+    const f = Math.floor(time * a.fps) % a.frames;
+    for (const s of this.selCanvases) {
+      s.cx.clearRect(0, 0, CFG.SPR_W, CFG.SPR_H);
+      s.cx.drawImage(this.game.chars.getFor(s.id, 0, 'idle', f), 0, 0);
+    }
+  }
+  /* ----------------------- interior: desafio y rotulo de escenario ---- */
+  openChallenge() {
+    this.challengeOpen = true;
+    this.game.input.enabled = false;
+    this.hint('');
+    this.$('challenge').classList.add('show');
+    setTimeout(() => this.$('chBack').focus(), 80);
+  }
+  closeChallenge() {
+    if (!this.challengeOpen) return;
+    this.challengeOpen = false;
+    this.$('challenge').classList.remove('show');
+    this.$('chBack').blur();
+    this.game.input.enabled = true;
+    if (this.game.interior) this.game.interior.closeChallenge();
+  }
+  sceneTitle(top, main) {
+    const el = this.$('sceneTitle');
+    el.querySelector('.a').textContent = top;
+    el.querySelector('.b').textContent = main;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._stT);
+    this._stT = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+  /* ----------------------- cinematica de introduccion ---------------- */
+  introSeen() { return this.profile.isIntroSeen(); }
+  markIntro() { this.profile.markIntroSeen(); }
+  startAdventure(forceIntro) {
+    if (!this.selOpen) return;
+    const g = this.game;
+    // la intro se muestra la primera vez (o si se pide desde el menu)
+    const intro = !!g.cine && (forceIntro === true || !this.introSeen());
+    if (intro) g.cine.unlockAudio();          // el audio solo puede nacer dentro de un gesto del usuario
+    this.selOpen = false;
+    g.fade(true);
+    this.$('charSelect').classList.remove('show');
+    setTimeout(() => {
+      const def = g.setCharacter(this.selId);
+      this.saveChar(def.id);
+      g.started = true;
+      if (intro) g.playIntro();
+      else {
+        g.input.enabled = true;
+        this.toast('<b>' + def.name + '</b> · ' + def.title);
+      }
+      g.fade(false);
+    }, 420);
+  }
+  replayIntro() {
+    const g = this.game;
+    if (!g.cine || !g.started || g.mode === 'cine' || g.cut.phase !== 'none' || this.selOpen) return;
+    g.cine.unlockAudio();
+    g.input.enabled = false;
+    g.fade(true);
+    setTimeout(() => { g.playIntro(); g.fade(false); }, 420);
+  }
+
+  hint(html) {
+    const el = this.$('hint');
+    if (html && this.$('dialog').classList.contains('show')) html = '';
+    this.hintActive = !!html;
+    if (!html) { el.classList.remove('show'); return; }
+    if (el.dataset.msg !== html) { el.innerHTML = html; el.dataset.msg = html; }
+    el.classList.add('show');
+  }
+  openGuardDialog() {
+    const n = this.game.playerName || 'Visitante';
+    this.$('dlgWho').textContent = 'Guardia de seguridad';
+    this.dialogIndex = 0;
+    this.dialogLines = [
+      '\u00a1Buenos d\u00edas, <b>' + n + '</b>! Bienvenido a HARMAN AME B3. Puedes pasar, por favor.',
+      'La entrada principal est\u00e1 justo a mi derecha. Pulsa <b>E</b> frente a las puertas y te abrir\u00e1n el acceso.'
+    ];
+    this.$('dlgText').innerHTML = this.dialogLines[0];
+    this.$('dialog').classList.add('show');
+  }
+
+  toggleHelp() {
+    const el = this.$('controls');
+    el.classList.toggle('hide');
+    this.$('btnHelp').classList.toggle('on', !el.classList.contains('hide'));
+  }
+  hideHelp() { if (!this.$('controls').classList.contains('hide')) this.toggleHelp(); }
+  toast(html) {
+    const t = this.$('toast');
+    t.innerHTML = html;
+    t.classList.add('show');
+    clearTimeout(this._tt);
+    this._tt = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  openDialog() {
+    this.$('dlgWho').textContent = 'Erudito de los terrenos';
+    this.dialogLines = this.worldLines;
+    this.dialogIndex = 0;
+    this.$('dlgText').innerHTML = this.dialogLines[0];
+    this.$('dialog').classList.add('show');
+  }
+  nextDialog() {
+    this.dialogIndex++;
+    if (this.dialogIndex >= this.dialogLines.length) return this.closeDialog();
+    this.$('dlgText').innerHTML = this.dialogLines[this.dialogIndex];
+  }
+  closeDialog() { this.$('dialog').classList.remove('show'); }
+  dialogOpen() { return this.$('dialog').classList.contains('show'); }
+  openTerminal() {
+    const g = this.game;
+    this.$('termBody').innerHTML =
+      '<div class="row"><span>Resolucion del sprite</span><b>' + CFG.SPR_W + ' x ' + CFG.SPR_H + ' px</b></div>' +
+      '<div class="row"><span>Fotogramas en cache</span><b>' + g.chars.cache.size + '</b></div>' +
+      '<div class="row"><span>Direcciones</span><b>8 (frontal, 3/4, perfil, espalda)</b></div>' +
+      '<div class="row"><span>Animaciones</span><b>' + Object.keys(ANIMS).length + '</b></div>' +
+      '<div class="row"><span>Mapa</span><b>' + g.world.w + ' x ' + g.world.h + ' px</b></div>' +
+      '<div class="row"><span>Colisionadores</span><b>' + g.world.colliders.length + '</b></div>' +
+      '<div class="row"><span>Props en escena</span><b>' + g.world.props.length + '</b></div>' +
+      '<div class="row"><span>Escalado</span><b>nearest-neighbor x' + g.camera.zoom + '</b></div>';
+    this.$('terminalPanel').classList.add('show');
+  }
+  updateHUD() {
+    const g = this.game, p = g.player;
+    this.$('hudZone').textContent = g.mode === 'interior' ? g.interior.zoneAt(p.x, p.y)
+      : g.mode === 'entrance' ? 'Exterior · Entrada' : g.mode === 'world' ? 'Jardín' : '—';
+    this.$('hudState').textContent = p.state;
+    this.$('hudDir').textContent = DIR_LABEL[DIRS[p.dir]] + ' (' + DIRS[p.dir] + ')';
+    this.$('hudPos').textContent = Math.round(p.x) + ', ' + Math.round(p.y);
+    this.$('hudAnim').textContent = p.animName + ' · f' + p.anim.frame;
+    this.$('hudFps').textContent = g.fps.toFixed(0);
+    this.$('hudZoom').textContent = 'x' + g.camera.zoom;
+  }
+
+  /* ------------------- estado visual que el motor pide cambiar ------------------- */
+  /* botones de modo y paneles propios de cada modo */
+  showMode(m) {
+    this.$('btnInterior').classList.toggle('on', m === 'interior');
+    this.$('btnEntrance').classList.toggle('on', m === 'entrance');
+    this.$('btnWorld').classList.toggle('on', m === 'world');
+    this.$('btnShow').classList.toggle('on', m === 'showcase');
+    this.$('showcaseUI').classList.toggle('show', m === 'showcase');
+    this.$('worldUI').classList.toggle('hide', m === 'showcase');
+  }
+  fade(on) { this.$('fade').classList.toggle('on', on); }
+  closeTerminal() { this.$('terminalPanel').classList.remove('show'); }
+  setHudCharacter(name) { this.$('hudChar').textContent = name; }
+  setHudZoom(zoom) { this.$('hudZoom').textContent = 'x' + zoom; }
+  updateShowcase(s, a) {
+    this.$('showInfo').innerHTML =
+      '<b>' + s.anim.toUpperCase() + '</b> · fotograma ' + (s.frame + 1) + '/' + a.frames +
+      ' · ' + a.fps + ' fps · direccion <b>' + DIR_LABEL[DIRS[s.dir]] + '</b> · escala x' + s.scale;
+    document.querySelectorAll('#dirList button').forEach(b =>
+      b.classList.toggle('on', parseInt(b.dataset.d, 10) === s.dir));
+  }
+}

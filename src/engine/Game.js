@@ -1,0 +1,314 @@
+/* ============================================================================
+   ANDA AI ODYSSEY  ·  MOTOR
+   Game es el orquestador: crea los sistemas, arranca la carga, reparte cada
+   fotograma al modo activo y ofrece a escenas y UI un puñado de servicios
+   comunes (camara, fundido, sprite del jugador, cambio de modo).
+
+   Modos: 'entrance' | 'interior' | 'world' | 'showcase' (ver src/modes)
+          'cine' (cinematica de introduccion; toma el control del lienzo)
+   ========================================================================== */
+
+import { ANIMS, byId } from '../characters/index.js';
+import { ASSETS } from '../config/assets.js';
+import { CFG, SPAWN } from '../config/gameConfig.js';
+import { drawInteractPrompt } from '../graphics/prompt.js';
+import { EntranceMode } from '../modes/EntranceMode.js';
+import { InteriorMode } from '../modes/InteriorMode.js';
+import { ShowcaseMode } from '../modes/ShowcaseMode.js';
+import { WorldMode } from '../modes/WorldMode.js';
+import { Cinematic } from '../scenes/cinematic/Cinematic.js';
+import { EntranceScene } from '../scenes/entrance/EntranceScene.js';
+import { InteriorCollision } from '../scenes/interior/InteriorCollision.js';
+import { InteriorScene } from '../scenes/interior/InteriorScene.js';
+import { InteractionManager } from '../scenes/world/InteractionManager.js';
+import { World } from '../scenes/world/World.js';
+import { LoadingScreen } from '../ui/LoadingScreen.js';
+import { TouchControls } from '../ui/touch/TouchControls.js';
+import { UIManager } from '../ui/UIManager.js';
+import { clamp } from '../utils/math.js';
+import { Camera } from './Camera.js';
+import { CharacterRenderer } from './CharacterRenderer.js';
+import { BandCollision } from './collision/BandCollision.js';
+import { CollisionSystem } from './collision/CollisionSystem.js';
+import { InputManager } from './InputManager.js';
+import { Player } from './Player.js';
+import { Renderer } from './Renderer.js';
+
+export class Game {
+  /**
+   * @param {object} deps
+   * @param {object} deps.profile  servicio de perfil del jugador (ver services/playerProfile.js)
+   * @param {boolean} [deps.touch] true en telefonos y tabletas: controles tactiles y zoom automatico
+   */
+  constructor({ profile, touch = false }) {
+    this.profile = profile;
+    this.touch = touch;
+    this.touchControls = null;
+    this.canvas = document.getElementById('game');
+    this.renderer = new Renderer(this.canvas);
+    this.camera = new Camera();
+    this.input = new InputManager();
+    this.chars = new CharacterRenderer();
+    this.mode = 'world';
+    this.fps = 60; this._fpsT = 0; this._fpsN = 0;
+    this.chestGlow = 0;
+    this.time = 0;
+    this.show = { anim: 'idle', dir: 0, frame: 0, t: 0, scale: 5, spin: false, paused: false, grid: true };
+    this.cut = { phase: 'none', t: 0 };          // secuencia de la puerta de entrada
+    this.playerName = '';
+    this.started = false;
+    this._warm = null;
+    this.spawn = { world: null, entrance: null, interior: null };
+    this.modes = {
+      world: new WorldMode(this),
+      entrance: new EntranceMode(this),
+      interior: new InteriorMode(this),
+      showcase: new ShowcaseMode(this)
+    };
+  }
+
+  /* ------------------------------------------------------------- arranque */
+  async boot() {
+    const loader = new LoadingScreen();
+    loader.label('Construyendo el escenario...');
+    await new Promise(r => setTimeout(r, 30));
+    this.world = new World();
+    this.collision = new CollisionSystem(this.world);
+    this.player = new Player(SPAWN.world.x, SPAWN.world.y);
+    this.interaction = new InteractionManager(this);
+    this.ui = new UIManager(this);
+    this.cine = new Cinematic(this);
+    if (this.touch) this.touchControls = new TouchControls(this);
+
+    this.chars.setCharacter(this.ui.loadChar());
+    loader.label('Generando fotogramas del avatar...');
+    const list = ['idle', 'walk', 'run', 'jump'];
+    let total = 0;
+    for (const a of list) total += ANIMS[a].frames * 8;
+    const it = this.chars.prewarm(list);
+    let done = 0;
+    await new Promise(resolve => {
+      const step = () => {
+        const t0 = performance.now();
+        while (performance.now() - t0 < 12) {
+          const r = it.next();
+          if (r.done) { resolve(); return; }
+          done++;
+        }
+        loader.progress(done / total);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    // escenario 1: interior de la planta (unica imagen del juego)
+    loader.label('Cargando el interior de la planta...');
+    this.interior = new InteriorScene();
+    this.interiorCol = new InteriorCollision(this.interior);
+    try { await this.interior.load(ASSETS.interiorImage); }
+    catch (err) { console.error(err); }
+    loader.complete();
+    loader.label('Listo');
+    loader.hide();
+
+    // escena de entrada a la planta
+    this.entrance = new EntranceScene();
+    this.entranceCol = new BandCollision(this.entrance);
+    this.spawn.world = { ...SPAWN.world };
+    this.spawn.entrance = { ...SPAWN.entrance };
+    this.player.x = this.spawn.entrance.x;
+    this.player.y = this.spawn.entrance.y;
+    this.player.dir = 4;
+    this.mode = 'entrance';
+    this.ui.askName();
+
+    this.setZoom(this.defaultZoom());
+    this.landscape = this.isLandscape();
+    window.addEventListener('resize', () => this.onResize());
+    this.canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (this.mode === 'cine') return;
+      this.setZoom(this.camera.zoom + (e.deltaY < 0 ? 1 : -1));
+    }, { passive: false });
+    this.bindKeys();
+    this.camera.x = this.player.x - this.renderer.vw / 2;
+    this.camera.y = this.player.y - this.renderer.vh / 2;
+    this.last = performance.now();
+    requestAnimationFrame(t => this.loop(t));
+  }
+
+  /* teclas globales; el resto las atiende el modo activo */
+  bindKeys() {
+    this.input.onKey = k => {
+      if (this.mode === 'cine') return;
+      if (k === 'h') this.ui.toggleHelp();
+      if (k === 'c') this.setMode(this.mode === 'world' ? 'showcase' : 'world');
+      if (k === 'Escape') { this.ui.closeDialog(); this.ui.closeTerminal(); }
+      const mode = this.modes[this.mode];
+      if (mode && mode.onKey) mode.onKey(k);
+    };
+  }
+
+  /* --------------------------------------------------------------- bucle */
+  loop(now) {
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    dt = Math.min(dt, 1 / 20);          // delta time limitado
+    this._fpsT += dt; this._fpsN++;
+    if (this._fpsT >= 0.4) { this.fps = this._fpsN / this._fpsT; this._fpsT = 0; this._fpsN = 0; }
+    this.time += dt;
+
+    if (this._warm) {                      // genera sprites sin bloquear el juego
+      const t0 = performance.now();
+      while (performance.now() - t0 < 3) { if (this._warm.next().done) { this._warm = null; break; } }
+    }
+    this.ui.tickSelect(this.time);
+    if (this.mode === 'cine') this.cine.frame();
+    else (this.modes[this.mode] || this.modes.showcase).update(dt);
+    if (this.touchControls) this.touchControls.update();
+
+    this.input.endFrame();
+    requestAnimationFrame(t => this.loop(t));
+  }
+
+  /* ------------------------------------------------------------- modos */
+  setMode(m) {
+    if (this.mode === 'cine') return;                          // bloqueado durante la cinematica
+    if (m === 'interior' && !(this.interior && this.interior.ready)) return;
+    const prev = this.mode;
+    if (prev !== m && (prev === 'world' || prev === 'entrance' || prev === 'interior')) {
+      this.spawn[prev] = { x: this.player.x, y: this.player.y };
+    }
+    if (prev === 'interior' && m !== 'interior') {       // deja el interior en reposo
+      this.interior.seq = null;
+      this.ui.closeChallenge();
+      this.fade(false);
+    }
+    this.mode = m;
+    this.ui.showMode(m);
+    if (m === 'showcase') { this.ui.closeDialog(); this.ui.closeTerminal(); }
+    if (m === 'world' || m === 'entrance' || m === 'interior') {
+      const sp = this.spawn[m] || (m === 'interior' ? this.interior.entry : null);
+      if (sp) { this.player.x = sp.x; this.player.y = sp.y; }
+      this.player.vx = this.player.vy = this.player.z = this.player.vz = 0;
+      this.player.actionLock = false; this.player.state = 'IDLE';
+      const sz = this.sceneSize();
+      this.camera.x = clamp(this.player.x - this.renderer.vw / 2, 0, Math.max(0, sz.w - this.renderer.vw));
+      this.camera.y = clamp(this.player.y - this.renderer.vh / 2, 0, Math.max(0, sz.h - this.renderer.vh));
+    }
+    this.ui.hint('');
+    this.renderer.resize(m === 'showcase' ? 1 : this.camera.zoom);
+  }
+  /* modo que define el escenario fisico actual (showcase y cine usan el del jardin) */
+  sceneMode() {
+    return this.mode === 'entrance' || this.mode === 'interior' ? this.modes[this.mode] : this.modes.world;
+  }
+  bounds() { return this.sceneMode().bounds(); }
+  sceneSize() { return this.sceneMode().sceneSize(); }
+  enterInterior() { this.modes.interior.enter(); }
+  exitInterior() { this.modes.interior.exit(); }
+
+  /* ----------------------------------------------------------- personaje */
+  /* cambia el personaje jugable; el resto del motor no necesita saber cual es */
+  setCharacter(id) {
+    const def = byId(id);
+    this.chars.setCharacter(def.id);
+    this.chars.purge(def.id);
+    this._warm = this.chars.prewarm(['idle', 'walk', 'run', 'jump', 'interact']);
+    this.ui.setHudCharacter(def.name);
+    return def;
+  }
+  drawPlayerSprite(ctx, cx, cy) {
+    const P = this.player;
+    const sprite = this.chars.get(P.dir, P.anim.name, P.anim.frame);
+    const sx = Math.round(P.x - cx - CFG.SPR_W / 2);
+    const sy = Math.round(P.y - cy - CFG.FOOT - P.z);
+    this.renderer.shadow(ctx, Math.round(P.x - cx), Math.round(P.y - cy), 13 - P.z * 0.05, 0.34 - P.z * 0.0022);
+    ctx.drawImage(sprite, sx, sy);
+  }
+  drawPrompt(ctx, x, y) { drawInteractPrompt(ctx, x, y); }
+
+  /* ------------------------------------------------------ camara y vista */
+  fade(on) { this.ui.fade(on); }
+  setZoom(z) {
+    this.camera.zoom = clamp(Math.round(z), CFG.ZOOM_MIN, CFG.ZOOM_MAX);
+    this.renderer.resize(this.camera.zoom);
+    this.ui.setHudZoom(this.camera.zoom);
+  }
+  /* zoom inicial: fijo en escritorio; en tactil, el mayor zoom entero que deja ver
+     al menos 360 x 300 px de mundo (en un telefono casi siempre es 1) */
+  defaultZoom() { return this.touch ? this.fitZoom(300) : CFG.ZOOM_DEF; }
+  fitZoom(minViewH) {
+    const stage = this.canvas.parentElement;
+    const z = Math.min(Math.floor(stage.clientHeight / minViewH), Math.floor(stage.clientWidth / 360));
+    return clamp(z, CFG.ZOOM_MIN, CFG.ZOOM_MAX);
+  }
+  /* la intro esta compuesta para una vista de unos 350 px de alto */
+  cineZoom() {
+    const stage = this.canvas.parentElement;
+    const z = Math.round(stage.clientHeight / 350);
+    return clamp(this.touch ? Math.min(z, Math.floor(stage.clientWidth / 360)) : z, CFG.ZOOM_MIN, CFG.ZOOM_MAX);
+  }
+  /* margen inferior de la camara (px de mundo). En tactil los pulgares tapan el borde
+     inferior de la pantalla: el escenario puede subir ese tanto para que el personaje
+     nunca quede debajo de los controles. En escritorio es 0. */
+  viewPadBottom() {
+    if (!this.touch) return 0;
+    return Math.round((this.isLandscape() ? 64 : 210) / this.camera.zoom);
+  }
+  isLandscape() {
+    const stage = this.canvas.parentElement;
+    return stage.clientWidth >= stage.clientHeight;
+  }
+  onResize() {
+    // al girar el telefono cambia la forma de la pantalla: se recalcula el zoom
+    if (this.touch && this.mode !== 'showcase' && this.isLandscape() !== this.landscape) {
+      this.landscape = this.isLandscape();
+      this.setZoom(this.mode === 'cine' ? this.cineZoom() : this.fitZoom(300));
+      return;
+    }
+    this.renderer.resize(this.camera.zoom);
+  }
+  centerCamera() {
+    const sz = this.sceneSize(), r = this.renderer, p = this.player;
+    this.camera.x = clamp(p.x - r.vw / 2, 0, Math.max(0, sz.w - r.vw));
+    this.camera.y = clamp(p.y - 26 - r.vh / 2, 0, Math.max(0, sz.h - r.vh));
+    this.fitCamera(sz);
+  }
+  /* si la vista es mayor que el escenario, este queda centrado */
+  fitCamera(sz) {
+    const r = this.renderer;
+    if (r.vw > sz.w) this.camera.x = -Math.round((r.vw - sz.w) / 2);
+    if (r.vh > sz.h) this.camera.y = -Math.round((r.vh - sz.h) / 2);
+  }
+
+  /* ------------------------------------------- cinematica de intro */
+  playIntro() {
+    if (!this.cine || this.mode === 'cine') return;
+    this.ui.closeDialog();
+    this.ui.closeTerminal();
+    this.cut.phase = 'none'; this.cut.t = 0;
+    this.entrance.doorT = 0; this.entrance.doorOpening = false;
+    if (this.mode !== 'entrance') this.setMode('entrance');   // recoge los paneles del modo anterior
+    this.mode = 'cine';
+    this.input.enabled = false;                                // el jugador no tiene el control
+    this.input.keys = Object.create(null);
+    this.setZoom(this.cineZoom());
+    this.cine.start();
+  }
+  endIntro(skipped) {
+    const sp = { ...SPAWN.entrance };
+    this.spawn.entrance = sp;
+    this.mode = 'entrance';
+    if (this.touch) this.setZoom(this.fitZoom(300));          // la intro pudo usar otro zoom
+    this.setMode('entrance');
+    const P = this.player;
+    P.x = sp.x; P.y = sp.y; P.dir = 4;
+    P.anim.play('idle', true);
+    this.camera.x = clamp(P.x - this.renderer.vw / 2, 0, Math.max(0, this.sceneSize().w - this.renderer.vw));
+    this.input.enabled = true;                                 // control devuelto
+    this.ui.markIntro();
+    this.ui.updateHUD();
+    if (skipped) this.fade(false);
+    this.ui.toast('Bienvenido a <b>ANDA AI ODYSSEY</b>' + (this.playerName ? ', ' + this.playerName : ''));
+  }
+}

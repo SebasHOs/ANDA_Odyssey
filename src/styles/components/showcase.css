@@ -1,0 +1,20 @@
+/* ---------- showcase ---------- */
+#showcaseUI{position:absolute;left:14px;top:14px;width:258px;opacity:0;pointer-events:none;
+  transition:.2s;z-index:4}
+#showcaseUI.show{opacity:1;pointer-events:auto}
+#showcaseUI .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+#dirList{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:4px}
+#dirList button{padding:7px 0;font-size:10.5px;letter-spacing:.06em}
+#showcaseUI button{--c:5px;padding:7px 4px;font-size:10.5px}
+#showInfo{position:absolute;left:50%;bottom:62px;white-space:nowrap;transform:translateX(-50%);
+  background:var(--scan),var(--panel);border:1px solid var(--line2);border-radius:2px;padding:8px 18px;
+  font:500 11px var(--mono);letter-spacing:.08em;color:var(--dim);opacity:0;transition:.2s;z-index:4;box-shadow:var(--shadow)}
+#showcaseUI.show ~ #showInfo{opacity:1}
+#showInfo b{color:var(--hi)}
+.ctl{display:flex;align-items:center;gap:8px;color:var(--dim);font:500 10.5px var(--mono);letter-spacing:.08em;
+  text-transform:uppercase;margin-top:9px}
+input[type=range]{flex:1;accent-color:var(--cy)}
+input[type=checkbox]{accent-color:var(--cy)}
+#worldUI.hide{display:none}
+#showcaseUI h3.gap{margin-top:12px}
+#showcaseUI .grid.gap{margin-top:8px}
