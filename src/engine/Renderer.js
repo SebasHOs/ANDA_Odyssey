@@ -1,4 +1,4 @@
-/* Lienzo principal: resolucion interna por zoom entero (nearest-neighbor) y sombras. */
+/* Lienzo principal: resolución interna ajustada a la vista (nearest-neighbor) y sombras. */
 
 export class Renderer {
   constructor(canvas) {
@@ -7,15 +7,16 @@ export class Renderer {
     this.ctx.imageSmoothingEnabled = false;
     this.vw = 0; this.vh = 0;
   }
-  resize(zoom) {
+  resize(zoom, bufferZoom = zoom) {
     const host = this.canvas.parentElement;
-    const cw = host.clientWidth, chh = host.clientHeight;
-    const vw = Math.max(240, Math.floor(cw / zoom));
-    const vh = Math.max(160, Math.floor(chh / zoom));
-    this.vw = vw; this.vh = vh;
-    this.canvas.width = vw; this.canvas.height = vh;
-    this.canvas.style.width = (vw * zoom) + 'px';
-    this.canvas.style.height = (vh * zoom) + 'px';
+    const w = host.clientWidth, h = host.clientHeight;
+    this.vw = Math.max(1, Math.round(w / zoom));
+    this.vh = Math.max(1, Math.round(h / zoom));
+    // Se reutiliza el mismo búfer durante la transición entre dos niveles.
+    const bw = Math.max(1, Math.round(w / bufferZoom)), bh = Math.max(1, Math.round(h / bufferZoom));
+    if (this.canvas.width !== bw) this.canvas.width = bw;
+    if (this.canvas.height !== bh) this.canvas.height = bh;
+    this.ctx.setTransform(bw / this.vw, 0, 0, bh / this.vh, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
   }
   shadow(ctx, x, y, w, a) {

@@ -132,7 +132,7 @@ Resumen (el paso a paso está en [docs/FIREBASE.md](docs/FIREBASE.md)):
 
 **Ajustar la jugabilidad.** Velocidades, salto, zoom y cámara están en `src/config/gameConfig.js`.
 
-**Cambiar el mapa del interior.** Zonas transitables, obstáculos y puertas están en `src/scenes/interior/interiorMap.js`, en coordenadas de la imagen.
+**Cambiar el mapa del interior.** El croquis sirve como guía y cada unidad equivale a tres píxeles de juego. La planta y la estación de Test se definen en `src/scenes/interior/interiorMap.js`. Las áreas de producción y Warehouse se editan en `src/scenes/interior/productionMap.js`. La animación de los robots y el arte de los equipos están en `productionArt.js`. Los pasillos se definen en múltiplos de un mosaico de 12 unidades. Las salas del ala de servicios, sus puertas, muebles y asientos se editan en `src/scenes/interior/ameWing.js`. El dibujo de los muebles combina el atlas original con las piezas de `ameFurniture.js`. Ejecuta `npm run test:pilot` para comprobar los recorridos, las restricciones, los 66 asientos y las actividades.
 
 **Cambiar una actividad.** La puerta del desafío y el menú llaman a `UIManager.openChallenge`. Define contenido y soluciones en `server/courses.js`, ventanas en `server/calendar.js` y puntuación en `server/worker.js`. El servidor comprueba el vencimiento y resuelve los reenvíos. El navegador solicita la pregunta y muestra el resultado. El final incluye tres decisiones de demostración con resultado propio.
 

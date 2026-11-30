@@ -27,6 +27,9 @@ export class UIManager {
     this.dialogIndex = 0;
     this.hintActive = false;            // hay un aviso de interaccion en pantalla?
     this.bind();
+    this.bindPanel('hud', 'mInfo', !game.touch);
+    this.bindPanel('controls', 'btnHelp', false);
+    if (!game.touch) this.bindPanel('toolsDock', null, true);
     this.board = new EventBoard(this);
     if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
   }
@@ -56,9 +59,9 @@ export class UIManager {
     });
     this.$('btnShow').onclick = () => g.setMode('showcase');
     this.$('btnHelp').onclick = () => this.toggleHelp();
-    this.$('btnZoomIn').onclick = () => g.setZoom(g.camera.zoom + 1);
-    this.$('btnZoomOut').onclick = () => g.setZoom(g.camera.zoom - 1);
-    this.$('btnZoomReset').onclick = () => g.setZoom(g.defaultZoom());
+    this.$('btnZoomIn').onclick = () => g.adjustZoom(0.15);
+    this.$('btnZoomOut').onclick = () => g.adjustZoom(-0.15);
+    this.$('btnZoomReset').onclick = () => { if (g.mode !== 'showcase' && g.mode !== 'cine') g.setZoom(g.defaultZoom(), true); };
     this.$('btnFollow').onclick = () => {
       g.camera.follow = !g.camera.follow;
       this.$('btnFollow').classList.toggle('on', g.camera.follow);
@@ -272,10 +275,10 @@ export class UIManager {
     setTimeout(() => { g.playIntro(); g.fade(false); }, 420);
   }
 
-  hint(html) {
+  hint(html, actionable = true) {
     const el = this.$('hint');
     if (html && this.$('dialog').classList.contains('show')) html = '';
-    this.hintActive = !!html;
+    this.hintActive = !!html && actionable;
     if (!html) { el.classList.remove('show'); return; }
     if (el.dataset.msg !== html) { el.innerHTML = html; el.dataset.msg = html; }
     el.classList.add('show');
@@ -292,12 +295,23 @@ export class UIManager {
     this.$('dialog').classList.add('show');
   }
 
-  toggleHelp() {
-    const el = this.$('controls');
-    el.classList.toggle('hide');
-    this.$('btnHelp').classList.toggle('on', !el.classList.contains('hide'));
+  bindPanel(id, triggerId, defaultOpen) {
+    const panel = this.$(id), button = triggerId && this.$(triggerId);
+    const key = 'panel.' + id, saved = localStore.get(key);
+    panel.open = saved === null ? defaultOpen : saved === 'open';
+    const sync = () => {
+      if (!button) return;
+      button.setAttribute('aria-expanded', String(panel.open));
+      button.classList.toggle('on', panel.open);
+    };
+    sync();
+    panel.addEventListener('toggle', () => {
+      sync();
+      localStore.set(key, panel.open ? 'open' : 'closed');
+    });
   }
-  hideHelp() { if (!this.$('controls').classList.contains('hide')) this.toggleHelp(); }
+  toggleHelp() { this.$('controls').open = !this.$('controls').open; }
+  hideHelp() { this.$('controls').open = false; }
   toast(html) {
     const t = this.$('toast');
     t.innerHTML = html;
@@ -343,7 +357,7 @@ export class UIManager {
     this.$('hudPos').textContent = Math.round(p.x) + ', ' + Math.round(p.y);
     this.$('hudAnim').textContent = p.animName + ' · f' + p.anim.frame;
     this.$('hudFps').textContent = g.fps.toFixed(0);
-    this.$('hudZoom').textContent = 'x' + g.camera.zoom;
+    this.$('hudZoom').textContent = Number(g.camera.zoom.toFixed(2)) + '×';
   }
 
   /* ------------------- estado visual que el motor pide cambiar ------------------- */
@@ -359,7 +373,6 @@ export class UIManager {
   fade(on) { this.$('fade').classList.toggle('on', on); }
   closeTerminal() { this.$('terminalPanel').classList.remove('show'); }
   setHudCharacter(name) { this.$('hudChar').textContent = name; }
-  setHudZoom(zoom) { this.$('hudZoom').textContent = 'x' + zoom; }
   updateShowcase(s, a) {
     this.$('showInfo').innerHTML =
       '<b>' + s.anim.toUpperCase() + '</b> · fotograma ' + (s.frame + 1) + '/' + a.frames +

@@ -8,7 +8,7 @@ export const CFG = {
   MAP_W: 58, MAP_H: 44,
   SPR_W: SPR_W, SPR_H: SPR_H,
   FOOT: GROUND,            // linea de suelo dentro del sprite
-  WALK: 68, RUN: 132,         // px/s
+  WALK: 74.8, RUN: 145.2,    // px/s al caminar y correr, con teclado o joystick
   ACCEL: 620, FRICTION: 760,
   JUMP_V: 190, GRAVITY: 560,
   ZOOM_MIN: 1, ZOOM_MAX: 4, ZOOM_DEF: 2,

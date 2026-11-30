@@ -27,7 +27,7 @@
       <button id="btnInterior">▦ Interior</button>
       <button id="btnWorld">◆ Mundo</button>
       <button id="btnShow">◈ Character Showcase</button>
-      <button id="btnHelp" class="on">? Controles</button>
+      <button id="btnHelp" aria-controls="controls">? Controles</button>
     </div>
   </header>
 
@@ -35,8 +35,8 @@
     <canvas id="game"></canvas>
 
     <div id="worldUI">
-      <div class="panel" id="hud">
-        <h3>Panel informativo</h3>
+      <details class="panel" id="hud">
+        <summary>Panel informativo</summary>
         <div class="row"><span>Operador</span><b id="hudName">—</b></div>
         <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
         <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
@@ -46,10 +46,10 @@
         <div class="row"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
         <div class="row"><span>FPS</span><b id="hudFps">60</b></div>
         <div class="row"><span>Zoom</span><b id="hudZoom">x2</b></div>
-      </div>
+      </details>
 
-      <div class="panel" id="controls">
-        <h3>Controles</h3>
+      <details class="panel" id="controls">
+        <summary>Controles</summary>
         <div class="keys for-touch">
           <kbd>Joystick</kbd><span>Mover (8 direcciones)</span>
           <kbd>A fondo</kbd><span>Empuja el joystick al borde para correr</span>
@@ -71,10 +71,10 @@
           <kbd>4</kbd><span>Animacion especial</span>
           <kbd>R</kbd><span>Restablecer posicion</span>
           <kbd>C</kbd><span>Cambiar de modo</span>
-          <kbd>H</kbd><span>Ocultar este panel</span>
-          <kbd>Rueda</kbd><span>Zoom pixel-perfect</span>
+          <kbd>H</kbd><span>Plegar o desplegar controles</span>
+          <kbd>Rueda</kbd><span>Acercar o alejar el mapa</span>
         </div>
-      </div>
+      </details>
     </div>
 
     <div class="panel" id="showcaseUI">
@@ -123,15 +123,18 @@
     </div>
 
     <div id="bottom">
-      <div class="panel" id="toolBar">
+      <details class="panel" id="toolsDock" open>
+        <summary>Herramientas</summary>
+        <div id="toolBar">
         <button id="btnZoomOut" class="sm">−</button>
-        <button id="btnZoomReset" class="sm">Zoom 1:2</button>
+        <button id="btnZoomReset" class="sm">Restablecer zoom</button>
         <button id="btnZoomIn" class="sm">+</button>
         <button id="btnFollow" class="sm on">⦿ Seguir</button>
         <button id="btnName" class="sm">▤ Nombre</button>
         <button id="btnChar" class="sm">✦ Personaje</button>
         <button id="btnIntro" class="sm">▶ Intro</button>
-      </div>
+        </div>
+      </details>
     </div>
 
     <div id="hint"></div>
@@ -174,7 +177,8 @@
         <div class="grid" id="menuTools"></div>
         <div class="grid" id="menuExtra">
           <button id="mReset" class="sm">↺ Posición inicial</button>
-          <button id="mInfo" class="sm">▤ Panel info</button>
+          <button id="mInfo" class="sm" aria-controls="hud">▤ Panel info</button>
+          <button id="mPad" class="sm" aria-controls="touch" aria-expanded="true">Ocultar mandos</button>
           <button id="mFull" class="sm">Pantalla completa</button>
         </div>
       </div>

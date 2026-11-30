@@ -47,6 +47,8 @@ export class Game {
     this.canvas = document.getElementById('game');
     this.renderer = new Renderer(this.canvas);
     this.camera = new Camera();
+    this.zoomTarget = this.camera.zoom;
+    this.zoomBuffer = this.camera.zoom;
     this.input = new InputManager();
     this.chars = new CharacterRenderer();
     this.mode = 'world';
@@ -126,8 +128,9 @@ export class Game {
     window.addEventListener('resize', () => this.onResize());
     this.canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      if (this.mode === 'cine') return;
-      this.setZoom(this.camera.zoom + (e.deltaY < 0 ? 1 : -1));
+      if (this.mode === 'cine' || this.mode === 'showcase') return;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.canvas.clientHeight : 1;
+      this.adjustZoom(clamp(-e.deltaY * unit * 0.0015, -0.18, 0.18));
     }, { passive: false });
     this.bindKeys();
     this.camera.x = this.player.x - this.renderer.vw / 2;
@@ -156,6 +159,7 @@ export class Game {
     if (this._fpsT >= 0.4) { this.fps = this._fpsN / this._fpsT; this._fpsT = 0; this._fpsN = 0; }
     dt = Math.min(dt, 1 / 20);
     this.time += dt;
+    if (this.mode !== 'showcase' && this.camera.zoom !== this.zoomTarget) this.updateZoom(dt);
 
     if (this._warm) {                      // genera sprites sin bloquear el juego
       const t0 = performance.now();
@@ -180,11 +184,11 @@ export class Game {
     if (this.mode === 'cine' || this.cut.phase === 'loading') return;
     if (m === 'interior' && !(this.interior && this.interior.ready)) return;
     const prev = this.mode;
+    if (prev === 'interior' && this.interior.seated) this.interior.leaveSeat(this.player);
     if (prev !== m && (prev === 'world' || prev === 'entrance' || prev === 'interior')) {
       this.spawn[prev] = { x: this.player.x, y: this.player.y };
     }
     if (prev === 'interior' && m !== 'interior') {       // deja el interior en reposo
-      this.interior.seq = null;
       this.ui.closeChallenge();
       this.fade(false);
     }
@@ -221,7 +225,7 @@ export class Game {
   async loadInterior() {
     if (this.interior.ready) return true;
     if (!this.interiorLoad) {
-      this.interiorLoad = this.interior.load(ASSETS.interiorImage).then(() => true).catch(() => {
+      this.interiorLoad = this.interior.load(ASSETS.interiorAtlas).then(() => true).catch(() => {
         this.ui.toast('No se pudo cargar el interior. Puedes volver a intentarlo.');
         return false;
       }).finally(() => { this.interiorLoad = null; });
@@ -252,10 +256,28 @@ export class Game {
 
   /* ------------------------------------------------------ camara y vista */
   fade(on) { this.ui.fade(on); }
-  setZoom(z) {
-    this.camera.zoom = clamp(Math.round(z), CFG.ZOOM_MIN, CFG.ZOOM_MAX);
-    this.renderer.resize(this.camera.zoom);
-    this.ui.setHudZoom(this.camera.zoom);
+  setZoom(z, smooth = false) {
+    const base = this.camera.zoom === this.zoomTarget ? this.camera.zoom : this.zoomBuffer;
+    this.zoomTarget = clamp(z, CFG.ZOOM_MIN, CFG.ZOOM_MAX);
+    this.zoomBuffer = this.zoomTarget < base ? Math.max(CFG.ZOOM_MIN, Math.floor(this.zoomTarget * 4) / 4) : base;
+    if (!smooth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.applyZoom(this.zoomTarget);
+  }
+  adjustZoom(amount) {
+    if (this.mode !== 'showcase' && this.mode !== 'cine') this.setZoom(this.zoomTarget + amount, true);
+  }
+  updateZoom(dt) {
+    const delta = this.zoomTarget - this.camera.zoom;
+    this.applyZoom(Math.abs(delta) < 0.003 ? this.zoomTarget : this.camera.zoom + delta * (1 - Math.exp(-12 * dt)));
+  }
+  applyZoom(value) {
+    const r = this.renderer, oldW = r.vw, oldH = r.vh;
+    this.camera.zoom = value;
+    r.resize(value, value === this.zoomTarget ? value : this.zoomBuffer);
+    // Mantener el mismo punto del mundo en el centro, incluso con seguimiento desactivado.
+    if (oldW && oldH) {
+      this.camera.x += (oldW - r.vw) / 2;
+      this.camera.y += (oldH - r.vh) / 2;
+    }
   }
   /* zoom inicial: fijo en escritorio; en tactil, el mayor zoom entero que deja ver
      al menos 360 x 300 px de mundo (en un telefono casi siempre es 1) */
@@ -289,7 +311,7 @@ export class Game {
       this.setZoom(this.mode === 'cine' ? this.cineZoom() : this.fitZoom(300));
       return;
     }
-    this.renderer.resize(this.camera.zoom);
+    this.renderer.resize(this.mode === 'showcase' ? 1 : this.camera.zoom);
   }
   centerCamera() {
     const sz = this.sceneSize(), r = this.renderer, p = this.player;

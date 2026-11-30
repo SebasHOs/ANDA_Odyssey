@@ -14,7 +14,14 @@
 .row b{color:var(--hi);font-weight:600;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:.04em}
 #hud{top:14px;right:14px;min-width:226px}
 #controls{left:14px;bottom:14px;max-width:310px}
-#controls.hide{display:none}
+details.panel summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;
+  font:700 10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--cy);list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:'▸';color:var(--acc2)}
+details.panel[open] summary::after{content:'▾'}
+details.panel[open] summary{margin-bottom:8px}
+details.panel summary:focus-visible{outline:2px solid var(--cy);outline-offset:4px}
+#hud:not([open]){min-width:0}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
 kbd{background:rgba(20,44,84,.7);border:1px solid var(--line2);border-bottom-width:2px;
   border-radius:2px;padding:2px 6px;font:600 10.5px/1.4 var(--mono);
@@ -23,7 +30,11 @@ kbd{background:rgba(20,44,84,.7);border:1px solid var(--line2);border-bottom-wid
 
 /* ---------- barra inferior ---------- */
 #bottom{position:absolute;right:14px;bottom:14px;display:flex;gap:6px;align-items:center;z-index:4}
-#bottom .panel{position:static;padding:7px 9px;display:flex;gap:5px;align-items:center}
+#bottom .panel{position:static;padding:5px 8px}
+#toolsDock summary{float:right;min-height:27px;margin:0}
+#toolsDock[open] summary{margin-left:9px;margin-bottom:0}
+#toolsDock[open] #toolBar{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+@media(max-width:860px){#bottom{max-width:calc(100% - 28px)}#toolsDock[open] #toolBar{max-width:50vw}}
 
 /* ---------- dialogo y terminal ---------- */
 #dialog{left:50%;transform:translateX(-50%) translateY(16px);bottom:84px;width:min(620px,88vw);
