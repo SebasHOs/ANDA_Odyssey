@@ -1,4 +1,8 @@
 node_modules/
+.anda-local/
+.wrangler/
+.worker/
+.dev.vars*
 dist/
 
 # configuracion local (cada quien la suya)

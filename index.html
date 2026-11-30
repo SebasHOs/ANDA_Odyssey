@@ -7,9 +7,11 @@
 <meta name="theme-color" content="#050912">
 <title>ANDA AI ODYSSEY</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="stylesheet" href="/src/styles/main.css">
 </head>
-<body>
+<body class="registering">
 <div id="app">
   <header>
     <div class="logo"></div>
@@ -21,6 +23,7 @@
     <div class="sys"><i></i>Sistema en línea</div>
     <div class="modes" id="modeBar">
       <button id="btnEntrance" class="on">▣ Entrada</button>
+      <button id="btnEvents" disabled>Agenda</button>
       <button id="btnInterior">▦ Interior</button>
       <button id="btnWorld">◆ Mundo</button>
       <button id="btnShow">◈ Character Showcase</button>
@@ -132,6 +135,10 @@
     </div>
 
     <div id="hint"></div>
+    <aside id="eventNotice" hidden aria-label="Apertura de actividades">
+      <strong id="noticeText" role="status"></strong>
+      <button id="noticeView">Ver reto</button><button id="noticeDismiss" aria-label="Ocultar aviso">✕</button>
+    </aside>
 
     <!-- ============ controles tactiles (solo se muestran con body.touch) ============ -->
     <div id="touch" class="off" aria-hidden="true">
@@ -185,27 +192,33 @@
     <div id="sceneTitle"><div class="a"></div><div class="b"></div><div class="l"></div></div>
     <div id="fade"></div>
 
-    <div id="challenge">
-      <div class="card">
-        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Acceso 01</div>
-        <div class="core"><i></i></div>
-        <h2>DESAFÍO <span>01</span></h2>
-        <div class="st"><i></i>Núcleo 01 · en preparación</div>
-        <p>Has llegado al acceso del primer desafío. El minijuego se integrará aquí en la siguiente etapa del proyecto.</p>
-        <button id="chBack" class="on">◂ Regresar al escenario</button>
-        <div class="keys-hint"><kbd>Esc</kbd> o <kbd>Enter</kbd> para regresar</div>
-      </div>
-    </div>
+    <dialog id="eventBoard" aria-labelledby="agendaTitle">
+      <div class="boardTop"><h2 id="agendaTitle">Agenda de la planta</h2><button id="chBack" aria-label="Cerrar agenda">✕</button></div>
+      <p id="agendaDate"></p>
+      <div id="agendaContent"></div>
+      <p id="agendaMessage" role="status"></p>
+      <div id="pushSettings"><p id="pushInfo"></p><button id="pushToggle" hidden>Activar avisos</button></div>
+    </dialog>
 
-    <div id="register">
-      <div class="card">
+    <dialog id="orientationNotice" aria-labelledby="orientationTitle">
+      <h2 id="orientationTitle">Juega en horizontal</h2>
+      <p>Si usas un teléfono, gíralo para ver más de la planta. También puedes continuar en vertical.</p>
+      <form method="dialog"><button autofocus>Continuar</button></form>
+    </dialog>
+
+    <div id="register" class="show">
+      <form class="card" id="regForm">
         <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
         <h2>HARMAN <span>AME B3</span></h2>
-        <p>Registra tu nombre para generar el gafete de visitante. El guardia de la entrada te saludara con el.</p>
+        <p>Tu nombre aparecerá en la planta. Usaremos tu correo solo para contactar al ganador.</p>
         <label for="regName">Nombre del operador</label>
-        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="off" spellcheck="false">
-        <button id="regOk" class="on">Registrar y entrar ▸</button>
-      </div>
+        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="nickname" required>
+        <label for="regEmail">Correo</label>
+        <input id="regEmail" type="email" maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="email" required>
+        <button id="regOk" type="submit" class="on">Guardar y continuar</button>
+        <p id="regStatus" role="status"></p>
+        <button id="exploreOnly" type="button" hidden>Explorar sin registro</button>
+      </form>
     </div>
 
     <div id="charSelect">

@@ -1,0 +1,40 @@
+import { courses } from './courses.js';
+
+export const timeZone = 'America/Mexico_City';
+const day = 86_400_000;
+const clock = new Intl.DateTimeFormat('en-GB', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+
+// Convierte una fecha civil de la sede a un instante independiente de la zona del navegador.
+function instant(monday, offset, hour, minute = 0) {
+  const target = Date.parse(monday + 'T00:00:00Z') + day * offset + (hour * 60 + minute) * 60_000;
+  const parts = Object.fromEntries(clock.formatToParts(target).map(p => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return target + (target - local);
+}
+
+export function calendar(env) {
+  const monday = env.EVENT_MONDAY;
+  if (!monday) return {
+    edition: 'practica', demo: true, expiresAt: null,
+    events: [{ id: 'vision', title: courses.vision.title, opens: 0, closes: null, count: courses.vision.questions.length, practice: true }]
+  };
+  const date = new Date(monday + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || date.getUTCDay() !== 1 || !date.toISOString().startsWith(monday))
+    throw new Error('EVENT_MONDAY debe ser un lunes válido en formato AAAA-MM-DD.');
+  const hours = (env.EVENT_OPENINGS || '15:00,15:00,15:00,15:00').split(',');
+  if (hours.length !== 4 || hours.some(h => !/^(15:[0-5]\d|16:00)$/.test(h)))
+    throw new Error('Configura cuatro aperturas entre las 15:00 y las 16:00.');
+  const events = Object.entries(courses).map(([id, course], i) => {
+    const offset = Math.min(i + 1, 3);
+    const [hour, minute] = hours[i].split(':').map(Number);
+    return { id, title: course.title, count: course.questions.length, opens: instant(monday, offset, hour, minute),
+      closes: id === 'final' ? instant(monday, 4, 0) : instant(monday, offset, 22) };
+  });
+  return { edition: monday, demo: false, expiresAt: instant(monday, 10, 0), events };
+}
+
+export function isOpen(event, now) {
+  return now >= event.opens && (event.closes === null || now < event.closes);
+}

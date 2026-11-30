@@ -70,19 +70,21 @@ export class Game {
   /* ------------------------------------------------------------- arranque */
   async boot() {
     const loader = new LoadingScreen();
+    this.ui = new UIManager(this);
+    await this.ui.initialRegistration();
+    await this.ui.orientationNotice();
     loader.label('Construyendo el escenario...');
     await new Promise(r => setTimeout(r, 30));
     this.world = new World();
     this.collision = new CollisionSystem(this.world);
     this.player = new Player(SPAWN.world.x, SPAWN.world.y);
     this.interaction = new InteractionManager(this);
-    this.ui = new UIManager(this);
     this.cine = new Cinematic(this);
     if (this.touch) this.touchControls = new TouchControls(this);
 
     this.chars.setCharacter(this.ui.loadChar());
     loader.label('Generando fotogramas del avatar...');
-    const list = ['idle', 'walk', 'run', 'jump'];
+    const list = ['idle'];
     let total = 0;
     for (const a of list) total += ANIMS[a].frames * 8;
     const it = this.chars.prewarm(list);
@@ -100,12 +102,9 @@ export class Game {
       };
       requestAnimationFrame(step);
     });
-    // escenario 1: interior de la planta (unica imagen del juego)
-    loader.label('Cargando el interior de la planta...');
+    // La imagen del interior se precarga después de elegir al personaje.
     this.interior = new InteriorScene();
     this.interiorCol = new InteriorCollision(this.interior);
-    try { await this.interior.load(ASSETS.interiorImage); }
-    catch (err) { console.error(err); }
     loader.complete();
     loader.label('Listo');
     loader.hide();
@@ -119,7 +118,8 @@ export class Game {
     this.player.y = this.spawn.entrance.y;
     this.player.dir = 4;
     this.mode = 'entrance';
-    this.ui.askName();
+    this.ui.openSelect();
+    this.ui.board.refresh();
 
     this.setZoom(this.defaultZoom());
     this.landscape = this.isLandscape();
@@ -152,9 +152,9 @@ export class Game {
   loop(now) {
     let dt = (now - this.last) / 1000;
     this.last = now;
-    dt = Math.min(dt, 1 / 20);          // delta time limitado
     this._fpsT += dt; this._fpsN++;
     if (this._fpsT >= 0.4) { this.fps = this._fpsN / this._fpsT; this._fpsT = 0; this._fpsN = 0; }
+    dt = Math.min(dt, 1 / 20);
     this.time += dt;
 
     if (this._warm) {                      // genera sprites sin bloquear el juego
@@ -162,6 +162,10 @@ export class Game {
       while (performance.now() - t0 < 3) { if (this._warm.next().done) { this._warm = null; break; } }
     }
     this.ui.tickSelect(this.time);
+    if (now >= (this.nextNoticeCheck || 0)) {
+      this.nextNoticeCheck = now + 750;
+      this.ui.board.tick();
+    }
     if (this.mode === 'cine') this.cine.frame();
     else (this.modes[this.mode] || this.modes.showcase).update(dt);
     if (this.touchControls) this.touchControls.update();
@@ -172,7 +176,8 @@ export class Game {
 
   /* ------------------------------------------------------------- modos */
   setMode(m) {
-    if (this.mode === 'cine') return;                          // bloqueado durante la cinematica
+    if (!this.started || this.ui.challengeOpen || this.ui.selOpen || document.body.classList.contains('registering')) return;
+    if (this.mode === 'cine' || this.cut.phase === 'loading') return;
     if (m === 'interior' && !(this.interior && this.interior.ready)) return;
     const prev = this.mode;
     if (prev !== m && (prev === 'world' || prev === 'entrance' || prev === 'interior')) {
@@ -205,6 +210,24 @@ export class Game {
   bounds() { return this.sceneMode().bounds(); }
   sceneSize() { return this.sceneMode().sceneSize(); }
   enterInterior() { this.modes.interior.enter(); }
+  async finishEntry() {
+    this.cut.phase = 'loading';
+    const ready = await this.loadInterior();
+    if (this.cut.phase !== 'loading' || this.mode !== 'entrance') return;
+    this.cut.phase = 'none';
+    if (ready) this.enterInterior();
+    else { this.setMode('world'); this.fade(false); }
+  }
+  async loadInterior() {
+    if (this.interior.ready) return true;
+    if (!this.interiorLoad) {
+      this.interiorLoad = this.interior.load(ASSETS.interiorImage).then(() => true).catch(() => {
+        this.ui.toast('No se pudo cargar el interior. Puedes volver a intentarlo.');
+        return false;
+      }).finally(() => { this.interiorLoad = null; });
+    }
+    return this.interiorLoad;
+  }
   exitInterior() { this.modes.interior.exit(); }
 
   /* ----------------------------------------------------------- personaje */

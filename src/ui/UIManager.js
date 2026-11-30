@@ -5,6 +5,9 @@
 import { registry, byId, ANIMS } from '../characters/index.js';
 import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
 import { MobileMenu } from './touch/MobileMenu.js';
+import { EventBoard } from './EventBoard.js';
+import { eventApi } from '../services/eventApi.js';
+import { localStore } from '../services/storage/localStore.js';
 
 export class UIManager {
   constructor(game) {
@@ -24,22 +27,20 @@ export class UIManager {
     this.dialogIndex = 0;
     this.hintActive = false;            // hay un aviso de interaccion en pantalla?
     this.bind();
+    this.board = new EventBoard(this);
     if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
   }
   bind() {
     const g = this.game;
     this.$('btnEntrance').onclick = () => g.setMode('entrance');
     this.$('btnWorld').onclick = () => g.setMode('world');
-    this.$('btnInterior').onclick = () => g.setMode('interior');
+    this.$('btnInterior').onclick = async () => {
+      if (g.started && await g.loadInterior()) g.setMode('interior');
+    };
+    this.$('btnEvents').onclick = () => this.openChallenge();
     this.$('chBack').onclick = () => this.closeChallenge();
-    window.addEventListener('keydown', ev => {
-      if (!this.challengeOpen) return;
-      if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); this.closeChallenge(); }
-    });
-    this.$('regOk').onclick = () => this.submitName();
-    this.$('regName').addEventListener('keydown', ev => {
-      if (ev.key === 'Enter') { ev.preventDefault(); this.submitName(); }
-    });
+    this.$('regForm').onsubmit = ev => { ev.preventDefault(); this.submitName(); };
+    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante');
     this.$('btnName').onclick = () => this.askName(true);
     this.$('btnChar').onclick = () => this.openSelect();
     this.$('selStart').onclick = () => this.startAdventure();
@@ -101,33 +102,58 @@ export class UIManager {
   }
   /* ------------------------- registro del jugador ------------------- */
   loadName() { return this.profile.getName(); }
-  saveName(n) { this.profile.setName(n); }
-  askName(force) {
-    const g = this.game;
-    const stored = this.loadName();
-    if (stored && !force) {
-      g.playerName = stored; this.$('hudName').textContent = stored;
-      this.openSelect();
-      return;
-    }
-    g.input.enabled = false;
-    const box = this.$('register');
-    box.classList.add('show');
-    const inp = this.$('regName');
-    inp.value = stored || '';
-    setTimeout(() => inp.focus(), 60);
+  async orientationNotice() {
+    if (localStore.get('orientationSeen') === '1') return;
+    const dialog = this.$('orientationNotice');
+    const dismissed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    dialog.showModal();
+    await dismissed;
+    localStore.set('orientationSeen', '1');
   }
-  submitName() {
-    const inp = this.$('regName');
-    let n = (inp.value || '').trim().replace(/[<>]/g, '').slice(0, 18);
-    if (!n) n = 'Visitante';
-    this.game.playerName = n;
-    this.saveName(n);
-    this.$('hudName').textContent = n;
+  initialRegistration() {
+    const done = new Promise(resolve => { this.registrationDone = resolve; });
+    this.askName(false);
+    return done;
+  }
+  async askName(force) {
+    this.game.input.enabled = false;
+    document.body.classList.add('registering');
+    this.$('register').classList.add('show');
+    const input = this.$('regName');
+    if (!input.value) input.value = this.loadName() || '';
+    const initialName = input.value, initialEmail = this.$('regEmail').value;
+    try {
+      const {player} = await eventApi('profile');
+      if (!player || this.saving || !this.$('register').classList.contains('show')) return;
+      if (input.value !== initialName || this.$('regEmail').value !== initialEmail) return;
+      input.value = player.name;
+      this.$('regEmail').value = player.email;
+      if (!force) this.finishRegistration(player.name);
+    } catch {
+      this.$('regStatus').textContent = 'El servidor de registro no está disponible. Puedes explorar la planta.';
+      this.$('exploreOnly').hidden = false;
+    }
+  }
+  async submitName() {
+    if (this.saving || !this.$('regForm').reportValidity()) return;
+    this.saving = true;
+    this.$('regOk').disabled = true;
+    try {
+      const {player} = await eventApi('profile','POST',{name:this.$('regName').value,email:this.$('regEmail').value});
+      this.finishRegistration(player.name);
+    } catch (err) {
+      this.$('regStatus').textContent = err.message;
+      this.$('exploreOnly').hidden = false;
+    } finally { this.saving = false; this.$('regOk').disabled = false; }
+  }
+  finishRegistration(name) {
+    this.game.playerName = name;
+    this.$('hudName').textContent = name;
     this.$('register').classList.remove('show');
-    this.toast('Registro completado · <b>' + n + '</b>');
-    // tras el registro inicial llega la seleccion de personaje
-    if (!this.game.started) this.openSelect();
+    document.body.classList.remove('registering');
+    this.$('regStatus').textContent = '';
+    this.$('exploreOnly').hidden = true;
+    if (this.registrationDone) { this.registrationDone(); this.registrationDone = null; }
     else this.game.input.enabled = true;
   }
   /* ----------------------- seleccion de personaje ------------------- */
@@ -188,20 +214,20 @@ export class UIManager {
     }
   }
   /* ----------------------- interior: desafio y rotulo de escenario ---- */
-  openChallenge() {
+  openChallenge(id) {
+    if (this.challengeOpen || !this.game.started || this.game.mode === 'cine' || this.selOpen) return;
     this.challengeOpen = true;
     this.game.input.enabled = false;
+    this.game.input.keys = Object.create(null);
     this.hint('');
-    this.$('challenge').classList.add('show');
-    setTimeout(() => this.$('chBack').focus(), 80);
+    this.board.show(id);
   }
   closeChallenge() {
     if (!this.challengeOpen) return;
     this.challengeOpen = false;
-    this.$('challenge').classList.remove('show');
-    this.$('chBack').blur();
+    if (this.board.root.open) this.board.root.close();
     this.game.input.enabled = true;
-    if (this.game.interior) this.game.interior.closeChallenge();
+    if (this.game.interior?.challenge) this.game.interior.closeChallenge();
   }
   sceneTitle(top, main) {
     const el = this.$('sceneTitle');
@@ -227,6 +253,8 @@ export class UIManager {
       const def = g.setCharacter(this.selId);
       this.saveChar(def.id);
       g.started = true;
+      this.$('btnEvents').disabled = false;
+      g.loadInterior();
       if (intro) g.playIntro();
       else {
         g.input.enabled = true;
@@ -306,6 +334,8 @@ export class UIManager {
   }
   updateHUD() {
     const g = this.game, p = g.player;
+    if (g.time < (this.nextHud || 0)) return;
+    this.nextHud = g.time + 0.2;
     this.$('hudZone').textContent = g.mode === 'interior' ? g.interior.zoneAt(p.x, p.y)
       : g.mode === 'entrance' ? 'Exterior · Entrada' : g.mode === 'world' ? 'Jardín' : '—';
     this.$('hudState').textContent = p.state;

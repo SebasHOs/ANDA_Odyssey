@@ -1,0 +1,33 @@
+body.registering #loader{visibility:hidden}
+#orientationNotice{margin:auto;width:min(88vw,30rem);padding:20px;
+  background:#000;color:#fff;border:0;text-align:center}
+#orientationNotice::backdrop{background:#000}
+#orientationNotice h2{font:700 24px var(--mono)}
+#orientationNotice p{margin:16px 0 24px;line-height:1.5}
+#orientationNotice button{min-height:44px;border:1px solid #fff;background:#000;color:#fff}
+body.registering #app header,body.registering #app footer,body.registering #worldUI,body.registering #bottom{visibility:hidden}
+#register:not(.show){visibility:hidden}
+#register .card{max-height:100%;overflow-y:auto}
+#register input + label{margin-top:12px}
+#regStatus:empty{display:none}
+#register #regStatus{margin:10px 0 0;color:#ffe39c}
+#eventBoard{position:fixed;inset:0;margin:auto;width:min(560px,94vw);max-height:88dvh;overflow:auto;
+  padding:clamp(16px,3vw,28px);border:1px solid var(--line2);background:var(--brk),#0a162a;color:var(--txt);
+  overscroll-behavior:contain;touch-action:pan-y}
+#eventBoard::backdrop{background:rgba(2,6,14,.85)}
+.boardTop{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.boardTop h2{font:700 clamp(20px,4vw,28px) var(--mono)}
+#eventBoard button,#eventNotice button{min-height:44px;padding:8px 14px;font-size:14px}
+#agendaDate,#pushInfo,#agendaMessage{font-size:14px;color:var(--hi);line-height:1.45;margin:12px 0}
+#agendaMessage:empty{display:none}
+#agendaContent{display:grid;gap:9px}
+#agendaContent h3{font-size:18px;line-height:1.4}
+#agendaContent p{line-height:1.5}
+#agendaContent button{text-align:left;letter-spacing:.03em}
+#agendaContent small{display:block;font:normal 13px var(--sans);margin-top:3px;letter-spacing:0}
+#pushSettings{margin-top:15px;border-top:1px solid var(--line)}
+#eventNotice{position:absolute;z-index:8;top:16px;left:50%;transform:translateX(-50%);max-width:min(92%,540px);
+  width:max-content;display:flex;gap:10px;align-items:center;padding:9px 12px;background:#0c2036;border:1px solid var(--hi)}
+#eventNotice strong{font:600 14px/1.4 var(--sans)}
+#eventNotice[hidden],#eventBoard [hidden],#register [hidden]{display:none}
+@media(max-height:480px){#eventBoard{max-height:94dvh}}

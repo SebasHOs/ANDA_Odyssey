@@ -2,22 +2,33 @@
 
 Videojuego de la Semana de la IA. *The future is yours to build.*
 
-Juego 2D en Canvas con sprites procedurales (todo el arte se dibuja por código, salvo la imagen del interior), 6 personajes jugables, cinemática de introducción con audio sintetizado y registro de jugadores en Firebase. Pensado para jugarse en el teléfono (joystick y botones táctiles) y también en ordenador con teclado.
+Juego 2D en Canvas con seis personajes, joystick táctil y teclado. El piloto añade registro por nombre y correo, una agenda accesible desde el mapa, preguntas cronometradas y avisos de apertura.
 
 - **Frontend:** JavaScript (módulos ES) + Vite. Sin frameworks.
-- **Hosting:** Firebase Hosting.
-- **Base de datos:** Cloud Firestore, con Firebase Auth anónima para identificar a cada jugador.
+- El piloto utiliza un Worker de Cloudflare para servir la web y la API en el mismo dominio. Durante el desarrollo, Vite sirve ambas partes localmente.
+- El registro y los intentos se guardan en SQLite local o en Cloudflare D1 al publicar. Una cookie de sesión permite retomar la partida en el mismo navegador. El prototipo conserva su integración opcional con Firebase.
 
 ## Puesta en marcha
 
-Requiere Node.js 20.19+ o 22.12+.
+Usa Node.js 22.13 o posterior con soporte de `node:sqlite`. Ejecuta estos comandos en la carpeta que contiene `package.json`.
 
 ```bash
-npm install
+npm ci
 npm run dev          # abre http://localhost:5173
 ```
 
-El juego funciona sin configurar Firebase: en ese caso guarda el registro solo en el navegador. Para conectarlo a la nube sigue [docs/FIREBASE.md](docs/FIREBASE.md).
+Con el calendario vacío aparece una estación de práctica. Registra un nombre y un correo de prueba, elige un personaje y abre **Agenda → Inspección visual**. El reloj de 60 segundos empieza al pedir la pregunta. Un acierto suma 10 puntos y el progreso se conserva al recargar. La puerta «Desafío 01» abre la misma agenda.
+
+Para ensayar el jueves, ejecuta `npm run ensayo` y abre la dirección que Vite imprime. El reloj arranca 30 segundos antes de la apertura del curso del jueves al recibir la primera petición a la API. Con la configuración de ejemplo, el curso y el final se anuncian juntos. El curso cierra a las 22:00 y el final admite decisiones durante todo el minuto de las 23:59, hora de Ciudad de México. Reinicia ese proceso para repetir la apertura. Usa un perfil nuevo del navegador si quieres empezar con cero aciertos. La práctica y el ensayo usan bases locales distintas en `.anda-local/`.
+
+## Publicar el piloto con avisos
+
+1. Sustituye las preguntas de muestra en `server/courses.js`. En `wrangler.jsonc`, pon la fecha real del lunes inaugural en `EVENT_MONDAY` con formato `AAAA-MM-DD`. Configura cuatro horas en `EVENT_OPENINGS`, en el orden martes, miércoles, jueves y final. Cada valor admite desde `15:00` hasta `16:00`.
+2. En la cuenta que alojará el evento, autentícate con `npx wrangler login` y crea la base con `npx wrangler d1 create anda-eventos`. Sustituye el identificador de ejemplo en `database_id` y aplica el esquema con `npx wrangler d1 migrations apply anda-eventos --remote`. [Comandos de D1 · Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/)
+3. Ejecuta `npm run test:pilot`, `npm run lint` y `npm run deploy:pilot`. Este último comando publica el cliente y el Worker. El aviso dentro del juego funciona en cuanto hay un calendario activo. La cookie contiene un identificador opaco. El correo queda en la base privada.
+4. Para habilitar avisos con la app cerrada, ejecuta `npm run push:keys`. Conserva el par de claves que se guarda en `.anda-local/vapid.json`. Configura `npx wrangler secret put VAPID_PUBLIC_KEY` y `npx wrangler secret put VAPID_PRIVATE_KEY` introduciendo cada valor cuando la herramienta lo pida. Usa `npx wrangler secret put VAPID_SUBJECT` para el contacto técnico real con prefijo `mailto:`. Para usar las claves en el ensayo local, basta con configurar ese contacto en `.env.local` y reiniciar Vite.
+5. En la URL HTTPS, comprueba el registro, la recuperación al recargar y los puntos desde dos redes. En Android, activa los avisos desde la agenda. En iPhone con iOS 16.4 o posterior, añade el juego a la pantalla de inicio, ábrelo desde su icono y activa los avisos. Cierra el juego antes de la apertura programada y verifica recepción, destino del toque y baja en ambos dispositivos. [Web Push en iOS · WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+6. El envío atiende hasta diez suscripciones por ejecución de la tarea programada, una vez por minuto. Para 70 dispositivos prevé siete tandas y mide la entrega en el ensayo. Cumplidos diez días desde las 00:00 del lunes inaugural, la tarea elimina los registros vencidos, con sus intentos y suscripciones. La exportación de premiación y el tratamiento de copias del proveedor quedan a cargo de la organización antes de usar datos reales.
 
 ## Comandos
 
@@ -27,6 +38,10 @@ El juego funciona sin configurar Firebase: en ese caso guarda el registro solo e
 | `npm run build` | Genera la versión de producción en `dist/` |
 | `npm run preview` | Sirve `dist/` en local para probarla antes de publicar |
 | `npm run lint` | Revisa el código con ESLint |
+| `npm run ensayo` | Ensaya la apertura del jueves a partir de un reloj simulado |
+| `npm run test:pilot` | Comprueba calendario, 70 sesiones, puntuación, insignia y avisos |
+| `npm run build:worker` | Genera el módulo del Worker en `.worker/` |
+| `npm run deploy:pilot` | Publica el piloto completo en Cloudflare |
 | `npm run emulators` | Arranca los emuladores de Firebase (Auth, Firestore, Hosting) |
 | `npm run deploy` | Compila y publica hosting + reglas de Firestore |
 | `npm run deploy:hosting` | Compila y publica solo el sitio |
@@ -97,7 +112,9 @@ Funciona en vertical y en horizontal, y el zoom se ajusta solo al girar; en hori
 
 Para probar la interfaz táctil desde el ordenador, abre el juego con `?touch=1` y activa la emulación de dispositivo en las herramientas del navegador.
 
-## Publicar en Firebase
+## Alojamiento del prototipo original en Firebase
+
+Los comandos de Firebase publican los archivos estáticos del juego original. Usa el despliegue de Cloudflare de la sección anterior para servir también la API de la agenda y las notificaciones.
 
 Resumen (el paso a paso está en [docs/FIREBASE.md](docs/FIREBASE.md)):
 
@@ -117,7 +134,7 @@ Resumen (el paso a paso está en [docs/FIREBASE.md](docs/FIREBASE.md)):
 
 **Cambiar el mapa del interior.** Zonas transitables, obstáculos y puertas están en `src/scenes/interior/interiorMap.js`, en coordenadas de la imagen.
 
-**Integrar el minijuego del Desafío 01.** El acceso ya existe (`UIManager.openChallenge`). Al terminar la partida, guarda el resultado con `challengeRepository.submitResult('challenge-01', { score, durationMs, playerName, characterId })` y lee la tabla con `getLeaderboard('challenge-01')` (`src/services/firebase/challengeRepository.js`). Las reglas y el índice ya están incluidos.
+**Cambiar una actividad.** La puerta del desafío y el menú llaman a `UIManager.openChallenge`. Define contenido y soluciones en `server/courses.js`, ventanas en `server/calendar.js` y puntuación en `server/worker.js`. El servidor comprueba el vencimiento y resuelve los reenvíos. El navegador solicita la pregunta y muestra el resultado. El final incluye tres decisiones de demostración con resultado propio.
 
 **Depurar.** En desarrollo, o añadiendo `?debug` a la URL, la consola del navegador expone `window.__game` (estado del juego) y `window.__anda`.
 
