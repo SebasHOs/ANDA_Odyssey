@@ -5,7 +5,7 @@
 
      joystick ............ mover en 8 direcciones (W A S D)
      joystick a fondo .... correr (Shift)
-     botones [data-key] .. pulsacion de esa tecla (E, espacio, 1, 2, 3, 4)       */
+     botones [data-key] .. pulsacion de esa tecla (E, espacio, 1, 2)       */
 
 import { tapFeedback } from '../device.js';
 import { VirtualJoystick } from './VirtualJoystick.js';
@@ -62,14 +62,13 @@ export class TouchControls {
     const g = this.game;
     const playing = g.input.enabled && g.mode !== 'cine';        // el jugador tiene el control
     const pad = playing && g.mode !== 'showcase';                // hay personaje que mover
-    const canInteract = pad && (g.mode === 'world' ? !!g.interaction.near : g.ui.hintActive);
+    const canInteract = pad && g.ui.hintActive;
     const state = g.mode + '|' + playing + '|' + pad + '|' + canInteract;
     if (state === this.state) return;                            // el DOM solo se toca si algo cambia
     this.state = state;
     document.body.classList.toggle('playing', playing);
     this.root.classList.toggle('off', !pad);
     this.root.classList.toggle('can', canInteract);              // resalta el boton E
-    this.root.dataset.mode = g.mode;                             // botones propios de cada modo
     if (!pad) this.joystick.reset();
   }
 }

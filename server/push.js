@@ -21,7 +21,7 @@ export async function dispatchOpenings(env, now = Date.now(), send = fetch) {
   if (!pushReady(env)) return;
   const schedule = calendar(env);
   const groups = new Map();
-  for (const e of schedule.events.filter(e => !e.practice && isOpen(e, now))) {
+  for (const e of schedule.events.filter(e => !e.practice && e.id !== 'final' && isOpen(e, now))) {
     if (!groups.has(e.opens)) groups.set(e.opens, []);
     groups.get(e.opens).push(e);
   }

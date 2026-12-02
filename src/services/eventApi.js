@@ -1,9 +1,12 @@
 export async function eventApi(path, method = 'GET', data) {
-  const response = await fetch('/api/'+path, {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(),12000);
+  let response;
+  try { response = await fetch('/api/'+path, {
     method, credentials:'same-origin', cache:'no-store',
     headers: data ? { 'Content-Type':'application/json' } : {}, body:data ? JSON.stringify(data) : undefined,
-    signal:AbortSignal.timeout(12000)
-  });
+    signal:controller.signal
+  }); } finally { clearTimeout(timer); }
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw new Error('La agenda necesita conexión con el servidor del evento.');
   const result = await response.json();

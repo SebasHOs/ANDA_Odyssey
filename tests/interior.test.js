@@ -1,15 +1,15 @@
+import { routeField } from '../src/finale/mailRoute.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { InteriorScene } from '../src/scenes/interior/InteriorScene.js';
 import { InteriorCollision } from '../src/scenes/interior/InteriorCollision.js';
+import { MEZZANINE } from '../src/scenes/interior/mezzanineMap.js';
 import {
   AREAS,
-  ACTIONS,
+  GROUND_FLOOR,
   FIXTURES,
   SEATS,
   SCALE,
-  SIZE,
-  ENTRY,
   AISLES,
   TILE,
   FOOTPRINT,
@@ -23,15 +23,15 @@ import {
 } from '../src/scenes/interior/interiorMap.js';
 import { CFG } from '../src/config/gameConfig.js';
 
-test('se llega desde la entrada sur a todas las áreas, las escaleras y la estación', () => {
-  const scene = new InteriorScene();
+function checkRoutes(map) {
+  const scene = new InteriorScene(map);
   // Aquí se verifica la conectividad una vez abiertas las corredizas y autorizados los accesos ESD.
   for (const door of scene.doors) door.open = 1;
   const step = 4,
-    cols = Math.ceil(SIZE.w / SCALE / step),
-    rows = Math.ceil(SIZE.h / SCALE / step);
+    cols = Math.ceil(map.size.w / SCALE / step),
+    rows = Math.ceil(map.size.h / SCALE / step);
   const visited = new Uint8Array(cols * rows);
-  const initial = Math.round(ENTRY[1] / step) * cols + Math.round(ENTRY[0] / step);
+  const initial = Math.round(map.entry[1] / step) * cols + Math.round(map.entry[0] / step);
   const queue = [initial],
     reached = new Set(),
     actions = new Set();
@@ -40,7 +40,7 @@ test('se llega desde la entrada sur a todas las áreas, las escaleras y la estac
     const id = queue[head],
       x = (id % cols) * step,
       y = Math.floor(id / cols) * step;
-    for (const area of AREAS) {
+    for (const area of map.areas) {
       if (
         !reached.has(area) &&
         contains(area.bounds, x, y) &&
@@ -48,7 +48,7 @@ test('se llega desde la entrada sur a todas las áreas, las escaleras y la estac
       )
         reached.add(area);
     }
-    for (const action of ACTIONS) if (contains(action.bounds, x, y)) actions.add(action.id);
+    for (const action of map.actions) if (contains(action.bounds, x, y)) actions.add(action.id);
     for (const next of [id - 1, id + 1, id - cols, id + cols]) {
       if (next < 0 || next >= visited.length || visited[next]) continue;
       visited[next] = 1;
@@ -56,11 +56,11 @@ test('se llega desde la entrada sur a todas las áreas, las escaleras y la estac
     }
   }
   assert.deepEqual(
-    AREAS.filter((a) => !reached.has(a)).map((a) => [a.name, a.bounds]),
+    map.areas.filter((a) => !reached.has(a)).map((a) => [a.name, a.bounds]),
     []
   );
   const reachable = new Set(queue);
-  for (const seat of SEATS) {
+  for (const seat of map.seats) {
     const [x, y] = seat.approach;
     assert.ok(scene.free(x * SCALE, y * SCALE), seat.id + ' sin espacio para levantarse');
     const gx = Math.round(x / step),
@@ -77,8 +77,79 @@ test('se llega desde la entrada sur a todas las áreas, las escaleras y la estac
       seat.id + ' sin pasillo'
     );
   }
-  assert.equal(actions.size, ACTIONS.length);
-  assert.equal(scene.zoneAt(...ENTRY.map((i) => i * SCALE)), 'Entrada');
+  assert.equal(actions.size, map.actions.length);
+}
+test('se llega desde la entrada sur a todas las áreas, las escaleras y la estación', () => {
+  checkRoutes(GROUND_FLOOR);
+  assert.equal(new InteriorScene().zoneAt(...GROUND_FLOOR.entry.map((i) => i * SCALE)), 'Entrada');
+});
+test('desde el descanso del mezzanine se llega a cada oficina, sala, servicio y asiento', () => {
+  checkRoutes(MEZZANINE);
+  assert.equal(MEZZANINE.areas.filter((a) => a.name === 'Oficina de manager').length, 6);
+  const dashboards = MEZZANINE.fixtures.filter((f) => f.kind.startsWith('dashboard'));
+  assert.equal(dashboards.length, 2);
+  const pilot = MEZZANINE.areas.find((a) => a.name === 'Pilot Room AME').bounds;
+  for (const screen of dashboards) {
+    assert.ok(screen.x > pilot[0] && screen.x < pilot[2] && screen.y < pilot[1]);
+  }
+});
+test('el descanso abre al oeste de la tarja y las salas del mezzanine conservan su distribución', () => {
+  const scene = new InteriorScene(MEZZANINE);
+  const inArea = (name) => MEZZANINE.fixtures.filter((f) => scene.zoneAt(f.x * SCALE, f.y * SCALE) === name);
+  const pantry = inArea('Cafetería AME');
+  assert.deepEqual(pantry.map((f) => f.kind).sort(), ['cabinet', 'kitchen', 'plant', 'water']);
+  const [west] = MEZZANINE.areas.find((a) => a.name === 'Cafetería AME').bounds;
+  const stair = inArea('Descanso de las escaleras').find((f) => f.kind === 'stairwell');
+  assert.ok(stair.x + stair.w / 2 < west);
+  const plant = pantry.find((f) => f.kind === 'plant');
+  const [x, y] = MEZZANINE.landing;
+  assert.ok(x < west && y > plant.y);
+  for (let step = x; step <= plant.x; step++) assert.ok(scene.free(step * SCALE, y * SCALE));
+  for (const name of ['Sala AME Room 1', 'Sala AME Room 2']) {
+    const room = MEZZANINE.areas.find((a) => a.name === name);
+    const fixtures = inArea(name);
+    assert.ok(fixtures.every((f) => f.kind.startsWith('chair') || f.kind === 'screenEast'));
+    assert.equal(fixtures.filter((f) => f.kind === 'screenEast' && room.bounds[2] - f.x < 6).length, 1);
+  }
+  assert.equal(MEZZANINE.seats.filter((s) => s.table === 'pilot-ame').length, 14);
+});
+test('cada par de escritorios del mezzanine tiene una silla que mira al este y otra al oeste', () => {
+  const desks = MEZZANINE.fixtures.filter((f) => f.kind === 'pairedDesks');
+  assert.equal(new Set(desks.map((d) => d.x)).size, 7);
+  for (const desk of desks) {
+    const seats = MEZZANINE.seats.filter((s) => s.table === 'oficinas' &&
+      Math.abs(s.x - desk.x) < 18 && s.y >= desk.y - desk.depth && s.y <= desk.y);
+    assert.equal(seats.length, 2);
+    assert.ok(seats.some((s) => s.x < desk.x && s.dir === 2));
+    assert.ok(seats.some((s) => s.x > desk.x && s.dir === 6));
+  }
+  assert.ok(MEZZANINE.seats.filter((s) => s.table === 'pared').every((s) => s.dir === 4));
+});
+test('la escalera requiere acción en cada piso, recoloca la cámara y permite el regreso', () => {
+  const scene = new InteriorScene();
+  const player = {};
+  const titles = [];
+  let centered = 0;
+  const game = { player, centerCamera() { centered++; }, ui: { hint() {}, sceneTitle(_, title) { titles.push(title); } } };
+  scene.arrive(player, GROUND_FLOOR.landing);
+  for (const destination of [MEZZANINE, GROUND_FLOOR]) {
+    scene.update(1, game);
+    assert.equal(scene.active.id, 'stairs');
+    player.z = 1;
+    scene.interact(game);
+    assert.notEqual(scene.map, destination);
+    player.z = 0;
+    scene.interact(game);
+    assert.equal(scene.map, destination);
+    assert.deepEqual([player.x, player.y], destination.landing.map((v) => v * SCALE));
+    assert.ok(scene.free(player.x, player.y));
+    assert.equal(scene.active, null);
+    scene.interact(game);
+    scene.update(1, game);
+    assert.equal(scene.map, destination);
+  }
+  assert.equal(centered, 2);
+  assert.deepEqual(titles, [MEZZANINE.title, GROUND_FLOOR.title]);
 });
 test('un muro y los racks impiden el paso; la corrediza del comedor abre y vuelve a cerrar', () => {
   const scene = new InteriorScene(),
@@ -135,6 +206,7 @@ test('seis grupos de siete asientos en el comedor y ocho por sala, cada uno perm
     );
   }
   assert.deepEqual(counts, {
+    nominas: 1,
     'comedor-norte-1': 7,
     'comedor-norte-2': 7,
     'comedor-norte-3': 7,
@@ -397,5 +469,44 @@ test('el comedor mantiene la fila horizontal, la barrera y las mesas unidas; tie
   ]) {
     assert.equal(sc.zoneAt(x * SCALE, 868 * SCALE), name);
     assert.equal(ofKind('smt').filter((f) => Math.abs(f.x - x) < 4 && f.y >= 743).length, 7);
+  }
+});
+
+test('el registrador y los 39 puestos del mezzanine reciben el correo y las sillas de reunión siguen siendo normales',()=>{
+  const upstairs=MEZZANINE.seats.filter(s=>s.computer);
+  assert.equal(upstairs.length,39);
+  const player={anim:{play(){}},startAction(){}};
+  let opens=0, available=true;
+  const game={player,ui:{hint(){},board:{pendingMail:()=>available,readMail:()=>opens++}}};
+  const office=new InteriorScene(MEZZANINE);
+  for(const seat of MEZZANINE.seats){
+    office.arrive(player,seat.approach);
+    office.update(0,game);
+    assert.equal(office.active?.seat?.id,seat.id);
+    const before=opens;
+    office.interact(game);
+    assert.equal(opens-before,seat.computer?1:0);
+    office.leaveSeat(player);
+  }
+  const hall=new InteriorScene();
+  hall.arrive(player,[801,768]);
+  available=false;hall.update(0,game);
+  assert.notEqual(hall.active?.id,'payroll-reader');
+  available=true;hall.update(0,game);
+  assert.equal(hall.active?.id,'payroll-reader');
+  hall.interact(game);assert.equal(opens,40);
+  assert.equal(GROUND_FLOOR.seats.filter(s=>s.computer).length,1);
+  for(const map of [GROUND_FLOOR,MEZZANINE]){
+    const route=routeField(map),scene=new InteriorScene(map);
+    for(const d of scene.doors)d.open=1;
+    let [x,y]=map.entry.map(n=>n*SCALE);
+    let reached=false;
+    for(let i=0;i<600;i++){
+      const point=route(x,y);assert.ok(point);
+      if(Math.hypot(x-point.x,y-point.y)<1){reached=true;break;}
+      assert.ok(scene.free(point.x,point.y),'punto de paso transitable');
+      x=point.x;y=point.y;
+    }
+    assert.ok(reached,'la guía lleva hasta una interacción');
   }
 });

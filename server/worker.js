@@ -1,3 +1,5 @@
+import { accessStatus, finalRun } from './finalAccess.js';
+import { finalQuestions } from '../src/finale/questions.js';
 import { calendar, isOpen, timeZone } from './calendar.js';
 import { courses } from './courses.js';
 import { dispatchOpenings, pushReady, validSubscription } from './push.js';
@@ -8,15 +10,16 @@ class ApiError extends Error {
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status, headers: { 'Cache-Control': 'private, no-store', ...headers }
 });
-function sessionToken(request) {
-  return /(?:^|;\s*)anda_session=([\da-f-]{36})(?:;|$)/.exec(request.headers.get('Cookie') || '')?.[1] || '';
+function sessionToken(request, name) {
+  const cookies = (request.headers.get('Cookie') || '').split(';').map(s => s.trim());
+  const token = cookies.find(s => s.startsWith(name+'='))?.slice(name.length+1) || '';
+  return /^[\da-f-]{36}$/.test(token) ? token : '';
 }
-async function progress(db, token, event, now) {
+async function progress(db, token, event, now, questions = courses[event.id].questions) {
   await db.prepare('UPDATE attempts SET points=0,choice=-1 WHERE token=? AND event=? AND points IS NULL AND deadline<=?')
     .bind(token, event.id, now).run();
   const { results } = await db.prepare('SELECT question,choice,deadline,points FROM attempts WHERE token=? AND event=? ORDER BY question')
     .bind(token, event.id).all();
-  const questions = courses[event.id].questions;
   const done = results.filter(r => r.points !== null);
   const hits = done.filter(r => questions[r.question][2] === r.choice).length;
   const summary = { done: done.length, hits, score: done.reduce((n,r) => n + r.points, 0), perfect: hits === questions.length };
@@ -34,7 +37,7 @@ async function progress(db, token, event, now) {
   return summary;
 }
 
-export async function handleApi(request, env, now = Date.now()) {
+export async function handleApi(request, env, now, realNow = now ?? Date.now()) {
   try {
     const url = new URL(request.url);
     const path = url.pathname.slice(4);
@@ -48,11 +51,14 @@ export async function handleApi(request, env, now = Date.now()) {
       try { data = JSON.parse(raw); } catch { throw new ApiError(400, 'JSON inválido.'); }
       if (!data || typeof data !== 'object') throw new ApiError(400, 'Solicitud inválida.');
     }
+    now ??= Date.now();
     const schedule = calendar(env);
     if (method === 'GET' && path === '/events') return json({ ...schedule, timeZone, now, rehearsal:env.REHEARSAL === true,
+      ...(env.REHEARSAL === true ? { clockRevision: env.clockRevision ?? 0 } : {}),
       pushKey: !schedule.demo && now < schedule.expiresAt && pushReady(env) ? env.VAPID_PUBLIC_KEY : null });
     const db = env.DB;
-    const token = sessionToken(request);
+    const cookieName = env.REHEARSAL === true ? 'anda_sim_session' : 'anda_session';
+    const token = sessionToken(request,cookieName);
     const player = token && await db.prepare('SELECT name,email FROM participants WHERE token=? AND edition=? AND expires>?')
       .bind(token,schedule.edition,now).first();
     if (path === '/profile' && method === 'GET') return json({ player: player || null });
@@ -67,10 +73,27 @@ export async function handleApi(request, env, now = Date.now()) {
       await db.prepare(`INSERT INTO participants(token,edition,name,email,expires) VALUES(?,?,?,?,?)
         ON CONFLICT(token) DO UPDATE SET name=excluded.name,email=excluded.email`).bind(id,schedule.edition,name,email,expires).run();
       const secure = url.protocol === 'https:' ? '; Secure' : '';
-      return json({ player: { name,email } }, 200, { 'Set-Cookie': 'anda_session=' + id +
+      return json({ player: { name,email } }, 200, { 'Set-Cookie': cookieName + '=' + id +
         '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor((expires-now)/1000) + secure });
     }
     if (!player) throw new ApiError(401, 'Completa el registro para participar.');
+    if (path === '/final-access' && method === 'GET') {
+      const event = schedule.events.find(e => e.id === 'final');
+      if (!event) throw new ApiError(404, 'Esta edición no tiene final.');
+      return json(accessStatus(await finalRun(db,token,now,realNow),event,now,realNow));
+    }
+    if (path === '/standing' && method === 'GET') {
+      const standing = await db.prepare(`WITH scores AS (
+        SELECT p.token, COALESCE(SUM(CASE WHEN a.event NOT IN ('final','final-agi','apertura') THEN a.points END),0) AS points,
+          MAX(COALESCE(SUM(CASE WHEN a.event='final' THEN a.points END),0),
+            COALESCE(SUM(CASE WHEN a.event='final-agi' THEN a.points END),0)) AS tiebreak
+        FROM participants p LEFT JOIN attempts a ON a.token=p.token
+        WHERE p.edition=? AND p.expires>? GROUP BY p.token
+      ), ranked AS (
+        SELECT *, RANK() OVER (ORDER BY points DESC,tiebreak DESC) AS position FROM scores
+      ) SELECT position,points,tiebreak FROM ranked WHERE token=?`).bind(schedule.edition,now,token).first();
+      return json(standing);
+    }
     if (path === '/subscription/status' && method === 'POST') {
       const current = await db.prepare('SELECT 1 AS active FROM subscriptions WHERE token=? AND endpoint=?')
         .bind(token,String(data.endpoint)).first();
@@ -92,24 +115,41 @@ export async function handleApi(request, env, now = Date.now()) {
     const match = /^\/events\/([a-z]+)(?:\/(start|answer))?$/.exec(path);
     const event = match && schedule.events.find(e => e.id === match[1]);
     if (!event) throw new ApiError(404, 'Actividad no disponible en esta edición.');
-    if (method === 'GET' && !match[2]) return json({ now, progress:await progress(db,token,event,now) });
+    const isFinal = event.id === 'final';
+    const run = isFinal && await finalRun(db,token,now,realNow);
+    if (isFinal && !accessStatus(run,event,now,realNow).eligible) throw new ApiError(409, 'El final todavía no está disponible o ya cerró.');
+    const attemptEvent = isFinal ? {...event,id:'final-agi'} : event;
+    const questions = isFinal ? finalQuestions(run.clock_minutes) : courses[event.id].questions;
+    const result = async () => {
+      const state = await progress(db,token,attemptEvent,now,questions);
+      if (isFinal && state.question?.index === 3) state.question.clockMinutes = run.clock_minutes;
+      if (event.id === 'modelos' && state.done === questions.length) {
+        const finale = schedule.events.find(e => e.id === 'final');
+        if (finale) state.finale = accessStatus(await finalRun(db,token,now,realNow),finale,now,realNow);
+      }
+      return json({now,progress:state});
+    };
+    if (method === 'GET' && !match[2]) return await result();
     if (method !== 'POST' || !match[2] || data.edition !== schedule.edition) throw new ApiError(409, 'Actualiza la agenda.');
-    const index = data.index, questions = courses[event.id].questions;
+    const index = data.index;
     if (!Number.isInteger(index) || !questions[index]) throw new ApiError(400, 'Pregunta inválida.');
     if (match[2] === 'start') {
       if (!isOpen(event,now)) throw new ApiError(409, 'Esta actividad está cerrada.');
-      const state = await progress(db,token,event,now);
+      const state = await progress(db,token,attemptEvent,now,questions);
       if (index === state.done) {
         await db.prepare('INSERT OR IGNORE INTO attempts(token,event,question,deadline) VALUES(?,?,?,?)')
-          .bind(token,event.id,index,Math.min(now+60_000,event.closes ?? Infinity)).run();
+          .bind(token,attemptEvent.id,index,Math.min(now+60_000,event.closes ?? Infinity)).run();
       }
     } else {
       if (!Number.isInteger(data.choice) || !questions[index][1][data.choice]) throw new ApiError(400, 'Respuesta inválida.');
-      const points = event.id !== 'final' && data.choice === questions[index][2] ? 10 : 0;
+      let points = 0;
+      if (data.choice === questions[index][2] && event.id !== 'apertura') {
+        points = event.id === 'final' ? Number(now < event.scoringCloses) : 10;
+      }
       if (isOpen(event,now)) await db.prepare(`UPDATE attempts SET choice=?,points=?
-        WHERE token=? AND event=? AND question=? AND points IS NULL AND deadline>?`).bind(data.choice,points,token,event.id,index,now).run();
+        WHERE token=? AND event=? AND question=? AND points IS NULL AND deadline>?`).bind(data.choice,points,token,attemptEvent.id,index,now).run();
     }
-    return json({ now, progress:await progress(db,token,event,now) });
+    return await result();
   } catch (err) {
     if (!err.status) console.error('Error de API del evento', err.name);
     return json({ error:err.status ? err.message : 'Servicio temporalmente no disponible.' }, err.status || 503);

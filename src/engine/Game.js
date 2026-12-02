@@ -4,7 +4,7 @@
    fotograma al modo activo y ofrece a escenas y UI un puñado de servicios
    comunes (camara, fundido, sprite del jugador, cambio de modo).
 
-   Modos: 'entrance' | 'interior' | 'world' | 'showcase' (ver src/modes)
+   Modos: 'entrance' | 'interior' | 'showcase' (ver src/modes)
           'cine' (cinematica de introduccion; toma el control del lienzo)
    ========================================================================== */
 
@@ -15,13 +15,10 @@ import { drawInteractPrompt } from '../graphics/prompt.js';
 import { EntranceMode } from '../modes/EntranceMode.js';
 import { InteriorMode } from '../modes/InteriorMode.js';
 import { ShowcaseMode } from '../modes/ShowcaseMode.js';
-import { WorldMode } from '../modes/WorldMode.js';
 import { Cinematic } from '../scenes/cinematic/Cinematic.js';
 import { EntranceScene } from '../scenes/entrance/EntranceScene.js';
 import { InteriorCollision } from '../scenes/interior/InteriorCollision.js';
 import { InteriorScene } from '../scenes/interior/InteriorScene.js';
-import { InteractionManager } from '../scenes/world/InteractionManager.js';
-import { World } from '../scenes/world/World.js';
 import { LoadingScreen } from '../ui/LoadingScreen.js';
 import { TouchControls } from '../ui/touch/TouchControls.js';
 import { UIManager } from '../ui/UIManager.js';
@@ -29,7 +26,6 @@ import { clamp } from '../utils/math.js';
 import { Camera } from './Camera.js';
 import { CharacterRenderer } from './CharacterRenderer.js';
 import { BandCollision } from './collision/BandCollision.js';
-import { CollisionSystem } from './collision/CollisionSystem.js';
 import { InputManager } from './InputManager.js';
 import { Player } from './Player.js';
 import { Renderer } from './Renderer.js';
@@ -51,18 +47,18 @@ export class Game {
     this.zoomBuffer = this.camera.zoom;
     this.input = new InputManager();
     this.chars = new CharacterRenderer();
-    this.mode = 'world';
+    this.mode = 'entrance';
+    this.playMode = 'entrance';
     this.fps = 60; this._fpsT = 0; this._fpsN = 0;
-    this.chestGlow = 0;
+
     this.time = 0;
     this.show = { anim: 'idle', dir: 0, frame: 0, t: 0, scale: 5, spin: false, paused: false, grid: true };
     this.cut = { phase: 'none', t: 0 };          // secuencia de la puerta de entrada
     this.playerName = '';
     this.started = false;
     this._warm = null;
-    this.spawn = { world: null, entrance: null, interior: null };
+    this.spawn = { entrance: null, interior: null };
     this.modes = {
-      world: new WorldMode(this),
       entrance: new EntranceMode(this),
       interior: new InteriorMode(this),
       showcase: new ShowcaseMode(this)
@@ -77,10 +73,7 @@ export class Game {
     await this.ui.orientationNotice();
     loader.label('Construyendo el escenario...');
     await new Promise(r => setTimeout(r, 30));
-    this.world = new World();
-    this.collision = new CollisionSystem(this.world);
-    this.player = new Player(SPAWN.world.x, SPAWN.world.y);
-    this.interaction = new InteractionManager(this);
+    this.player = new Player(SPAWN.entrance.x, SPAWN.entrance.y);
     this.cine = new Cinematic(this);
     if (this.touch) this.touchControls = new TouchControls(this);
 
@@ -114,7 +107,6 @@ export class Game {
     // escena de entrada a la planta
     this.entrance = new EntranceScene();
     this.entranceCol = new BandCollision(this.entrance);
-    this.spawn.world = { ...SPAWN.world };
     this.spawn.entrance = { ...SPAWN.entrance };
     this.player.x = this.spawn.entrance.x;
     this.player.y = this.spawn.entrance.y;
@@ -143,18 +135,30 @@ export class Game {
   bindKeys() {
     this.input.onKey = k => {
       if (this.mode === 'cine') return;
+      if (k === 'e') this.ui.board.resetWalk();
       if (k === 'h') this.ui.toggleHelp();
-      if (k === 'c') this.setMode(this.mode === 'world' ? 'showcase' : 'world');
-      if (k === 'Escape') { this.ui.closeDialog(); this.ui.closeTerminal(); }
+      if (k === 'c') this.setMode(this.mode === 'showcase' ? this.playMode : 'showcase');
+      if (k === 'Escape') this.ui.closeDialog();
       const mode = this.modes[this.mode];
       if (mode && mode.onKey) mode.onKey(k);
     };
   }
 
   /* --------------------------------------------------------------- bucle */
+  resumeFromFinal() {
+    if (!this.finalPaused) return;
+    this.finalPaused=false;
+    this.last=performance.now();
+    requestAnimationFrame(t=>this.loop(t));
+  }
   loop(now) {
+    if (this.ui.board.finale.active) {
+      this.finalPaused=true;
+      return;
+    }
     let dt = (now - this.last) / 1000;
     this.last = now;
+    const walkElapsed=Math.min(dt,0.25);
     this._fpsT += dt; this._fpsN++;
     if (this._fpsT >= 0.4) { this.fps = this._fpsN / this._fpsT; this._fpsT = 0; this._fpsN = 0; }
     dt = Math.min(dt, 1 / 20);
@@ -170,8 +174,12 @@ export class Game {
       this.nextNoticeCheck = now + 750;
       this.ui.board.tick();
     }
+    const oldX=this.player.x, oldY=this.player.y;
     if (this.mode === 'cine') this.cine.frame();
     else (this.modes[this.mode] || this.modes.showcase).update(dt);
+    if(this.mode==='entrance' || this.mode==='interior'){
+      this.ui.board.trackWalk(walkElapsed,this.cut.phase==='none' && (oldX!==this.player.x || oldY!==this.player.y));
+    }
     if (this.touchControls) this.touchControls.update();
 
     this.input.endFrame();
@@ -181,11 +189,12 @@ export class Game {
   /* ------------------------------------------------------------- modos */
   setMode(m) {
     if (!this.started || this.ui.challengeOpen || this.ui.selOpen || document.body.classList.contains('registering')) return;
-    if (this.mode === 'cine' || this.cut.phase === 'loading') return;
+    if (!Object.hasOwn(this.modes, m) || this.mode === 'cine' || this.cut.phase === 'loading') return;
     if (m === 'interior' && !(this.interior && this.interior.ready)) return;
     const prev = this.mode;
+    if (prev === 'interior' && m === prev) return;
     if (prev === 'interior' && this.interior.seated) this.interior.leaveSeat(this.player);
-    if (prev !== m && (prev === 'world' || prev === 'entrance' || prev === 'interior')) {
+    if (prev !== m && (prev === 'entrance' || prev === 'interior')) {
       this.spawn[prev] = { x: this.player.x, y: this.player.y };
     }
     if (prev === 'interior' && m !== 'interior') {       // deja el interior en reposo
@@ -194,8 +203,9 @@ export class Game {
     }
     this.mode = m;
     this.ui.showMode(m);
-    if (m === 'showcase') { this.ui.closeDialog(); this.ui.closeTerminal(); }
-    if (m === 'world' || m === 'entrance' || m === 'interior') {
+    if (m === 'showcase') this.ui.closeDialog();
+    if (m === 'entrance' || m === 'interior') {
+      this.playMode = m;
       const sp = this.spawn[m] || (m === 'interior' ? this.interior.entry : null);
       if (sp) { this.player.x = sp.x; this.player.y = sp.y; }
       this.player.vx = this.player.vy = this.player.z = this.player.vz = 0;
@@ -207,9 +217,9 @@ export class Game {
     this.ui.hint('');
     this.renderer.resize(m === 'showcase' ? 1 : this.camera.zoom);
   }
-  /* modo que define el escenario fisico actual (showcase y cine usan el del jardin) */
+  /* Escenario de exploración al que regresa el visor de personajes. */
   sceneMode() {
-    return this.mode === 'entrance' || this.mode === 'interior' ? this.modes[this.mode] : this.modes.world;
+    return this.modes[this.playMode];
   }
   bounds() { return this.sceneMode().bounds(); }
   sceneSize() { return this.sceneMode().sceneSize(); }
@@ -220,7 +230,7 @@ export class Game {
     if (this.cut.phase !== 'loading' || this.mode !== 'entrance') return;
     this.cut.phase = 'none';
     if (ready) this.enterInterior();
-    else { this.setMode('world'); this.fade(false); }
+    else { this.setMode('entrance'); this.fade(false); }
   }
   async loadInterior() {
     if (this.interior.ready) return true;
@@ -330,7 +340,6 @@ export class Game {
   playIntro() {
     if (!this.cine || this.mode === 'cine') return;
     this.ui.closeDialog();
-    this.ui.closeTerminal();
     this.cut.phase = 'none'; this.cut.t = 0;
     this.entrance.doorT = 0; this.entrance.doorOpening = false;
     if (this.mode !== 'entrance') this.setMode('entrance');   // recoge los paneles del modo anterior

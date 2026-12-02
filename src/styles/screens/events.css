@@ -5,7 +5,7 @@ body.registering #loader{visibility:hidden}
 #orientationNotice h2{font:700 24px var(--mono)}
 #orientationNotice p{margin:16px 0 24px;line-height:1.5}
 #orientationNotice button{min-height:44px;border:1px solid #fff;background:#000;color:#fff}
-body.registering #app header,body.registering #app footer,body.registering #worldUI,body.registering #bottom{visibility:hidden}
+body.registering #app header,body.registering #app footer,body.registering #playUI,body.registering #bottom{visibility:hidden}
 #register:not(.show){visibility:hidden}
 #register .card{max-height:100%;overflow-y:auto}
 #register input + label{margin-top:12px}
@@ -21,6 +21,13 @@ body.registering #app header,body.registering #app footer,body.registering #worl
 #agendaDate,#pushInfo,#agendaMessage{font-size:14px;color:var(--hi);line-height:1.45;margin:12px 0}
 #agendaMessage:empty{display:none}
 #agendaContent{display:grid;gap:9px}
+#simClock{margin-bottom:14px}
+#simClock fieldset{display:flex;align-items:end;flex-wrap:wrap;gap:10px;border:1px solid var(--line);padding:10px}
+#simClock legend{padding:0 5px;color:var(--hi);font-weight:700}
+#simClock label{display:grid;gap:4px;font-size:13px}
+#simClock select,#simClock input{min-height:44px;padding:4px 8px;color:var(--txt);background:#142238;border:1px solid var(--line2);color-scheme:dark}
+#simClock small{display:block;margin-top:5px}
+#agendaStanding{margin:10px 0;font-size:14px}
 #agendaContent h3{font-size:18px;line-height:1.4}
 #agendaContent p{line-height:1.5}
 #agendaContent button{text-align:left;letter-spacing:.03em}
@@ -31,3 +38,17 @@ body.registering #app header,body.registering #app footer,body.registering #worl
 #eventNotice strong{font:600 14px/1.4 var(--sans)}
 #eventNotice[hidden],#eventBoard [hidden],#register [hidden]{display:none}
 @media(max-height:480px){#eventBoard{max-height:94dvh}}
+
+#jarvisNotice,#mailGuide{position:absolute;z-index:7;right:max(12px,env(safe-area-inset-right));top:14px}
+#jarvisNotice[hidden],#mailGuide[hidden]{display:none}
+#jarvisRead{display:grid;gap:2px;text-align:left;background:#112b41;border:1px solid #87cbdc;color:white;clip-path:none;min-height:44px;padding:8px 14px;letter-spacing:normal;text-transform:none}
+#jarvisRead:before,#jarvisRead:after{content:none}#jarvisRead span{font:12px/1.3 var(--sans);color:#aedbe1}#jarvisRead b{font:600 16px var(--sans)}
+#mailGuide{top:94px;display:flex;align-items:center;gap:8px;pointer-events:none;background:#102534ef;padding:5px 9px;color:#e7fff8;font:600 12px var(--sans)}
+#mailGuide b{display:inline-block;color:#ffc778;font-size:22px}
+.touch #jarvisNotice{animation:jarvis-arrival .48s ease-out}@keyframes jarvis-arrival{from{transform:translateY(-130%)}}
+@media(prefers-reduced-motion:reduce){.touch #jarvisNotice{animation:none}}
+
+#jarvisNotice[data-system] #jarvisRead {background:#eff4f9;color:#1f2c39;border:1px solid #bdc9d4;border-radius:8px;box-shadow:0 5px 22px #03112142;font-family:system-ui,sans-serif}
+#jarvisNotice[data-system] #jarvisRead span {color:#39536a}
+#jarvisNotice[data-system=ios] #jarvisRead,#jarvisNotice[data-system=android] #jarvisRead {min-width:min(280px,85vw);background:#f3f4f3f5;border-radius:17px;padding:10px 16px}
+#jarvisNotice[data-system=android] #jarvisRead {border-radius:24px;background:#e7efe9}

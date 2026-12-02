@@ -1,9 +1,9 @@
 // Planta AME. Una unidad del plano equivale a tres píxeles de mundo.
 import { addAmeWing } from './ameWing.js';
 import { addProduction } from './productionMap.js';
+import { floorGeometry, obstaclesFor, SCALE, TILE } from './floorGeometry.js';
 
-export const SCALE = 3;
-export const TILE = 12;
+export { SCALE, TILE, contains, barrierBounds } from './floorGeometry.js';
 export const AISLE = 3 * TILE;
 export const SOUTH = 1194;
 export const NORTH = SOUTH - (1460 - 132) * 0.8;
@@ -25,28 +25,9 @@ export const FOOTPRINT = [
   [840, 646, 991, 758],
   [247, 1140, 781, SOUTH]
 ];
-export const AREAS = [],
-  WALLS = [],
-  GATES = [],
-  SEATS = [],
-  FIXTURES = [];
-function zone(name, bounds, surface, tape = false) {
-  AREAS.push({ name, bounds, surface, tape });
-}
-function wall(axis, fixed, start, end, gaps = [], material = 'metal') {
-  let cursor = start;
-  for (const [a, b, id, access] of gaps) {
-    if (cursor < a) WALLS.push({ axis, fixed, start: cursor, end: a, material });
-    if (id) GATES.push({ axis, fixed, start: a, end: b, id, material, access });
-    cursor = b;
-  }
-  if (cursor < end) WALLS.push({ axis, fixed, start: cursor, end, material });
-}
-const H = (y, x0, x1, gaps, material) => wall('h', y, x0, x1, gaps, material);
-const V = (x, y0, y1, gaps, material) => wall('v', x, y0, y1, gaps, material);
-function place(kind, x, y, w, h, depth) {
-  FIXTURES.push({ kind, x, y, w, h, depth });
-}
+const geometry = floorGeometry();
+const { H, V, zone, place } = geometry;
+export const { areas: AREAS, walls: WALLS, gates: GATES, seats: SEATS, fixtures: FIXTURES } = geometry;
 
 // Rectángulos de circulación entre áreas. Su dimensión transversal usa el mismo módulo que el mosaico.
 export const AISLES = [];
@@ -91,19 +72,13 @@ addProduction({ H, V, place, zone });
 addAmeWing({ H, V, place, zone, seats: SEATS });
 
 export const ACTIONS = [
+  { id:'payroll-reader', bounds:[793,762,809,775], prompt:'Leer correo en el registrador de Nóminas' },
   { id: 'exit', bounds: [783, 1119, 815, 1140], prompt: 'Salir a la fachada' },
   { id: 'd01', bounds: [573, 398, 611, 419], prompt: 'Abrir Desafío 01' },
-  { id: 'stairs', bounds: [617, 1015, 625, 1042], prompt: 'Consultar acceso al mezzanine' }
+  { id: 'stairs', bounds: [614, 1015, 628, 1042], prompt: 'Subir al mezzanine' }
 ];
-export function contains([left, top, right, bottom], x, y) {
-  return x >= left && x <= right && y >= top && y <= bottom;
-}
-export function barrierBounds({ axis, fixed, start, end }, halfWidth = 1.6) {
-  return axis === 'h'
-    ? [start, fixed - halfWidth, end, fixed + halfWidth]
-    : [fixed - halfWidth, start, fixed + halfWidth, end];
-}
-export const OBSTACLES = [
-  ...WALLS.map((w) => barrierBounds(w)),
-  ...FIXTURES.filter((f) => f.depth > 0).map((f) => [f.x - f.w / 2, f.y - f.depth, f.x + f.w / 2, f.y])
-];
+export const OBSTACLES = obstaclesFor(geometry);
+export const GROUND_FLOOR = {
+  ...geometry, size: SIZE, footprint: FOOTPRINT, entry: ENTRY, actions: ACTIONS, obstacles: OBSTACLES,
+  landing: [622, 1028], hall: 'Pasillo de la planta', title: 'AME PILOT FACTORY'
+};

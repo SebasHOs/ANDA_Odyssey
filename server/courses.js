@@ -1,5 +1,8 @@
 // Contenido de ensayo. Los índices de respuesta se quedan en el servidor.
 export const courses = {
+  apertura: { title: 'Práctica de apertura', questions: [
+    ['¿Dónde puedes consultar los retos disponibles?', ['En la Agenda de la planta', 'En el selector de personaje', 'En los ajustes de zoom'], 0]
+  ] },
   vision: { title: 'Inspección visual', questions: [
     ['¿Qué dato usa una cámara para inspeccionar una pieza?', ['Temperatura', 'Imagen', 'Peso'], 1],
     ['¿Qué conviene conservar al fotografiar piezas para comparar defectos?', ['Iluminación estable', 'Etiquetas ocultas en la foto', 'Distancia aleatoria'], 0],
@@ -36,9 +39,5 @@ export const courses = {
     ['¿Cómo manejarías datos personales innecesarios?', ['Publicarlos', 'Duplicarlos', 'Excluirlos del conjunto'], 2],
     ['¿Qué harías después de desplegar un modelo?', ['Monitorear el desempeño real', 'Descartar las métricas', 'Suponer precisión constante'], 0]
   ] },
-  final: { title: 'Diagnóstico final', questions: [
-    ['El sistema de inspección empieza a rechazar piezas buenas al cambiar de turno. ¿Cuál es tu primera comprobación?', ['Revisar iluminación y muestras recientes', 'Retirar todas las etiquetas', 'Ignorar los rechazos'], 0],
-    ['La cámara cambió de posición. ¿Cómo compruebas el ajuste?', ['Contando solo piezas buenas', 'Probando muestras buenas y defectuosas conocidas', 'Quitando la revisión'], 1],
-    ['La prueba vuelve a ser fiable. ¿Qué haces antes de cerrar el incidente?', ['Borrar el historial', 'Desconectar los sensores', 'Registrar el ajuste y acordar seguimiento'], 2]
-  ] }
+  final: { title: 'El despertar' }
 };

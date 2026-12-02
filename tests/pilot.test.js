@@ -15,9 +15,9 @@ function fixture(t) {
   const DB = localDatabase(':memory:');
   t.after(() => DB.close());
   const env = { DB, EVENT_MONDAY:monday };
-  const call = (path,now,cookie='',method='GET',data) => handleApi(new Request(origin+'/api/'+path,{
+  const call = (path,now,cookie='',method='GET',data,wall=now) => handleApi(new Request(origin+'/api/'+path,{
     method, headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:data && JSON.stringify(data)
-  }),env,now);
+  }),env,now,wall);
   async function register(i, time=thursday) {
     const res = await call('profile',time,'','POST',{name:'QA '+i,email:'qa'+i+'@example.org'});
     assert.equal(res.status,200);
@@ -29,14 +29,71 @@ test('horarios de la sede y dos ventanas independientes el jueves',() => {
   const {events,expiresAt} = calendar({EVENT_MONDAY:monday});
   const course = events[2], final = events[3];
   assert.equal(course.opens,thursday);
+  const oldConfig=calendar({EVENT_MONDAY:monday,EVENT_OPENINGS:'15:00,15:00,15:00,16:00'});
+  assert.equal(oldConfig.events[3].opens,thursday);
   assert.equal(isOpen(course,thursday-1),false);
   assert.equal(isOpen(course,close-1),true);
   assert.equal(isOpen(course,close),false);
   assert.equal(isOpen(final,midnight-1),true);
-  assert.equal(isOpen(final,midnight),false);
+  assert.equal(final.scoringCloses,midnight);
+  assert.equal(isOpen(final,midnight),true);
+  assert.equal(isOpen(final,midnight+86_400_000-1),true);
+  assert.equal(isOpen(final,midnight+86_400_000),false);
   assert.equal(expiresAt,Date.parse('2026-12-03T00:00:00-06:00'));
   assert.throws(() => calendar({EVENT_MONDAY:'2026-11-24'}));
   assert.throws(() => calendar({EVENT_MONDAY:monday,EVENT_OPENINGS:'09:00'}));
+});
+test('el jueves desempata por aciertos; el viernes permite terminar o empezar con cero puntos',async t => {
+  const {call,register} = fixture(t);
+  const leader = await register(1), early = await register(2), late = await register(3,midnight);
+  const post = async (cookie,event,action,time,index,choice) => {
+    const res = await call('events/'+event+'/'+action,time,cookie,'POST',{edition:monday,index,choice});
+    assert.equal(res.status,200);
+    return (await res.json()).progress;
+  };
+  await post(leader,'modelos','start',thursday,0);
+  await post(leader,'modelos','answer',thursday+1,0,0);
+  // Dos jugadores completan el jueves sin puntos del curso. Uno falla su primer diagnóstico.
+  const miss = await register(4);
+  for (const player of [early,miss]) {
+    assert.equal((await call('events/final/start',thursday,player,'POST',{edition:monday,index:0})).status,409);
+    for(let i=0;i<10;i++) {
+      await post(player,'modelos','start',thursday,i);
+      await post(player,'modelos','answer',thursday+1,i,(i+1)%3);
+    }
+    assert.equal((await (await call('final-access',thursday+900000,player)).json()).eligible,false);
+    assert.equal((await (await call('final-access',thursday+900001,player)).json()).eligible,true);
+    assert.equal((await (await call('final-access',midnight,player)).json()).completedAt,thursday+1);
+  }
+  await post(early,'final','start',midnight-5000,0);
+  assert.equal((await post(early,'final','answer',midnight-2,0,0)).score,1);
+  await post(early,'final','start',midnight-1,1);
+  assert.equal((await post(early,'final','answer',midnight,1,1)).score,1);
+  assert.equal((await post(early,'final','answer',midnight,0,0)).score,1);
+  await post(early,'final','start',midnight+1,2);
+  const finished = await post(early,'final','answer',midnight+2,2,2);
+  assert.deepEqual([finished.done,finished.hits,finished.score],[3,3,1]);
+  await post(late,'final','start',midnight,0);
+  const friday = await post(late,'final','answer',midnight+1,0,0);
+  assert.deepEqual([friday.hits,friday.score,friday.done],[1,0,1]);
+  const saturday = midnight+86_400_000;
+  assert.equal((await post(late,'final','start',saturday-20000,1)).question.deadline,saturday);
+  assert.equal((await call('events/final/answer',saturday,late,'POST',{edition:monday,index:1,choice:1})).status,409);
+  assert.equal((await call('events/final/start',saturday,late,'POST',{edition:monday,index:2})).status,409);
+  await post(miss,'final','start',thursday+901000,0);
+  assert.equal((await post(miss,'final','answer',thursday+901001,0,1)).score,0);
+  const clock=await post(early,'final','start',midnight+3,3);
+  assert.equal(clock.question.options.length,4);
+  assert.equal(new Set(clock.question.options).size,4);
+  assert.equal((await post(early,'final','start',midnight+4,3)).question.clockMinutes,clock.question.clockMinutes);
+  await post(early,'final','answer',midnight+5,3,3);
+  await post(early,'final','start',midnight+6,4);
+  const ending=await post(early,'final','answer',midnight+7,4,1);
+  assert.deepEqual([ending.done,ending.hits,ending.score],[5,5,1]);
+  for (const [cookie,position,points,tiebreak] of [[leader,1,10,0],[early,2,0,1],[late,3,0,0],[miss,3,0,0]]) {
+    assert.deepEqual(await (await call('standing',saturday,cookie)).json(),{position,points,tiebreak});
+  }
+  assert.equal((await call('simulation',thursday,early,'POST',{day:4,time:'16:00'})).status,404);
 });
 test('70 participantes concurrentes, reenvíos, recuperación y cierre al instante exacto',async t => {
   const {call,register} = fixture(t);
@@ -85,7 +142,7 @@ test('diez aciertos dan 100 puntos y una insignia al recuperar el perfil',async 
   assert.deepEqual([progress.done,progress.score,progress.perfect],[10,100,true]);
   assert.equal((await call('events/modelos',thursday,'')).status,401);
 });
-test('Web Push cifra, agrupa dos aperturas, reintenta y respeta baja, expiración y purga',async t => {
+test('Web Push cifra la apertura del curso, reintenta y respeta baja, expiración y purga',async t => {
   const {env,call,register} = fixture(t);
   const key = createECDH('prime256v1'); key.generateKeys();
   Object.assign(env,{VAPID_PUBLIC_KEY:key.getPublicKey().toString('base64url'),VAPID_PRIVATE_KEY:key.getPrivateKey().toString('base64url'),VAPID_SUBJECT:'mailto:qa@example.org'});
@@ -114,4 +171,31 @@ test('Web Push cifra, agrupa dos aperturas, reintenta y respeta baja, expiració
   const {expiresAt} = calendar(env);
   await dispatchOpenings(env,expiresAt,transport);
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM subscriptions').bind().first()).n,0);
+});
+
+test('adelantar la agenda o recargar conserva los quince minutos de pared',async t=>{
+  const {call,register}=fixture(t), cookie=await register(1), wall=10000000;
+  for(let index=0;index<10;index++){
+    for(const action of ['start','answer']){
+      await call('events/modelos/'+action,thursday,cookie,'POST',{edition:monday,index,choice:0},wall);
+    }
+  }
+  const status=async(day,time)=>(await (await call('final-access',day,cookie,'GET',undefined,time)).json());
+  const first=await status(thursday,wall);
+  assert.equal(first.completedAt,wall);
+  assert.equal((await status(midnight,wall+899999)).eligible,false);
+  const ready=await status(midnight,wall+900000);
+  assert.equal(ready.eligible,true);
+  assert.equal(ready.slot,first.slot);
+  assert.equal((await status(midnight+86400000,wall+900001)).eligible,false);
+});
+test('la última pregunta vencida fija la espera aun con la pestaña cerrada',async t=>{
+  const {call,register}=fixture(t),cookie=await register(1);
+  for(let index=0;index<10;index++){
+    await call('events/modelos/start',thursday,cookie,'POST',{edition:monday,index});
+    if(index<9)await call('events/modelos/answer',thursday,cookie,'POST',{edition:monday,index,choice:0});
+  }
+  const access=await (await call('final-access',thursday+1000000,cookie)).json();
+  assert.equal(access.completedAt,thursday+60000);
+  assert.equal(access.eligible,true);
 });

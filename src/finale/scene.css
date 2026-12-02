@@ -1,0 +1,44 @@
+/* El correo adopta el marco y la jerarquía del sistema del jugador. */
+.mail-system {position:absolute;inset:0;display:grid;place-items:center;color:#202632;background:#153663 url('/assets/final/desktop-wallpaper.svg') center/cover;font:clamp(14px,1.05vw,18px)/1.4 "Segoe UI",system-ui,sans-serif}
+.mail-window {width:min(880px,90%);height:min(455px,70%);display:grid;grid-template-rows:44px 1fr;overflow:hidden;border-radius:9px;background:#fff;box-shadow:0 16px 60px #08142e66;border:1px solid #d7e3f1}
+.mail-titlebar,.win-taskbar,.mac-dock,.mail-sender,.system-status {display:flex;align-items:center}
+.mail-titlebar {background:#07569b;color:white;justify-content:space-between;padding:0 17px;font-size:.9em}
+.mail-panes {display:grid;grid-template-columns:20% 31% 1fr;min-height:0}
+.mail-folders,.mail-list {display:flex;flex-direction:column;gap:10px;padding:18px 14px;border-right:1px solid #e1e5ea}
+.mail-folders {background:#f2f6fb}.mail-folders b {background:#d9eafb;border-radius:5px;padding:6px 8px;color:#07518e}
+.mail-list h2 {font:inherit;font-weight:600;font-size:1.1em;margin:0 0 9px;color:inherit}.mail-list strong {font-weight:500}.mail-list small {color:#576879}
+.mail-system .mail-reading,.mail-system .mail-banner {display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;background:#fff;border:0;color:inherit;padding:24px;align-self:start}
+.mail-reading > strong,.mail-banner > strong {font-family:inherit;font-size:1.55em}
+.mail-sender {width:100%;gap:9px}.mail-sender small {margin-left:auto;color:#526679;letter-spacing:normal}.mail-icon {display:grid;place-items:center;width:31px;height:29px;border-radius:6px;color:white;background:linear-gradient(145deg,#26acff,#0754ab);font-size:20px}
+.mail-reading .mail-open {margin-top:20px;color:#fff;padding:9px 16px;background:#0968b1;border-radius:5px}.mail-reading:focus:not(:focus-visible),.mail-banner:focus:not(:focus-visible){outline:none}
+.win-taskbar {position:absolute;bottom:0;width:100%;height:42px;background:#dfebf6f5;justify-content:center;gap:20px;border-top:1px solid #fff9;color:#1766a3;font-size:21px}.win-taskbar small {position:absolute;right:18px;color:#334052;font-size:12px}
+.mail-system.mac {font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:linear-gradient(138deg,#243c63 5%,#987496 44%,#c18c78 49%,#5e7194 70%,#293d60)}
+.mac-menu {position:absolute;top:0;width:100%;padding:4px 18px;color:#fff;background:#26375460;font-size:13px}
+.mac .mail-titlebar {background:#ebebee;color:#414349}.mac .mail-titlebar span:first-child{color:transparent;background:radial-gradient(circle at 6px 50%,#ea685f 0 5px,transparent 6px),radial-gradient(circle at 24px 50%,#eab34b 0 5px,transparent 6px),radial-gradient(circle at 42px 50%,#61b965 0 5px,transparent 6px);width:52px}
+.mac .mail-folders {background:#efedf1}.mac-dock {position:absolute;bottom:8px;border-radius:16px;gap:14px;padding:6px 16px;background:#f1f3fcaf;box-shadow:inset 0 0 0 1px #fff8;color:#24619c;font-size:21px}.mac-dock small{font-size:12px}
+.mail-system.ios,.mail-system.android {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;color:white;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right));background:radial-gradient(ellipse at 80% 4%,#ca8d98,transparent 60%),linear-gradient(148deg,#672e58,#454972 53%,#202d48);font-family:-apple-system,system-ui,sans-serif}
+.mail-system.android {background:radial-gradient(ellipse at 85% 40%,#516e61,transparent 55%),linear-gradient(148deg,#263a46,#364c56 53%,#15252a)}
+.system-status {width:100%;justify-content:space-between;font-size:13px;padding:0 8px}.lock-clock {margin:clamp(10px,8vh,100px) 0 clamp(12px,6vh,55px);text-align:center;text-transform:capitalize}
+.lock-clock strong {display:block;font-size:clamp(42px,10vh,90px);letter-spacing:-.06em;line-height:1;font-weight:600}.android .lock-clock {text-align:left;align-self:flex-start;margin-left:5%}
+.mail-system .mail-banner {width:min(460px,100%);align-self:center;border-radius:18px;padding:12px 16px;background:#f9f7f1ee;box-shadow:0 3px 18px #12132730;color:#202431;gap:1px;animation:od-slide .48s ease-out}.mail-banner .mail-sender{margin-bottom:3px}.mail-banner .mail-open {font-size:.9em;color:#405363}.android .mail-banner {border-radius:22px;background:#ebf0ec}.mail-banner > strong {font-size:1.15em}
+.home-indicator {position:absolute;bottom:8px;width:95px;height:4px;border-radius:4px;background:#fff9}
+.od-iris {width:min(66vw,49vh,395px);height:auto;image-rendering:pixelated}.od-hologram {width:min(90%,46em)}
+.od-final[data-phase=FABRICA] .od-stage {background:#101920;touch-action:none}
+.station-scene {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:grab}
+.station-hud {position:absolute;top:max(12px,env(safe-area-inset-top));left:max(15px,env(safe-area-inset-left));display:grid;max-width:88%;padding:5px 10px;border-left:2px solid #c0a880;background:#0b131bd9;pointer-events:none;color:#eff2ea}
+.station-hud small {color:#c3ccbd;font-size:10px}.station-hud b {font-size:clamp(15px,2vw,22px)}.station-hud span {font-size:clamp(12px,1.25vw,16px)}
+.od-final .station-hotspot {position:absolute;transform:translate(-50%,-50%);width:clamp(48px,9vh,74px);height:clamp(48px,9vh,74px);background:transparent;border:0;padding:0;touch-action:none;border-radius:50%}
+.station-hotspot:hover,.station-hotspot:focus-visible {box-shadow:inset 0 0 0 1px #ffe2af99}.station-turns {position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:14px}
+.od-final .station-turn,.od-final .station-return {background:#111a20e3;border:1px solid #9baba8;color:#e4e9de;border-radius:4px}
+.station-turn {min-height:44px;min-width:54px;padding:0 8px;font-size:26px!important}.station-turn:disabled {visibility:hidden}
+.station-return {position:absolute;bottom:max(12px,env(safe-area-inset-bottom));padding:8px 15px;min-height:44px}
+.station-caption {position:absolute;bottom:20%;max-width:88%;text-align:center;background:#0b131be8;color:#f6e4c2;padding:.4em .85em;pointer-events:none}
+.od-office .od-phone {transform:translate(-50%,-50%);width:clamp(55px,4%,120px);height:clamp(48px,9%,106px)}
+.od-chat {display:flex;flex-direction:column;min-height:0;height:min(490px,90%);overflow:hidden;font-family:system-ui,sans-serif}
+.od-chat-head,.od-thread-start,.od-typing {flex:none}.od-messages {overflow-y:auto;overscroll-behavior:contain;align-content:start;min-height:0;touch-action:pan-y}.od-messages p{border-radius:2px 10px 10px}
+@media(max-height:460px){.lock-clock{margin:8px 0 12px}.station-caption{bottom:19%}.od-chat .od-thread-start{margin:.35em 1em}.od-chat-head{padding:.35em .8em}.od-chat-head img{width:30px;height:30px}}
+@media(max-width:570px){.mail-panes {grid-template-columns:35% 1fr}.mail-folders{display:none}.mail-system .mail-reading{padding:13px}.mail-list{padding:15px 8px}}
+@media(prefers-reduced-motion:reduce){.mail-system .mail-banner{animation:none}}
+
+
+@media(max-width:490px){.od-final[data-phase=FABRICA] .od-sound{top:max(86px,env(safe-area-inset-top));bottom:auto;right:10px;font-size:12px}}
