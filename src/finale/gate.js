@@ -1,5 +1,5 @@
 import { eventApi } from '../services/eventApi.js';
-import { available, debug, session } from './session.js';
+import { available, debug, session, wait } from './session.js';
 
 export class FinalGate {
   constructor() { this.active=false; }
@@ -20,7 +20,7 @@ export class FinalGate {
     if(this.storage.state.phase==='FIN')return 'Final completado';
     if(this.ready())return 'Abrir transmisión';
     if(this.data.completedAt===null)return 'Completa el curso del jueves para recibir el correo.';
-    const seconds=Math.max(1,Math.ceil((this.data.completedAt+(debug?10000:900000)-Date.now()-this.offset)/1000));
+    const seconds=Math.max(1,Math.ceil((this.data.completedAt+wait-Date.now()-this.offset)/1000));
     return 'Transmisión en '+Math.floor(seconds/60)+' min '+seconds%60+' s';
   }
   prepare() {

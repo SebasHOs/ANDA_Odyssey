@@ -5,6 +5,7 @@ import { calendar, isOpen } from '../server/calendar.js';
 import { localDatabase } from '../server/local.js';
 import { handleApi } from '../server/worker.js';
 import { dispatchOpenings } from '../server/push.js';
+import { clockLabel, finalQuestions } from '../src/finale/questions.js';
 
 const monday = '2026-11-23';
 const thursday = Date.parse('2026-11-26T15:00:00-06:00');
@@ -86,7 +87,9 @@ test('el jueves desempata por aciertos; el viernes permite terminar o empezar co
   assert.equal(clock.question.options.length,4);
   assert.equal(new Set(clock.question.options).size,4);
   assert.equal((await post(early,'final','start',midnight+4,3)).question.clockMinutes,clock.question.clockMinutes);
-  await post(early,'final','answer',midnight+5,3,3);
+  const answer=finalQuestions(clock.question.clockMinutes)[3][2];
+  assert.equal(clock.question.options[answer],clockLabel(clock.question.clockMinutes));
+  await post(early,'final','answer',midnight+5,3,answer);
   await post(early,'final','start',midnight+6,4);
   const ending=await post(early,'final','answer',midnight+7,4,1);
   assert.deepEqual([ending.done,ending.hits,ending.score],[5,5,1]);
@@ -198,4 +201,19 @@ test('la última pregunta vencida fija la espera aun con la pestaña cerrada',as
   const access=await (await call('final-access',thursday+1000000,cookie)).json();
   assert.equal(access.completedAt,thursday+60000);
   assert.equal(access.eligible,true);
+});
+test('el test AGI ofrece cuatro opciones distintas y una sola hora correcta en los 144 relojes',() => {
+  const places = new Set();
+  for (let minutes=0;minutes<720;minutes+=5) {
+    const questions = finalQuestions(minutes);
+    assert.equal(questions.length,5);
+    for (const [title,options,answer] of questions) {
+      assert.ok(title && options[answer]);
+      assert.equal(new Set(options).size,4);
+    }
+    const [, options, answer] = questions[3];
+    assert.equal(options[answer],clockLabel(minutes));
+    places.add(answer);
+  }
+  assert.equal(places.size,4);
 });

@@ -33,6 +33,21 @@ export function tapFeedback() {
   if (navigator.vibrate) navigator.vibrate(8);
 }
 
+/**
+ * Formato de la secuencia final: 'movil' o 'pc'. Combina el puntero principal con el ancho de
+ * pantalla, así un monitor táctil grande se trata como PC. userAgent solo se consulta si el
+ * navegador no informa del puntero. Admite ?touch=1 / ?touch=0.
+ */
+export function finalDevice() {
+  const forced = new URLSearchParams(location.search).get('touch');
+  if (forced === '1' || forced === '0') return forced === '1' ? 'movil' : 'pc';
+  const is = query => window.matchMedia?.(query).matches;
+  const short = Math.min(window.screen.width, window.screen.height);
+  if (is('(pointer: coarse)')) return short < 1100 ? 'movil' : 'pc';
+  if (is('(pointer: fine)')) return 'pc';
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'movil' : 'pc';
+}
+
 export function mailPlatform() {
   const hint=(navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
   const touch=isTouchDevice();

@@ -27,40 +27,61 @@ El reloj de pruebas avanza en tiempo real y lo comparten los dispositivos conect
 
 En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de JARVIS permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 39 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor y cada pregunta dispone de hasta 60 segundos.
 
-Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guardado de prueba. Para abrir una escena sin registro, agrega `&fase=` con un nombre o número de la tabla. Los números inician una prueba nueva de esa escena. La dirección se actualiza con el nombre de la fase para poder recargar y continuar.
+Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guardado de prueba. Para abrir una escena sin registro, agrega `&fase=` con un nombre o número de la tabla. Los números inician una prueba nueva de esa escena. La dirección se actualiza con el nombre de la fase para poder recargar y continuar. Agrega `&touch=1` o `&touch=0` para forzar la versión móvil o de PC.
 
 | Número | Fase | Qué probar |
 | --- | --- | --- |
 | 0 | ESPERA | Cerrar y volver pasados diez segundos |
-| 1 | CORREO | Abrir el mensaje de JARVIS en escritorio o móvil |
-| 2 | FABRICA | Tomar y colocar cinco núcleos. Observar al grupo tras las piezas 1 y 3 y recuperar el pulso con la cuarta |
-| 3 | TEST_AGI | Contestar cinco preguntas, incluida la del reloj |
-| 4 | DESPERTAR | Abrir el celular sobre la mesa y recibir los seis mensajes del robot naranja |
-| 5 | HACKEO | Escuchar el glitch y esperar la terminal |
-| 6 | FIN | Tocar el cursor o pulsar Intro para regresar |
+| 1 | CORREO | PC: escritorio con bandeja de correo. Móvil: notificación que baja desde arriba |
+| 2 | FABRICA | Arrastrar núcleos al cráneo abierto antes de que el cuerpo salga de la pantalla. La décima pieza nunca se coloca |
+| 3 | TEST_AGI | Contestar cinco preguntas, incluida la del reloj. Fallar una para ver el fondo borroso |
+| 4 | DESPERTAR | Arrastrar para mirar, bajar la vista, tocar el celular y leer el chat |
+| 5 | HACKEO | Escuchar a JARVIS corromperse y esperar la terminal |
+| 6 | FIN | Cursor, agradecimiento y apagado de TV |
 
-En la fábrica, toma el núcleo sobre la mesa de la izquierda. Arrástralo hacia la derecha para girar y suéltalo sobre el cráneo abierto. También puedes tocar el núcleo, pulsar la flecha derecha y tocar el cráneo. Con teclado, usa A/D o las flechas para girar y Espacio para tomar o colocar cuando el puesto tiene el foco. Las dos miradas al pasillo ofrecen «Volver al puesto». Los errores atraen observadores y permiten reintentar.
+El orden de la historia es ESPERA, CORREO, HACKEO, FABRICA, TEST_AGI, DESPERTAR y FIN. La fase y el avance (núcleos, respuestas, mensajes) se guardan en `localStorage` con la clave `anda.final.v2`. Tras recargar, un toque reactiva el audio y la escena sigue donde iba. Con teclado, Espacio toma y coloca en la fábrica, y las flechas mueven la mirada al despertar.
 
-La sala y sus puntos de interacción comparten una cámara en perspectiva. El iris de JARVIS se dibuja en Canvas y reacciona al volumen de la narración. La locución mexicana se reproduce desde archivos locales en `public/assets/final/voz-*.wav`. La deformación de voz queda en la frase final. Se generó el audio con Piper y la voz es_MX-claude-high. [Ficha del modelo de voz](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD)
+| Archivo en `src/finale/` | Contenido |
+| --- | --- |
+| `play.js` · `session.js` · `gate.js` | Máquina de estados, guardado y conexión con la agenda |
+| `desktop.js` · `jarvis.js` · `hack.js` | Correo, ojo de JARVIS, libreto y terminal |
+| `factory.js` | Banda, arrastre y etapas de miedo (`CROSSING`, `thoughts`, `crew`) |
+| `exam.js` · `horde.js` · `questions.js` | Test, robots y preguntas. El servidor usa el mismo `questions.js` |
+| `awakening.js` · `ending.js` | Panoramas, chat y cierre |
+| `screen.js` · `audio.js` · `view.js` · `final.css` | Lienzo pixel, sonido sintetizado, DOM y estilos |
 
 ### Arte del final
 
-| Recurso en `public/assets/final/` | Uso |
-| --- | --- |
-| `androide.png`, `androide-abierto.png`, `androide-alerta.png` | Androides de cuerpo entero, carcasa con cavidad y variante de ojos rojos. Mantener alineados coronilla, ojos y pies. |
-| `neural-core.svg` | Núcleo en la bandeja y en la mano. |
-| `mano-operario.svg`, `mano-supervisor.svg` | Guantes en primera persona y mano que agarra al personaje. |
-| `desktop-wallpaper.svg` | Fondo del escritorio de Windows. |
-| `oficina-365.jpg` | Panorama de oficina, con el celular interactivo sobre el escritorio. |
-| `phone.svg`, `robot-avatar.png` | Celular y retrato del robot naranja en el chat. |
+Los sprites son provisionales. Para cambiar uno, sustituye el archivo con el mismo nombre en `public/assets/final/`. Conserva las proporciones y los puntos de anclaje de la tabla. Los PNG llevan fondo transparente.
 
-El panorama se creó con la herramienta integrada de generación de imágenes.
+| Archivo | Tamaño | Uso y anclaje |
+| --- | --- | --- |
+| `cuerpo-vacio.png` | 105×143 | Busto en la banda con cráneo abierto. Centrado, abertura a 132 px de la base (constante `SKULL`) |
+| `cuerpo-activo.png` | 105×161 | Mismo busto cerrado y con ojos encendidos. Misma base y escala |
+| `nucleo-cerebro.png` | 47×49 | Cerebro biomecánico |
+| `mano-guante.png` | 88×331 | Mano del jugador, dedos arriba y antebrazo largo |
+| `robot-trabaja-1.png` · `robot-trabaja-2.png` | 60×166 · 53×166 | Dos cuadros de espaldas, trabajando |
+| `robot-mira.png` · `robot-mira-alerta.png` | 62×168 · 69×167 | De frente, ojos azules y rojos. Pies en la base |
+| `robot-amenaza.png` | 137×179 | Cuerpo entero en pose de ataque |
+| `robot-rostro.png` · `robot-rostro-alerta.png` | 124×177 · 124×174 | Busto para los bordes. Centro de la cara al 30 % de la altura |
+| `robot-ataque.png` | 298×319 | Ataque frontal. Boca centrada al 60 % de la altura |
+| `mano-robot.png` | 66×400 | Mano que sujeta la tarjeta, dedos arriba y brazo largo |
+| `fabrica-fondo.webp` | 760×460 | Nave oscura. Horizonte a media altura |
+| `clinica-fondo.webp` | 760×460 | Sala del test. Horizonte a media altura, cámara a 1.62 m |
+| `puerta-metal.webp` | 300×420 | Hoja izquierda. La derecha se refleja |
+| `panorama-oficina.jpg` | 2172×724 | Despertar, escritorio |
+| `panorama-linea.webp` · `panorama-sala.webp` | 1440×480 | Despertar, línea SMT y sala de juntas. Monitor y celular se ubican en `rooms` (`awakening.js`) |
+| `reflejo-mejilla.png` | 150×120 | Cara reflejada en el monitor, con la marca del teclado |
+| `celular-apagado.png` · `celular-encendido.png` | 50×56 | Celular sobre la mesa |
+| `robot-avatar.png` · `robot-avatar-alerta.png` | 96×96 | Retrato tomado de `robot_ai_week_2026.png`, ojos cian y rojos |
+| `escritorio-fondo.webp` · `movil-fondo.webp` | 640×360 · 220×460 | Fondos de PC y móvil |
+| `iconos.png` | 224×16 | Tira de 14 iconos de 16×16. El orden está en `view.js` |
 
-<details><summary>Descripción usada para el panorama</summary>
+JARVIS se dibuja por código en `jarvis.js` a partir de `JARVIS.png`.
 
-Wide cinematic panorama for the first-person awakening scene of a retro game. A believable Mexican engineering office at late afternoon from seated eye level. Central foreground desk with a keyboard, scattered papers, a dark reflective monitor and a second monitor with a Microsoft 365 spreadsheet. Leave clear desk surface beside the keyboard near the lower middle for a phone interaction. Wider view includes meeting-room glass and a window onto a clean production floor. Restrained, detailed pixel art with realistic perspective, materials, light and shadows. Landscape, as wide as possible. No captions, no HUD, no people in the room, no phone baked into the artwork.
+**Voces.** `voces/jarvis-*.mp3` usa la voz Piper es_MX-ald-medium con el tono ajustado a tenor. `voces/coro-*.mp3` usa es_MX-claude-high. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD). Si grabas a un locutor, conserva los nombres y actualiza los textos de `hack.js`. El resto del sonido se sintetiza en `audio.js`.
 
-</details>
+**Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
 
 ## Publicar el piloto con avisos
 
@@ -173,7 +194,7 @@ Resumen (el paso a paso está en [docs/FIREBASE.md](docs/FIREBASE.md)):
 
 **Cambiar el mapa del interior.** El croquis sirve como guía y cada unidad equivale a tres píxeles de juego. La planta y la estación de Test se definen en `src/scenes/interior/interiorMap.js`. Las áreas de producción y Warehouse se editan en `src/scenes/interior/productionMap.js`. La animación de los robots y el arte de los equipos están en `productionArt.js`. Los pasillos se definen en múltiplos de un mosaico de 12 unidades. Las salas del ala de servicios, sus puertas, muebles y asientos se editan en `src/scenes/interior/ameWing.js`. El dibujo de los muebles combina el atlas original con las piezas de `ameFurniture.js`. El mezzanine se edita en `src/scenes/interior/mezzanineMap.js`. Para recorrerlo, acércate a los escalones de la planta baja y pulsa **E** o **Acción**. El descanso superior permite regresar con el mismo control. Ejecuta `npm run test:pilot` para comprobar las rutas y los asientos de ambos pisos, los controles de acceso y las actividades.
 
-**Cambiar una actividad.** La puerta del desafío y el menú llaman a `UIManager.openChallenge`. Define contenido y soluciones en `server/courses.js`, ventanas en `server/calendar.js` y puntuación en `server/worker.js`. El servidor comprueba el vencimiento y resuelve los reenvíos. El navegador solicita la pregunta y muestra el resultado. El final incluye tres decisiones de demostración con resultado propio.
+**Cambiar una actividad.** La puerta del desafío y el menú llaman a `UIManager.openChallenge`. Define contenido y soluciones en `server/courses.js`, ventanas en `server/calendar.js` y puntuación en `server/worker.js`. El servidor comprueba el vencimiento y resuelve los reenvíos. El navegador solicita la pregunta y muestra el resultado. Las preguntas del final están en `src/finale/questions.js`.
 
 **Depurar.** En desarrollo, o añadiendo `?debug` a la URL, la consola del navegador expone `window.__game` (estado del juego) y `window.__anda`.
 
