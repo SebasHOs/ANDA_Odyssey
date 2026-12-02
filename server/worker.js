@@ -1,5 +1,5 @@
 import { accessStatus, finalRun } from './finalAccess.js';
-import { finalQuestions } from '../src/finale/questions.js';
+import { FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
 import { calendar, isOpen, timeZone } from './calendar.js';
 import { courses } from './courses.js';
 import { dispatchOpenings, pushReady, validSubscription } from './push.js';
@@ -66,8 +66,8 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
       if (schedule.expiresAt && now < schedule.expiresAt - 864_000_000) throw new ApiError(409, 'El registro abre el lunes de la inauguración.');
       if (schedule.expiresAt && schedule.expiresAt <= now) throw new ApiError(410, 'El registro de esta edición terminó.');
       const name = String(data.name || '').trim(), email = String(data.email || '').trim();
-      if (!name || name.length > 18 || /[<>&]/.test(name) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw new ApiError(400, 'Revisa el nombre y el correo.');
+      if (!name || name.length > 40 || /[<>&]/.test(name) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new ApiError(400, 'Revisa el nombre, el apellido y el correo.');
       const id = player ? token : crypto.randomUUID();
       const expires = schedule.expiresAt || now + 864_000_000;
       await db.prepare(`INSERT INTO participants(token,edition,name,email,expires) VALUES(?,?,?,?,?)
@@ -138,7 +138,7 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
       const state = await progress(db,token,attemptEvent,now,questions);
       if (index === state.done) {
         await db.prepare('INSERT OR IGNORE INTO attempts(token,event,question,deadline) VALUES(?,?,?,?)')
-          .bind(token,attemptEvent.id,index,Math.min(now+60_000,event.closes ?? Infinity)).run();
+          .bind(token,attemptEvent.id,index,Math.min(now+(isFinal ? FINAL_SECONDS[index] : 60)*1000,event.closes ?? Infinity)).run();
       }
     } else {
       if (!Number.isInteger(data.choice) || !questions[index][1][data.choice]) throw new ApiError(400, 'Respuesta inválida.');

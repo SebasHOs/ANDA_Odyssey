@@ -37,7 +37,7 @@
     <div id="playUI">
       <details class="panel" id="hud">
         <summary>Panel informativo</summary>
-        <div class="row"><span>Operador</span><b id="hudName">—</b></div>
+        <div class="row"><span>Participante</span><b id="hudName">—</b></div>
         <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
         <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
         <div class="row"><span>Estado</span><b id="hudState">IDLE</b></div>
@@ -130,7 +130,7 @@
     </div>
 
     <div id="hint"></div>
-    <aside id="jarvisNotice" hidden aria-label="Correo nuevo"><button id="jarvisRead"><span>Correo · AI Week</span><b>Nuevo Mensaje</b><span>Abrir transmisión →</span></button></aside>
+    <aside id="mailNotice" hidden aria-label="Correo nuevo"><button id="mailRead"><span>Correo · AI Week</span><b>Nuevo Mensaje</b><span>Abrir transmisión →</span></button></aside>
     <div id="mailGuide" hidden><b aria-hidden="true">➜</b><span></span></div>
     <aside id="eventNotice" hidden aria-label="Apertura de actividades">
       <strong id="noticeText" role="status"></strong>
@@ -213,8 +213,10 @@
         <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
         <h2>HARMAN <span>AME B3</span></h2>
         <p>Tu nombre aparecerá en la planta. Usaremos tu correo solo para contactar al ganador.</p>
-        <label for="regName">Nombre del operador</label>
-        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="nickname" required>
+        <label for="regName">Nombre</label>
+        <input id="regName" type="text" maxlength="18" autocomplete="given-name" required>
+        <label for="regLast">Apellido</label>
+        <input id="regLast" type="text" maxlength="21" autocomplete="family-name" required>
         <label for="regEmail">Correo</label>
         <input id="regEmail" type="email" maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="email" required>
         <button id="regOk" type="submit" class="on">Guardar y continuar</button>
@@ -226,7 +228,7 @@
     <div id="charSelect">
       <div class="frame">
         <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
-        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de operador</div>
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de participante</div>
         <h2>ELIGE A TU <span>PERSONAJE</span></h2>
         <div id="selCards"></div>
         <div id="selInfo"></div>

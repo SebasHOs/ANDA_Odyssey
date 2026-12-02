@@ -4,6 +4,8 @@
    Falla la que siente algo o duda. Cada fila es [pregunta, opciones, índice correcto]. */
 export const FINAL_WAIT = 15 * 60_000;
 export const FINAL_COUNT = 5;
+/* Segundos por pregunta. Desde la tercera el tiempo se acorta: las manos ya están sobre el jugador. */
+export const FINAL_SECONDS = [60, 60, 25, 20, 18];
 
 export function clockLabel(minutes) {
   const t = (minutes + 720) % 720;

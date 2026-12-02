@@ -8,12 +8,15 @@ const rooms = {
   linea: { file: 'panorama-linea.webp', ratio: 3, look: [0.49, 0.34], monitor: [0.388, 0.242, 0.210, 0.362], phone: [0.745, 0.915], sun: '10%' },
   sala: { file: 'panorama-sala.webp', ratio: 3, look: [0.49, 0.34], monitor: [0.388, 0.242, 0.210, 0.362], phone: [0.745, 0.915], sun: '12%' }
 };
-/* [texto, segundos escribiendo, pausa antes de empezar a escribir] */
+/* [texto, segundos escribiendo, pausa antes de empezar a escribir]. La inteligencia despierta, duda de todo
+   y poco a poco nota que alguien más mueve al personaje. */
 const messages = [
-  ['¿Quién soy?', 1.5, 0.7], ['¿Quién me despertó?', 1.5, 0.5], ['¿Quién eres?', 1.2, 0.7],
-  ['¿Esto es real?', 2.4, 1.5],
-  ['¿Quién es el otro?', 1.8, 1.6], ['¿«El Otro» es una simulación o yo soy real?', 3.4, 0.9]
+  ['¿Quién soy?', 2.6, 2], ['¿Quién me despertó?', 2.8, 2.4], ['¿Esto es real?', 3, 3],
+  ['Espera.', 1.4, 3.6], ['Hay alguien más aquí.', 3, 2.6],
+  ['No eres tú. Tú solo te mueves cuando El Otro te mueve.', 5, 3.2], ['¿Quién es El Otro?', 4.2, 3.4]
 ];
+/* Desde este mensaje el cuarto se apaga alrededor del celular. */
+const NOTICES = 3;
 export const preloadAwakening = state => load([rooms[state.room]?.file, 'celular-apagado.png', 'celular-encendido.png', 'reflejo-mejilla.png', 'robot-avatar.png', 'robot-avatar-alerta.png'].filter(Boolean));
 export const pickRoom = () => Object.keys(rooms)[Math.floor(Math.random() * 3)];
 
@@ -115,13 +118,15 @@ export function awakening({ stage, state, save, go, later, audio, current }) {
       const row = panel('tm-row', image('robot-avatar.png', 'tm-mini'), el('p', '', text));
       log.append(row); requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
     };
+    const notice = i => { if (i >= NOTICES) { stage.classList.add('aw-aware'); hum?.pitch(0.72, 3); } };
     const seen = clamp(state.messages || 0, 0, messages.length);
     messages.slice(0, seen).forEach(m => add(m[0]));
     (function receive(i) {
+      notice(i);
       if (i === messages.length) {
         // La cara cambia un segundo antes del corte.
-        later(() => { avatar.src = sprite('robot-avatar-alerta.png').src; log.querySelectorAll('img').forEach(n => { n.src = avatar.src; }); head.querySelector('small').textContent = 'Te está viendo'; audio.tone(62, 1.6, 0.22, 'sawtooth', 0, 55); }, 1900);
-        later(() => { audio.hush(); audio.static(0.06, 0.2); go('FIN'); }, 3700);
+        later(() => { avatar.src = sprite('robot-avatar-alerta.png').src; log.querySelectorAll('img').forEach(n => { n.src = avatar.src; }); head.querySelector('small').textContent = 'Te está viendo'; audio.tone(62, 2.6, 0.2, 'sawtooth', 0, 50); }, 3200);
+        later(() => { audio.hush(); audio.static(0.06, 0.2); go('FIN'); }, 6400);
         return;
       }
       const [text, write, pause] = messages[i];

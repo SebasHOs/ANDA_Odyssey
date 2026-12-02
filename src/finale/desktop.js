@@ -7,7 +7,7 @@ const today = opts => new Date().toLocaleDateString('es-MX', opts);
 const subject = '¡Felicidades! Tienes una transmisión';
 
 const inbox = [
-  ['José', 'Gracias por asistir al curso', 'Les comparto la presentación y los ejercicios…'],
+  ['AI WEEK Curso Intelligent Workflow', 'Gracias por asistir', 'Les compartimos la presentación y los ejercicios…'],
   ['TI Planta', 'Mantenimiento nocturno', 'Los servidores de la línea 2 se reiniciarán…'],
   ['Comedor', 'Menú del viernes', 'Chilaquiles, pozole y agua de jamaica…']
 ];
@@ -15,7 +15,7 @@ const inbox = [
 /** Monta el escritorio. Devuelve {root, arrive(), read()}. */
 export function pcDesk({ onOpen, alias }) {
   const root = panel('pc');
-  const shortcuts = panel('pc-icons', ...[['papelera', 'Papelera'], ['equipo', 'Este equipo'], ['carpeta', 'Curso José'], ['hoja', 'Turnos.xlsx']]
+  const shortcuts = panel('pc-icons', ...[['papelera', 'Papelera'], ['equipo', 'Este equipo'], ['carpeta', 'Intelligent Workflow'], ['hoja', 'Turnos.xlsx']]
     .map(([name, text]) => panel('pc-icon', icon(name), el('span', '', text))));
   const list = panel('mail-list', el('h2', '', 'Prioritarios'), ...inbox.map(([who, what, text]) =>
     panel('mail-row', el('b', '', who), el('strong', '', what), el('small', '', text))));
@@ -36,10 +36,10 @@ export function pcDesk({ onOpen, alias }) {
       if (row) return;
       count.textContent = '1';
       row = btn('', onOpen, 'mail-row unread');
-      row.append(el('b', '', 'JARVIS · AI Week'), el('strong', '', subject), el('small', '', 'Ahora · Ábrela cuando estés a solas.'));
+      row.append(el('b', '', 'AI WEEK'), el('strong', '', subject), el('small', '', 'Ahora · Ábrela cuando estés a solas.'));
       list.firstChild.after(row);
       toast = btn('', onOpen, 'pc-toast');
-      toast.append(icon('robot'), panel('', el('b', '', 'JARVIS · AI Week'), el('span', '', subject)));
+      toast.append(icon('robot'), panel('', el('b', '', 'AI WEEK'), el('span', '', subject)));
       root.append(toast);
       row.focus({ preventScroll: true });
     },
@@ -48,8 +48,8 @@ export function pcDesk({ onOpen, alias }) {
       row?.classList.replace('unread', 'open');
       if (row) row.disabled = true;
       count.textContent = '';
-      pane.replaceChildren(panel('mail-body', el('h3', '', subject), panel('mail-from', image('robot-avatar.png', ''), panel('', el('b', '', 'JARVIS · AI Week'), el('small', '', 'Para: ' + alias))),
-        el('p', '', 'Hola, ' + alias + '.'), el('p', '', 'Reproduciendo transmisión…')));
+      pane.replaceChildren(panel('mail-body', el('h3', '', subject), panel('mail-from', image('robot-avatar.png', ''), panel('', el('b', '', 'AI WEEK'), el('small', '', 'Para: ' + alias))),
+        el('p', '', 'Hola, participante.'), el('p', '', 'Reproduciendo transmisión…')));
     } };
 }
 
@@ -62,7 +62,7 @@ export function phoneDesk({ onOpen }) {
     arrive() {
       if (push) return;
       push = btn('', onOpen, 'movil-push');
-      push.append(icon('robot'), panel('', panel('movil-app', el('b', '', 'JARVIS · AI Week'), el('small', '', 'ahora')), el('strong', '', subject), el('span', '', 'Toca para abrir la transmisión')));
+      push.append(icon('robot'), panel('', panel('movil-app', el('b', '', 'AI WEEK'), el('small', '', 'ahora')), el('strong', '', subject), el('span', '', 'Toca para abrir la transmisión')));
       root.append(push);
       push.focus({ preventScroll: true });
       navigator.vibrate?.([60, 70, 60]);

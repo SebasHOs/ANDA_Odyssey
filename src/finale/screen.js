@@ -21,12 +21,12 @@ const ready = img => img && (img.width && img.complete !== false) && img.natural
 
 /* El píxel lógico ocupa un número entero de píxeles físicos, así la cuadrícula nunca se deforma. */
 export class PixelScreen {
-  constructor(host, cls = 'fin-canvas') {
+  constructor(host, cls = 'fin-canvas', alpha = false) {
     this.host = host;
     this.canvas = document.createElement('canvas');
     this.canvas.className = cls;
     this.canvas.setAttribute('aria-hidden', 'true');
-    this.c = this.canvas.getContext('2d', { alpha: false });
+    this.c = this.canvas.getContext('2d', { alpha });
     host.append(this.canvas);
     this.fit();
   }
@@ -83,8 +83,8 @@ export class PixelScreen {
   }
 }
 
-/* Copia reducida y teñida de un sprite. Se prepara una vez y luego solo se copia en pantalla. */
-function tinted(img, scale, color, amount) {
+/* Copia reducida y teñida de un sprite. Se prepara una vez y luego solo se copia en pantalla. fade desvanece la base. */
+function tinted(img, scale, color, amount, fade) {
   if (!ready(img)) return null;
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(img.width * scale));
@@ -97,16 +97,22 @@ function tinted(img, scale, color, amount) {
   c.globalAlpha = amount;
   c.fillStyle = color;
   c.fillRect(0, 0, cv.width, cv.height);
+  if (fade) {
+    const g = c.createLinearGradient(0, cv.height * 0.68, 0, cv.height * 0.97);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+    c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; c.fillStyle = g;
+    c.fillRect(0, 0, cv.width, cv.height);
+  }
   return cv;
 }
 
 /** Guarda copias teñidas. Un sprite que aún no carga no se guarda: se vuelve a intentar en el siguiente cuadro. */
 export class Tints {
   constructor() { this.map = new Map(); }
-  get(file, scale, color, amount) {
-    const key = file + scale.toFixed(2) + color + amount.toFixed(2);
+  get(file, scale, color, amount, fade = false) {
+    const key = file + scale.toFixed(2) + color + amount.toFixed(2) + fade;
     if (!this.map.has(key)) {
-      const copy = tinted(sprite(file), scale, color, amount);
+      const copy = tinted(sprite(file), scale, color, amount, fade);
       if (!copy) return null;
       this.map.set(key, copy);
     }

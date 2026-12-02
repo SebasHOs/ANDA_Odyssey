@@ -23,10 +23,10 @@ export class EventBoard {
     this.ui = ui;
     this.finale = new FinalGate();
     this.walked=0;
-    this.mailNotice=$('jarvisNotice');
+    this.mailNotice=$('mailNotice');
     this.mailNotice.dataset.system=mailPlatform();
     this.mailGuide=$('mailGuide');
-    $('jarvisRead').onclick=()=>this.readMail();
+    $('mailRead').onclick=()=>this.readMail();
     this.root = $('eventBoard');
     this.content = $('agendaContent');
     this.generation = 0;
@@ -107,7 +107,7 @@ export class EventBoard {
     if (!this.calendar || this.finale.active) return;
     const pending=this.pendingMail();
     const show=pending && this.canShow() && ['entrance','interior'].includes(this.ui.game.mode);
-    $('jarvisNotice').hidden=!show;
+    $('mailNotice').hidden=!show;
     if(show){
       if(this.finale.storage.state.phase==='ESPERA')this.finale.storage.save({phase:'CORREO'});
       this.finale.prepare().catch(()=>{});
@@ -183,7 +183,7 @@ export class EventBoard {
   }
   async launchFinal(event,readMail=false) {
     if (this.finale.active) return;
-    $('jarvisNotice').hidden=true;this.resetWalk(true);
+    $('mailNotice').hidden=true;this.resetWalk(true);
     if (this.root.open) this.ui.closeChallenge();
     const game = this.ui.game;
     game.input.enabled = false;

@@ -6,7 +6,7 @@ import { localStore } from '../services/storage/localStore.js';
 import { FinalAudio } from './audio.js';
 import { awakening, pickRoom, preloadAwakening } from './awakening.js';
 import { mailbox } from './desktop.js';
-import { ending } from './ending.js';
+import { ending, preloadEnding } from './ending.js';
 import { exam } from './exam.js';
 import { factory, preloadFactory } from './factory.js';
 import { hack, preloadHack } from './hack.js';
@@ -68,7 +68,7 @@ export function playFinal({ storage, edition, practice = false, direct = false, 
     if (needsSound.includes(state.phase) && !audio.activated) { gate(); return; }
     const mine = serial;
     const ctx = { stage, state, save: f => storage.save(f), go, later, audio, edition, practice, device, close,
-      alias: localStore.get('player') || 'Operador', character: localStore.get('char') || '', current: () => serial === mine && !closed };
+      alias: localStore.get('alias') || localStore.get('player') || 'Participante', character: localStore.get('char') || '', current: () => serial === mine && !closed };
     switch (state.phase) {
       case 'ESPERA': {
         if (!state.completedAt) storage.save({ completedAt: Date.now() });
@@ -81,12 +81,12 @@ export function playFinal({ storage, edition, practice = false, direct = false, 
         })();
         break;
       }
-      case 'CORREO': preloadHack(state.completedAt); mailbox(ctx, readMail); break;
+      case 'CORREO': preloadHack(); mailbox(ctx, readMail); break;
       case 'HACKEO': preloadFactory(); cleanup = hack(ctx); break;
       case 'FABRICA': preloadExam(); cleanup = factory(ctx); break;
       case 'TEST_AGI': if (!state.room) storage.save({ room: pickRoom() }); preloadAwakening(state); cleanup = exam(ctx); break;
-      case 'DESPERTAR': cleanup = awakening(ctx); break;
-      case 'FIN': ending(ctx); break;
+      case 'DESPERTAR': preloadEnding(); cleanup = awakening(ctx); break;
+      case 'FIN': cleanup = ending(ctx); break;
     }
   }
   render();

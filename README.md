@@ -25,7 +25,7 @@ El reloj de pruebas avanza en tiempo real y lo comparten los dispositivos conect
 
 ## Probar el final
 
-En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de JARVIS permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 39 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor y cada pregunta dispone de hasta 60 segundos.
+En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de correo permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 39 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor. Las dos primeras preguntas dan 60 segundos y las siguientes 25, 20 y 18 (`FINAL_SECONDS` en `questions.js`).
 
 Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guardado de prueba. Para abrir una escena sin registro, agrega `&fase=` con un nombre o número de la tabla. Los números inician una prueba nueva de esa escena. La dirección se actualiza con el nombre de la fase para poder recargar y continuar. Agrega `&touch=1` o `&touch=0` para forzar la versión móvil o de PC.
 
@@ -34,19 +34,19 @@ Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guar
 | 0 | ESPERA | Cerrar y volver pasados diez segundos |
 | 1 | CORREO | PC: escritorio con bandeja de correo. Móvil: notificación que baja desde arriba |
 | 2 | FABRICA | Arrastrar núcleos al cráneo abierto antes de que el cuerpo salga de la pantalla. La décima pieza nunca se coloca |
-| 3 | TEST_AGI | Contestar cinco preguntas, incluida la del reloj. Fallar una para ver el fondo borroso |
+| 3 | TEST_AGI | Contestar cinco preguntas, incluida la del reloj. Desde la tercera, las manos sujetan al jugador y hay menos tiempo. Fallar una para ver el fondo borroso. Al terminar, aviso de emergencia |
 | 4 | DESPERTAR | Arrastrar para mirar, bajar la vista, tocar el celular y leer el chat |
-| 5 | HACKEO | Escuchar a JARVIS corromperse y esperar la terminal |
-| 6 | FIN | Cursor, agradecimiento y apagado de TV |
+| 5 | HACKEO | Escuchar al anfitrión pasar de maestro de ceremonias a voz corrupta y esperar la terminal |
+| 6 | FIN | Agradecimiento, la cabeza que gira y te descubre, y apagado de TV. Dura cerca de un minuto |
 
 El orden de la historia es ESPERA, CORREO, HACKEO, FABRICA, TEST_AGI, DESPERTAR y FIN. La fase y el avance (núcleos, respuestas, mensajes) se guardan en `localStorage` con la clave `anda.final.v2`. Tras recargar, un toque reactiva el audio y la escena sigue donde iba. Con teclado, Espacio toma y coloca en la fábrica, y las flechas mueven la mirada al despertar.
 
 | Archivo en `src/finale/` | Contenido |
 | --- | --- |
 | `play.js` · `session.js` · `gate.js` | Máquina de estados, guardado y conexión con la agenda |
-| `desktop.js` · `jarvis.js` · `hack.js` | Correo, ojo de JARVIS, libreto y terminal |
-| `factory.js` | Banda, arrastre y etapas de miedo (`CROSSING`, `thoughts`, `crew`) |
-| `exam.js` · `horde.js` · `questions.js` | Test, robots y preguntas. El servidor usa el mismo `questions.js` |
+| `desktop.js` · `eye.js` · `hack.js` | Correo, ojo del anfitrión, libreto y terminal |
+| `factory.js` | Banda, arrastre y etapas de miedo (`CROSSING`, `thoughts`, `crew`), mano (`GLOVE`), ojos LED (`EYES`) y rostros en fila (`FILE`, `ARRIVES`) |
+| `exam.js` · `horde.js` · `grasp.js` · `emergency.js` · `questions.js` | Test, robots, manos sobre el jugador, aviso de emergencia y preguntas. El servidor usa el mismo `questions.js` |
 | `awakening.js` · `ending.js` | Panoramas, chat y cierre |
 | `screen.js` · `audio.js` · `view.js` · `final.css` | Lienzo pixel, sonido sintetizado, DOM y estilos |
 
@@ -59,13 +59,13 @@ Los sprites son provisionales. Para cambiar uno, sustituye el archivo con el mis
 | `cuerpo-vacio.png` | 105×143 | Busto en la banda con cráneo abierto. Centrado, abertura a 132 px de la base (constante `SKULL`) |
 | `cuerpo-activo.png` | 105×161 | Mismo busto cerrado y con ojos encendidos. Misma base y escala |
 | `nucleo-cerebro.png` | 47×49 | Cerebro biomecánico |
-| `mano-guante.png` | 88×331 | Mano del jugador, dedos arriba y antebrazo largo |
+| `mano-guante.png` | 800×780 | Cinco cuadros de 160×390, de abierta a cerrada. Fila superior: mano completa. Fila inferior: solo lo que pasa por delante del núcleo. Centro del núcleo en (50, 66) de cada cuadro |
 | `robot-trabaja-1.png` · `robot-trabaja-2.png` | 60×166 · 53×166 | Dos cuadros de espaldas, trabajando |
-| `robot-mira.png` · `robot-mira-alerta.png` | 62×168 · 69×167 | De frente, ojos azules y rojos. Pies en la base |
+| `robot-mira.png` · `robot-mira-alerta.png` | 62×168 · 69×167 | De frente, ojos azules y rojos. Pies en la base. En la fábrica, los ojos LED blancos se dibujan encima (`EYES`) |
 | `robot-amenaza.png` | 137×179 | Cuerpo entero en pose de ataque |
 | `robot-rostro.png` · `robot-rostro-alerta.png` | 124×177 · 124×174 | Busto para los bordes. Centro de la cara al 30 % de la altura |
-| `robot-ataque.png` | 298×319 | Ataque frontal. Boca centrada al 60 % de la altura |
-| `mano-robot.png` | 66×400 | Mano que sujeta la tarjeta, dedos arriba y brazo largo |
+| `mano-cara.png` | 600×250 | Tres cuadros de 200×250, de abierta a cerrada. Palma hacia el jugador, centrada en (100, 145) |
+| `mirada.png` | 2200×216 | Once cuadros de 200×216: la cabeza gira de casi espaldas a mirar de frente. Ojos a un tercio de la altura |
 | `fabrica-fondo.webp` | 760×460 | Nave oscura. Horizonte a media altura |
 | `clinica-fondo.webp` | 760×460 | Sala del test. Horizonte a media altura, cámara a 1.62 m |
 | `puerta-metal.webp` | 300×420 | Hoja izquierda. La derecha se refleja |
@@ -77,9 +77,9 @@ Los sprites son provisionales. Para cambiar uno, sustituye el archivo con el mis
 | `escritorio-fondo.webp` · `movil-fondo.webp` | 640×360 · 220×460 | Fondos de PC y móvil |
 | `iconos.png` | 224×16 | Tira de 14 iconos de 16×16. El orden está en `view.js` |
 
-JARVIS se dibuja por código en `jarvis.js` a partir de `JARVIS.png`.
+El anfitrión es un ojo sin nombre que se dibuja por código en `eye.js`.
 
-**Voces.** `voces/jarvis-*.mp3` usa la voz Piper es_MX-ald-medium con el tono ajustado a tenor. `voces/coro-*.mp3` usa es_MX-claude-high. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD). Si grabas a un locutor, conserva los nombres y actualiza los textos de `hack.js`. El resto del sonido se sintetiza en `audio.js`.
+**Voces.** `voces/guia-*.mp3` usa la voz Piper es_MX-ald-medium. En `guia-inicio` la entonación se reconstruyó como maestro de ceremonias (más aguda, con más rango y sílabas alargadas) y el efecto disminuye frase por frase hasta desaparecer al final de `guia-aprendi`. La fanfarria, el aplauso y el eco se sintetizan. `voces/coro-*.mp3` usa es_MX-claude-high. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD). Si grabas a un locutor, conserva los nombres y actualiza los textos de `hack.js`. El resto del sonido se sintetiza en `audio.js`.
 
 **Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
 

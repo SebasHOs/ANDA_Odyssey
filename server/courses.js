@@ -27,7 +27,7 @@ export const courses = {
     ['Dos variables cambian juntas. ¿Qué sabemos?', ['Una causa siempre la otra', 'Son idénticas', 'Existe una asociación observada'], 2],
     ['¿Cómo probarías un pronóstico para futuros turnos?', ['Con turnos posteriores reservados', 'Con los mismos turnos del ajuste', 'Solo con datos incompletos'], 0]
   ] },
-  modelos: { title: 'Decisiones con IA', questions: [
+  modelos: { title: 'AI WEEK Curso Intelligent Workflow', questions: [
     ['¿Qué conviene definir antes de elegir un modelo?', ['El problema y el criterio de éxito', 'La animación del botón', 'El tamaño del logo'], 0],
     ['¿Qué ofrece una línea base?', ['Un permiso de acceso', 'Una referencia de comparación', 'Un conjunto de contraseñas'], 1],
     ['¿Qué es una predicción?', ['Una garantía', 'Un dato certificado', 'Una estimación del modelo'], 2],

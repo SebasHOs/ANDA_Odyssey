@@ -5,7 +5,7 @@ import { calendar, isOpen } from '../server/calendar.js';
 import { localDatabase } from '../server/local.js';
 import { handleApi } from '../server/worker.js';
 import { dispatchOpenings } from '../server/push.js';
-import { clockLabel, finalQuestions } from '../src/finale/questions.js';
+import { clockLabel, FINAL_COUNT, FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
 
 const monday = '2026-11-23';
 const thursday = Date.parse('2026-11-26T15:00:00-06:00');
@@ -71,7 +71,7 @@ test('el jueves desempata por aciertos; el viernes permite terminar o empezar co
   await post(early,'final','start',midnight-1,1);
   assert.equal((await post(early,'final','answer',midnight,1,1)).score,1);
   assert.equal((await post(early,'final','answer',midnight,0,0)).score,1);
-  await post(early,'final','start',midnight+1,2);
+  assert.equal((await post(early,'final','start',midnight+1,2)).question.deadline,midnight+1+25_000);
   const finished = await post(early,'final','answer',midnight+2,2,2);
   assert.deepEqual([finished.done,finished.hits,finished.score],[3,3,1]);
   await post(late,'final','start',midnight,0);
@@ -117,6 +117,17 @@ test('70 participantes concurrentes, reenvíos, recuperación y cierre al instan
     assert.equal(expired.progress.last.expired,true);
     assert.equal((await call(url+'start',close,cookie,'POST',{...fields,index:2})).status,409);
   }));
+});
+test('el registro guarda nombre y apellido juntos hasta 40 caracteres', async t => {
+  const {call} = fixture(t), save = name => call('profile',thursday,'','POST',{name,email:'qa@example.org'});
+  assert.equal((await (await save('María Fernanda de la Garza')).json()).player.name,'María Fernanda de la Garza');
+  assert.equal((await save('a'.repeat(40))).status,200);
+  assert.equal((await save('a'.repeat(41))).status,400);
+});
+test('cada pregunta del final tiene su tiempo y se acorta desde la tercera', () => {
+  assert.equal(FINAL_SECONDS.length,FINAL_COUNT);
+  assert.deepEqual(FINAL_SECONDS.slice(0,2),[60,60]);
+  assert.ok(FINAL_SECONDS.slice(2).every((s,i,a) => s < 60 && s >= 15 && (!i || s <= a[i-1])));
 });
 test('volver a abrir conserva el reloj y una respuesta en el segundo 60 ya expiró', async t => {
   const { call, register } = fixture(t);

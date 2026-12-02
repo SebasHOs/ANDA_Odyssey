@@ -144,10 +144,31 @@ export class FinalAudio {
   }
   thud(gain = 0.5) { this.tone(88, 0.55, gain, 'sine', 0, 26); this.hiss(0.22, gain * 0.5, { from: 420, to: 120, type: 'lowpass' }); }
   slam() { this.thud(0.6); this.clang(0.16, 2.4); this.hiss(0.6, 0.2, { from: 1800, to: 200 }); }
-  scream() {
+  /** Entrada de escenario: metales sintetizados. */
+  fanfare() {
+    for (const [f, t, l] of [[392, 0, 0.15], [523, 0.15, 0.15], [659, 0.3, 0.15], [784, 0.45, 0.32], [659, 0.78, 0.13], [784, 0.92, 0.85]])
+      for (const [k, g] of [[1, 0.06], [1.003, 0.04], [0.5, 0.05]]) this.tone(f * k, l, g, 'sawtooth', t);
+    this.hiss(0.9, 0.05, { from: 6000, offset: 0.92, attack: 0.02 });
+  }
+  /** Público: cientos de palmadas sueltas que se apagan. */
+  applause(gain = 0.3) {
     if (!this.live) return;
-    for (const [f, e] of [[740, 180], [783, 210], [1109, 233], [1480, 310]]) this.tone(f, 1.25, 0.1, 'sawtooth', 0, e);
-    this.hiss(1.1, 0.4, { from: 2600, to: 480, q: 0.5 }); this.thud(0.7);
+    const ctx = this.ctx, sr = ctx.sampleRate, span = 3.4;
+    if (!this.crowd) {
+      this.crowd = ctx.createBuffer(2, sr * span, sr);
+      for (let i = 0; i < 340; i++) {
+        const data = this.crowd.getChannelData(i % 2), at = Math.floor(span * 0.94 * Math.random() ** 1.25 * sr), size = 0.3 + Math.random() * 0.7, fall = 150 + Math.random() * 190;
+        for (let k = 0; k < sr * 0.02 && at + k < data.length; k++) data[at + k] += (Math.random() * 2 - 1) * Math.exp(-k / sr * fall) * size * (1 - at / data.length);
+      }
+    }
+    const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = this.crowd; band.type = 'bandpass'; band.frequency.value = 1500; band.Q.value = 0.45; g.gain.value = gain;
+    src.connect(band); band.connect(g); g.connect(this.out); src.start();
+    src.onended = () => { src.disconnect(); band.disconnect(); g.disconnect(); };
+  }
+  /** Aviso de emergencia: dos tonos fijos que se alternan. */
+  alert(times = 6) {
+    for (let i = 0; i < times; i++) { const f = i % 2 ? 554 : 740; this.tone(f, 0.42, 0.075, 'square', i * 0.46); this.tone(f / 2, 0.42, 0.09, 'sawtooth', i * 0.46); }
   }
   chime() { // Aviso propio de dos notas, del estilo de una app de trabajo.
     for (const [f, t] of [[659, 0], [988, 0.12], [1319, 0.24]]) { this.tone(f, 0.5, 0.07, 'sine', t); this.tone(f * 2, 0.2, 0.018, 'triangle', t); }
@@ -166,8 +187,8 @@ export class FinalAudio {
     if (decoded) this.buffers.set(name, decoded);
     return decoded;
   }
-  /** Reproduce una línea. Devuelve su duración, o 0 si no hay audio. warp baja el tono hasta romperla. */
-  async say(name, { valid = () => true, warp = 0 } = {}) {
+  /** Reproduce una línea. Devuelve su duración, o 0 si no hay audio. warp baja el tono hasta romperla. arena añade eco de escenario. */
+  async say(name, { valid = () => true, warp = 0, arena = 0 } = {}) {
     if (!this.ctx || !this.activated) return 0;
     const buffer = await Promise.race([this.buffer(name), new Promise(r => setTimeout(r, 4000, null))]);
     if (!buffer || !valid() || !this.ctx) return 0;
@@ -186,6 +207,12 @@ export class FinalAudio {
     const echo = ctx.createDelay(0.1), g = ctx.createGain();
     echo.delayTime.value = 0.023; g.gain.value = 0.2; meter.connect(echo); echo.connect(g); g.connect(this.out);
     meter.connect(this.out);
+    if (arena) {
+      const hall = ctx.createBiquadFilter(), wet = ctx.createGain();
+      hall.type = 'lowpass'; hall.frequency.value = 2600; wet.gain.value = arena; meter.connect(hall); wet.connect(this.out);
+      for (const [s, v] of [[0.12, 0.26], [0.21, 0.17], [0.34, 0.1]]) { const d1 = ctx.createDelay(0.5), gv = ctx.createGain(); d1.delayTime.value = s; gv.gain.value = v; hall.connect(d1); d1.connect(gv); gv.connect(wet); }
+      src.onended = () => setTimeout(() => wet.disconnect(), 700);
+    }
     this.voice = { src, meter, g, data: new Uint8Array(256) };
     src.start();
     return d * (1 + warp * 0.22);

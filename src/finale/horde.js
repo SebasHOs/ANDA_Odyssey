@@ -2,7 +2,7 @@
    de esa imagen. Los más cercanos se asoman por los bordes y miran hacia el centro. */
 import { calm, clamp, ease, load, loop, mix, PixelScreen, sprite, Tints } from './screen.js';
 
-const files = ['clinica-fondo.webp', 'robot-mira.png', 'robot-mira-alerta.png', 'robot-amenaza.png', 'robot-rostro.png', 'robot-rostro-alerta.png', 'robot-ataque.png', 'mano-robot.png', 'puerta-metal.webp'];
+const files = ['clinica-fondo.webp', 'robot-mira.png', 'robot-mira-alerta.png', 'robot-amenaza.png', 'robot-rostro.png', 'robot-rostro-alerta.png', 'mano-cara.png', 'puerta-metal.webp'];
 export const preloadExam = () => load(files);
 
 const FOCAL = 0.92, EYE = 1.62;                        // cámara con la que se generó el fondo
@@ -80,19 +80,3 @@ export class Horde {
   }
 }
 
-/** Ataque frontal del final. resolve() al quedar la boca sobre la pantalla. */
-export function attack(host) {
-  const s = new PixelScreen(host, 'fin-canvas fin-front'), img = sprite('robot-ataque.png');
-  const stop = loop((dt, t) => {
-    s.fit();
-    const { c, w, h } = s, still = calm.matches, whole = h / 250, bite = Math.max(w / 215, h / 210);
-    // Primero la cara entera, de golpe. Luego se abalanza hasta que solo queda la boca.
-    const k = clamp((t - 0.3) / 0.26), scale = still ? whole : mix(whole * mix(0.55, 1, clamp(t / 0.09)), bite, k ** 2) * (1 + Math.max(0, t - 0.56) * 0.07 + Math.sin(t * 9) * 0.012);
-    c.fillStyle = '#070102'; c.fillRect(0, 0, w, h);
-    const shake = still ? 0 : Math.max(0, 1 - t / 1.1) * 6, focus = still ? 0.42 : mix(0.42, 0.60, k);
-    c.globalAlpha = still ? clamp(t / 0.3) : 1;
-    s.put(img, w / 2 + Math.sin(t * 61) * shake, h * 0.5 + scale * img.height * (1 - focus) + Math.cos(t * 53) * shake, scale);
-    c.globalAlpha = 1;
-  }, 45);
-  return () => { stop(); s.canvas.remove(); };
-}

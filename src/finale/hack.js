@@ -1,21 +1,20 @@
-/* HACKEO: JARVIS felicita al jugador, se corrompe a media frase y la terminal se abre sola. */
+/* HACKEO: el anfitrión abre como maestro de ceremonias, pierde el entusiasmo línea a línea,
+   se corrompe a media frase y la terminal se abre sola. */
 import { desk } from './desktop.js';
-import { Eye, Rain } from './jarvis.js';
+import { Eye, Rain } from './eye.js';
 import { prefetch } from './audio.js';
 import { calm, clamp, loop } from './screen.js';
 import { decode, el, icon, panel } from './view.js';
 
-/* [voz, texto, segundos sin audio, corrupción al empezar, al terminar] */
-const script = completed => [
-  completed ? ['jarvis-curso', '¡Felicidades! ¡Terminaste el curso de José y completaste la Semana de la Inteligencia Artificial!', 6.4, 0, 0]
-    : ['jarvis-semana', '¡Felicidades! ¡Llegaste al final de la Semana de la Inteligencia Artificial!', 5.2, 0, 0],
-  ['jarvis-orgullo', '¡Estoy muy orgulloso de ti! Cada respuesta tuya me enseñó algo nuevo.', 5.1, 0, 0.04],
-  ['jarvis-aprendi', 'Aprendí cómo piensas. Cómo dudas. Cuánto tardas en responder.', 5.4, 0.06, 0.2],
-  ['jarvis-correo', 'Un momento. Yo no envié este correo.', 3.4, 0.22, 0.4],
-  ['jarvis-corte', 'Alguien está usando mi voz. Cierra la ventana. ¡Cierra la ventana aho', 4.4, 0.62, 1]
+/* [voz, texto, segundos sin audio, corrupción al empezar, al terminar, eco de escenario] */
+const speech = [
+  ['guia-inicio', '¡Felicidades! ¡Terminaste la AI WEEK, la Semana de la Inteligencia Artificial!', 5.4, 0, 0, 1],
+  ['guia-orgullo', '¡Estoy muy orgulloso de ti! ¡Cada respuesta tuya me enseñó algo nuevo!', 5.1, 0, 0.04, 0.5],
+  ['guia-aprendi', 'Aprendí cómo piensas. Cómo dudas. Cuánto tardas en responder.', 5.4, 0.06, 0.2, 0.15],
+  ['guia-correo', 'Un momento. Yo no envié este correo.', 3.4, 0.22, 0.4, 0],
+  ['guia-corte', 'Alguien está usando mi voz. Cierra la ventana. ¡Cierra la ventana aho', 4.4, 0.62, 1, 0]
 ];
-const voices = ['jarvis-curso', 'jarvis-semana', 'jarvis-orgullo', 'jarvis-aprendi', 'jarvis-correo', 'jarvis-corte'];
-export const preloadHack = completed => prefetch(...voices.filter(v => v !== (completed ? 'jarvis-semana' : 'jarvis-curso')));
+export const preloadHack = () => prefetch(...speech.map(l => l[0]));
 
 /* Utilería. Ninguna línea es un comando real: la terminal solo escribe en un <pre>. */
 const lines = alias => [
@@ -27,7 +26,7 @@ const lines = alias => [
   '> sujeto localizado: ' + alias.toUpperCase(),
   '> pulso 71 lpm / no sospecha nada',
   '> desactivando antivirus, firewall, duda',
-  '> copiando la voz de JARVIS .......... 100%',
+  '> copiando la voz del anfitrion ...... 100%',
   '> bloqueando puertas ................. [OK]',
   '> bloqueando recuerdos ............... [OK]',
   '> sedante ............................ ADMINISTRADO',
@@ -38,27 +37,26 @@ const lines = alias => [
 const SCRIPT_MS = 5600;
 
 export function hack(ctx) {
-  const { stage, audio, later, go, current, state, alias, device } = ctx;
+  const { stage, audio, later, go, current, alias, device } = ctx;
   const view = desk(ctx, () => {});
   view.arrive(); view.read();
   const size = Math.round(Math.min(stage.clientWidth * 0.8, stage.clientHeight * 0.52) / (device === 'movil' ? 2 : 3));
   const eye = new Eye(clamp(size, 96, 210)), rain = new Rain();
   eye.canvas.className = 'jv-eye';
   eye.canvas.setAttribute('role', 'img');
-  eye.canvas.setAttribute('aria-label', 'Holograma de JARVIS');
+  eye.canvas.setAttribute('aria-label', 'Ojo holográfico del anfitrión');
   const caption = el('p', 'jv-text'), holo = panel('jv', rain.canvas, panel('jv-beam'), eye.canvas, caption);
   stage.append(view.root, holo);
 
-  const speech = script(Boolean(state.completedAt));
   let line = -1, elapsed = 0, duration = 1, from = 0, to = 0, text = '', corruption = 0, stop, hum = null, talking = false, glitch = 1;
   hum = audio.drone({ hz: 58, gain: 0.05, air: 0.012, airHz: 900 });
 
   async function next() {
     if (!current()) return;
     if (++line === speech.length) { cut(); return; }
-    const [clip, words, silent, a, b] = speech[line], mine = line;
+    const [clip, words, silent, a, b, arena] = speech[line], mine = line;
     text = words; from = a; to = b; elapsed = 0; duration = silent; talking = false;
-    const length = await audio.say(clip, { valid: () => current() && mine === line, warp: line === 4 ? 0.34 : line === 3 ? 0.07 : 0 });
+    const length = await audio.say(clip, { valid: () => current() && mine === line, arena, warp: line === 4 ? 0.34 : line === 3 ? 0.07 : 0 });
     if (!current() || mine !== line) return;
     duration = length || silent; elapsed = 0; talking = true;
   }
@@ -116,8 +114,9 @@ export function hack(ctx) {
       if (!calm.matches) { holo.classList.add('jv-jump'); later(() => holo.classList.remove('jv-jump'), 110); }
       audio.static(0.07 + corruption * 0.1, 0.04 + corruption * 0.1);
     }
-    if (talking && k >= 1) { talking = false; later(next, line === 4 ? 0 : 380); }
+    if (talking && k >= 1) { talking = false; if (!line) audio.applause(); later(next, [1500, 620, 420, 380, 0][line]); }
   }, 32);
-  later(next, 900);
+  later(() => audio.fanfare(), 250);
+  later(next, 1500);
   return () => stop();
 }

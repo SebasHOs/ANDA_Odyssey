@@ -110,14 +110,14 @@ export class UIManager {
     this.game.input.enabled = false;
     document.body.classList.add('registering');
     this.$('register').classList.add('show');
-    const input = this.$('regName');
-    if (!input.value) input.value = this.loadName() || '';
-    const initialName = input.value, initialEmail = this.$('regEmail').value;
+    const typed = () => ['regName', 'regLast', 'regEmail'].map(id => this.$(id).value).join('|');
+    if (!this.$('regName').value) this.fillName(this.loadName() || '');
+    const initial = typed();
     try {
       const {player} = await eventApi('profile');
       if (!player || this.saving || !this.$('register').classList.contains('show')) return;
-      if (input.value !== initialName || this.$('regEmail').value !== initialEmail) return;
-      input.value = player.name;
+      if (typed() !== initial) return;
+      this.fillName(player.name);
       this.$('regEmail').value = player.email;
       if (!force) this.finishRegistration(player.name);
     } catch {
@@ -125,12 +125,18 @@ export class UIManager {
       this.$('exploreOnly').hidden = false;
     }
   }
+  /* El servidor guarda nombre y apellido juntos. */
+  fillName(full) {
+    const [first, ...last] = full.trim().split(/\s+/);
+    this.$('regName').value = first; this.$('regLast').value = last.join(' ');
+  }
   async submitName() {
     if (this.saving || !this.$('regForm').reportValidity()) return;
     this.saving = true;
     this.$('regOk').disabled = true;
     try {
-      const {player} = await eventApi('profile','POST',{name:this.$('regName').value,email:this.$('regEmail').value});
+      const name = (this.$('regName').value + ' ' + this.$('regLast').value).replace(/\s+/g, ' ').trim();
+      const {player} = await eventApi('profile','POST',{name,email:this.$('regEmail').value});
       this.finishRegistration(player.name);
     } catch (err) {
       this.$('regStatus').textContent = err.message;
@@ -139,6 +145,7 @@ export class UIManager {
   }
   finishRegistration(name) {
     this.game.playerName = name;
+    localStore.set('alias', name);                     // lo usa el final. Solo vive en este navegador
     this.$('hudName').textContent = name;
     this.$('register').classList.remove('show');
     document.body.classList.remove('registering');

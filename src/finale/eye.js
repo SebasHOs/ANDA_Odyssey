@@ -1,4 +1,4 @@
-/* JARVIS: un ojo holográfico calculado píxel a píxel a partir de JARVIS.png.
+/* El anfitrión: un ojo holográfico calculado píxel a píxel. No tiene nombre.
    Anillo exterior con segmentos y seis luces, anillos concéntricos, globo de cristal,
    iris con diafragma de nueve hojas y pupila que late con la voz. */
 import { calm, clamp, mix } from './screen.js';

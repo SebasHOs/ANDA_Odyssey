@@ -3,7 +3,7 @@
    cores  0-1   todo normal
           2-3   algunos robots voltean
           4-6   dejan de trabajar y miran fijamente
-          7-9   rostros en primer plano, la banda acelera, latido
+          7-9   rostros en fila a los lados, la banda acelera, latido
           10    la trampa salta mientras el núcleo sigue en la mano */
 import { prefetch } from './audio.js';
 import { calm, clamp, ease, load, loop, mix, PixelScreen, sprite, Tints } from './screen.js';
@@ -14,6 +14,15 @@ const GOAL = 10;
 const CROSSING = [10, 10, 9.6, 9.2, 8.8, 8.2, 7.6, 6.6, 6, 5.5];
 /* Punto del cráneo abierto dentro de cuerpo-vacio.png, medido desde el centro y la base. */
 const SKULL = { x: 0, y: -132 };
+/* mano-guante.png: cinco cuadros de abierta a cerrada. Fila 0 completa, fila 1 solo lo que pasa por delante del núcleo.
+   cx, cy es el centro del núcleo dentro de cada cuadro. */
+const GLOVE = { w: 160, h: 390, cx: 50, cy: 66, frames: 5 };
+/* Centro de los ojos de los robots del fondo, desde el centro del sprite y desde arriba. */
+const EYES = { 'robot-mira': [0, 14], 'robot-amenaza': [-11, 19] };
+/* Rostros a los lados: el primero va al frente y los demás se forman detrás, más arriba, más lejos. [x, y, escala] */
+const FILE = { wide: [[0.065, 0.68, 1.05], [0.052, 0.36, 0.8], [0.042, 0.12, 0.6]], tall: [[0.08, 0.80, 0.74], [0.07, 0.60, 0.6], [0.06, 0.44, 0.48]] };
+/* Núcleos con los que llega cada uno: [izquierda, derecha] del frente hacia atrás. */
+const ARRIVES = [[7, 8], [8, 9], [9, 9]];
 const thoughts = {
   1: 'No recuerdo haber llegado aquí.', 2: '¿Alguien más escuchó eso?', 3: 'Ese de allá… ¿siempre me estuvo mirando?',
   4: 'Dejaron de trabajar.', 5: 'No parpadean. Ninguno parpadea.', 6: 'No levantes la vista. Solo coloca la pieza.',
@@ -28,7 +37,7 @@ const crew = [
 ].map(([x, depth, wakes], i) => ({ x, depth, wakes, beat: i * 0.37, red: i % 3 === 1, woke: 0 })).sort((a, b) => a.depth - b.depth);
 
 const files = ['fabrica-fondo.webp', 'cuerpo-vacio.png', 'cuerpo-activo.png', 'nucleo-cerebro.png', 'mano-guante.png', 'robot-trabaja-1.png', 'robot-trabaja-2.png',
-  'robot-mira.png', 'robot-mira-alerta.png', 'robot-amenaza.png', 'robot-rostro.png', 'robot-rostro-alerta.png'];
+  'robot-mira.png', 'robot-amenaza.png', 'robot-rostro.png', 'robot-rostro-alerta.png'];
 export const preloadFactory = () => { load(files); prefetch(...phrases.map(p => p[0])); };
 
 export function factory({ stage, state, save, go, later, audio }) {
@@ -40,7 +49,8 @@ export function factory({ stage, state, save, go, later, audio }) {
   stage.setAttribute('aria-label', 'Banda de ensamblaje. Arrastra un núcleo de la bandeja al cráneo abierto. Con teclado, Espacio toma y coloca.');
 
   let cores = clamp(Number.isInteger(state.cores) ? state.cores : 0, 0, GOAL - 1), bodies = [], held = null, flying = [], falls = [];
-  let belt = 0, trap = state.trap ? 0 : -1, clank = 3, pulse = 0, breath = 2, captionUntil = 0, flicker = { t: 4, v: 0 }, shade, art = new Tints(), hum = null, siren = null, dark = false, ready = false, keys = false;
+  let belt = 0, trap = state.trap ? 0 : -1, clank = 3, pulse = 0, breath = 2, captionUntil = 0, flicker = { t: 4, v: 0 }, shade, art = new Tints(), hum = null, siren = null, dark = false, ready = false, glove = null;
+  const lurkers = ARRIVES.map(() => [0, 0]), leds = [];
 
   load(files).then(() => { ready = true; });
   const fear = () => clamp((cores - 1) / 8);
@@ -84,6 +94,7 @@ export function factory({ stage, state, save, go, later, audio }) {
     if (cores === GOAL - 1) { spring(); return; }                                           // la décima nunca se coloca
     const { x, y, v } = held, b = target(x, y);
     held = null;
+    if (glove) glove.linger = 0.26;                                                         // abre los dedos antes de retirarse
     if (b && v < 230) {
       b.full = 0.001; cores++;
       flying.push({ x, y, b, t: 0 });
@@ -109,7 +120,7 @@ export function factory({ stage, state, save, go, later, audio }) {
   function up(e) { if (held?.id === e.pointerId) release(); }
   function key(e) {
     if (![' ', 'Enter', 'e', 'E'].includes(e.key) || e.repeat || e.target.closest('button')) return;
-    e.preventDefault(); keys = true;
+    e.preventDefault();
     if (!held) { take(screen.w / 2, trayY(), false); return; }
     if (held.keyboard) release();
   }
@@ -118,6 +129,7 @@ export function factory({ stage, state, save, go, later, audio }) {
 
   function moveHeld(dt) {
     held.time += dt;
+    if (held.time < 0.13 && !calm.matches) { held.v = 0; return; }                          // los dedos se cierran antes de levantar
     if (held.keyboard) {                                                                    // con teclado la mano sigue al cráneo más cercano
       const b = bodies.filter(q => !q.full && q.x > 30 && q.x < screen.w - 30).sort((p, q) => Math.abs(p.x - screen.w / 2) - Math.abs(q.x - screen.w / 2))[0];
       const at = b ? skull(b) : [screen.w / 2, trayY() - 40];
@@ -168,17 +180,42 @@ export function factory({ stage, state, save, go, later, audio }) {
   function crewSprite(r, frame, scale) {
     return art.get(frame + '.png', scale, '#0b151c', mix(0.74, 0.30, r.depth));
   }
+  /** Ojos de LED blanco. Se anotan con cada robot y se dibujan sobre la sombra, para que se noten también en las orillas. */
+  function noteLeds(r, frame, x, foot, scale) {
+    const on = clamp((r.woke - 0.5) * 4), img = sprite(frame + '.png'), [ex, ey] = EYES[frame];
+    if (!on || !img.height || (on < 1 && !calm.matches && Math.floor(on * 5) % 2)) return;
+    leds.push([Math.round(x + ex * scale * (r.x > 0.5 ? -1 : 1)), Math.round(foot - (img.height - ey) * scale), scale > 0.42 ? 2 : 1]);
+  }
+  /** Lo que pasa por delante (cuerpos de la banda, mano) tapa la luz. */
+  function hidden(x, y, belt) {
+    if (bodies.some(b => Math.abs(x - b.x) < (y < belt - 48 ? 33 : 55) && y > belt - 158)) return true;
+    const along = clamp((y - glove.y + 60) / 300);
+    return Math.abs(x - mix(glove.x + 8, glove.x + 78, along)) < 46 && y > glove.y - 70;
+  }
+  function drawLeds(belt) {
+    for (const [x, y, size] of leds) {
+      if (hidden(x, y, belt)) continue;
+      const far = size > 1 ? 3 : 1;                                                           // separación desde el centro
+      for (const px of [x - far, x + far - size + 1]) {
+        c.fillStyle = 'rgba(205,228,250,.22)'; c.fillRect(px - 1, y, size + 2, size); c.fillRect(px, y - 1, size, size + 2);
+        c.fillStyle = '#fff'; c.fillRect(px, y, size, size);
+      }
+    }
+  }
   function drawCrew(dt, t, y0) {
     const floor = y0 - 8, horizon = Math.round(y0 * 0.62);
+    leds.length = 0;
     for (const r of crew) {
       const awake = trap >= 0 || cores >= r.wakes;
       r.woke = clamp(r.woke + (awake ? dt * 1.6 : -dt));
       const scale = Math.round(mix(0.22, 0.60, r.depth) * 25) / 25, foot = mix(horizon + 8, floor, r.depth ** 0.8);
       let frame = 'robot-trabaja-' + (Math.floor(t * 1.5 + r.beat) % 2 + 1);
-      if (r.woke > 0.5) frame = trap > 0.25 && r.red ? 'robot-amenaza' : trap >= 0 || (cores >= 7 && r.red) ? 'robot-mira-alerta' : 'robot-mira';
+      if (r.woke > 0.5) frame = trap > 0.25 && r.red ? 'robot-amenaza' : 'robot-mira';
       // Al acercarse la décima pieza todos dan un paso al frente.
       const step = awake && !calm.matches ? clamp((cores - 6) / 4) * 0.1 : 0;
-      screen.put(crewSprite(r, frame, scale), r.x * screen.w, foot + step * 26, 1 + step * 1.2, { flip: r.x > 0.5 });
+      const x = r.x * screen.w, y = foot + step * 26, grow = 1 + step * 1.2;
+      screen.put(crewSprite(r, frame, scale), x, y, grow, { flip: r.x > 0.5 });
+      if (r.woke > 0.5) noteLeds(r, frame, x, y, scale * grow);
     }
   }
   function drawBelt(y) {
@@ -207,29 +244,54 @@ export function factory({ stage, state, save, go, later, audio }) {
       screen.put(core, w / 2 + (i - (n - 1) / 2) * (half * 2 - 46) / (n - 1), y + 28 + Math.round(Math.sin(t * 1.3 + i) * 1.2));
     }
   }
-  function drawHand(t) {
-    const glove = sprite('mano-guante.png'), core = sprite('nucleo-cerebro.png');
-    if (!held) { if (!calm.matches || keys) screen.put(glove, screen.w * 0.94, screen.h - 50 + Math.sin(t * 1.1) * 2, 1, { top: true, turn: 0.14 }); return; }
+  /* La mano va hacia el núcleo con los dedos abiertos, los cierra al tomarlo, los afloja sobre el cráneo y los abre al soltar. */
+  function moveGlove(dt, t) {
+    const { w, h } = screen, rest = [w * 0.86, h - 12 + (calm.matches ? 0 : Math.sin(t * 1.1) * 2)];
+    glove ??= { x: rest[0], y: rest[1], grip: 0.25, turn: 0, linger: 0 };
+    const from = glove.x;
+    let grip = 0.25 + (calm.matches ? 0 : 0.14 * Math.sin(t * 0.8));
+    if (held) {
+      const near = calm.matches || trap >= 0 ? 1 : clamp(held.time / 0.17);
+      held.from ??= [glove.x, glove.y];
+      glove.x = mix(held.from[0], held.x + (held.dx || 0), ease(near)); glove.y = mix(held.from[1], held.y + (held.dy || 0) - 2, ease(near));
+      grip = trap >= 0 ? 1 : near < 0.65 ? 0 : held.v < 230 && target(held.x, held.y) ? 0.55 : 0.78;
+    } else if (glove.linger > 0) { glove.linger -= dt; grip = 0; }
+    else { const k = Math.min(1, dt * 4.5); glove.x += (rest[0] - glove.x) * k; glove.y += (rest[1] - glove.y) * k; }
+    glove.grip += clamp(grip - glove.grip, -dt * 5.5, dt * 5.5);
+    // El antebrazo se queda un poco atrás al mover la mano de lado.
+    const lag = dt && !calm.matches ? clamp((glove.x - from) / dt / 1500, -0.12, 0.12) : 0, turn = (glove.x / w - 0.62) * 0.34 + lag;
+    glove.turn += (turn - glove.turn) * Math.min(1, dt * 8);
+  }
+  function drawGlove(row) {
+    const img = sprite('mano-guante.png'), { w, h, cx, cy, frames } = GLOVE;
+    if (!img.naturalWidth) return;
+    c.save();
+    c.translate(Math.round(glove.x), Math.round(glove.y));
+    c.rotate(Math.round(glove.turn * 60) / 60);
+    c.drawImage(img, Math.round(clamp(glove.grip) * (frames - 1)) * w, row * h, w, h, -cx, -cy, w, h);
+    c.restore();
+  }
+  function drawHand() {
+    drawGlove(0);
+    if (!held) return;
     const x = held.x + (held.dx || 0), y = held.y + (held.dy || 0);
-    screen.put(core, x, y + 22);
-    screen.put(glove, x + 4, y + 8, 1, { top: true, turn: clamp((x - screen.w / 2) / screen.w, -0.5, 0.5) * -0.35 });
+    screen.put(sprite('nucleo-cerebro.png'), x, y + 22);
+    drawGlove(1);
     const b = cores < GOAL - 1 && target(x, y);
     if (b) { const [sx, sy] = skull(b); c.strokeStyle = held.v < 230 ? '#7df0c8' : '#f2b45c'; c.lineWidth = 1; c.strokeRect(Math.round(sx) - 30.5, Math.round(sy) - 8.5, 61, 18); }
   }
-  /* Rostros en los bordes: están detrás del jugador y se asoman. */
-  function drawLurkers(t) {
-    const { w, h } = screen, wide = w > h, level = trap >= 0 ? 3 : clamp(cores - 6, 0, 3);
-    if (!level) return;
-    /* Cara en (x, y) de la pantalla, escala, giro hacia el centro y nivel en que aparece. */
-    const spots = wide ? [[0.03, 0.60, 1.5, 0.16, 1], [0.975, 0.52, 1.6, -0.18, 2], [0.10, 0.20, 1.05, 0.42, 3], [0.91, 0.15, 1.0, -0.42, 3]]
-      : [[0.0, 0.80, 1.15, 0.2, 1], [1.0, 0.74, 1.2, -0.2, 2], [0.0, 0.28, 0.85, 0.4, 3], [1.0, 0.24, 0.85, -0.4, 3]];
-    spots.forEach(([x, y, scale, turn, at], i) => {
-      const show = clamp(level - at + 1);
-      if (!show) return;
-      const face = art.get(i % 2 || trap >= 0 ? 'robot-rostro-alerta.png' : 'robot-rostro.png', 1, '#04080b', 0.44);
-      const breathe = calm.matches ? 0 : Math.sin(t * 1.5 + i * 2) * 2.5, side = x < 0.5 ? -1 : 1;
-      screen.face(face, x * w - breathe * side * 0.5, y * h + breathe, scale, { turn, flip: side > 0 });
-    });
+  /* Rostros en fila a cada lado. Se dibujan de atrás hacia delante para que ninguno tape la cara del otro. */
+  function drawLurkers(dt, t) {
+    const { w, h } = screen, spots = w > h ? FILE.wide : FILE.tall;
+    for (let n = spots.length - 1; n >= 0; n--) for (const side of [0, 1]) {
+      const here = trap >= 0 || cores >= ARRIVES[n][side], [x, y, scale] = spots[n];
+      const k = lurkers[n][side] = calm.matches ? Number(here) : clamp(lurkers[n][side] + (here ? dt * 0.9 : -dt));
+      if (!k) continue;
+      const breathe = calm.matches ? 0 : Math.sin(t * 1.4 + n * 1.3 + side * 2) * 1.6;
+      const face = art.get((n + side) % 2 || trap >= 0 ? 'robot-rostro-alerta.png' : 'robot-rostro.png', 1, '#04080b', 0.34 + n * 0.14, n > 0);
+      const at = x * w - (1 - ease(k)) * 90 * scale;
+      screen.face(face, side ? w - at : at, y * h + breathe, scale, { turn: side ? -0.05 : 0.05, flip: Boolean(side) });
+    }
   }
   function drawShade() {
     const { w, h } = screen, f = trap >= 0 ? 1 : fear(), tag = w + 'x' + h + ':' + f.toFixed(2);
@@ -269,9 +331,11 @@ export function factory({ stage, state, save, go, later, audio }) {
     drawTray(t);
     for (const f of falls) { f.t += dt; screen.put(sprite('nucleo-cerebro.png'), mix(f.x, w / 2, ease(clamp(f.t / 0.5))), mix(f.y + 22, trayY() + 28, clamp(f.t / 0.5) ** 2)); }
     falls = falls.filter(f => f.t < 0.5);
-    drawHand(t);
+    moveGlove(dt, t);
+    drawHand();
     drawShade();
-    drawLurkers(t);
+    drawLeds(y);
+    drawLurkers(dt, t);
 
     // Luz que falla: caídas suaves, separadas por varios segundos.
     flicker.t -= dt;
@@ -283,12 +347,7 @@ export function factory({ stage, state, save, go, later, audio }) {
       const red = calm.matches ? 0.42 : 0.36 + 0.14 * Math.sin(trap * 5.6);                  // menos de un pulso por segundo
       c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(255,' + Math.round(92 - red * 90) + ',' + Math.round(84 - red * 90) + ')'; c.fillRect(0, 0, w, h);
       c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(190,8,16,' + red * 0.5 + ')'; c.fillRect(0, 0, w, h);
-      if (trap > 1.25) {                                                                    // un robot bloquea la pantalla
-        const k = clamp((trap - 1.25) / 0.36), s = (calm.matches ? 2.6 : mix(0.7, 3.5, k ** 2) + clamp(trap - 1.6) * 0.7) * Math.max(1, w / 420, h / 330);
-        screen.face(sprite('robot-rostro-alerta.png'), w / 2, h * 0.5, s, { alpha: calm.matches ? k : 1 });
-        c.fillStyle = 'rgba(120,0,8,.34)'; c.fillRect(0, 0, w, h);
-      }
-      if (trap > 2.05) blackout();
+      if (trap > 1.5) blackout();                                                            // del rojo, directo al negro
       return;
     }
     // Sonido de la nave.
