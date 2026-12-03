@@ -19,7 +19,7 @@ export function calendar(env) {
   const monday = env.EVENT_MONDAY;
   if (!monday) return {
     edition: 'practica', demo: true, expiresAt: null,
-    events: [{ id: 'vision', title: courses.vision.title, opens: 0, closes: null, count: courses.vision.questions.length, practice: true }]
+    events: [{ id: 'vision', title: courses.pilot.title, opens: 0, closes: null, count: courses.pilot.questions.length, practice: true }]
   };
   const date = new Date(monday + 'T00:00:00Z');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || date.getUTCDay() !== 1 || !date.toISOString().startsWith(monday))
@@ -28,10 +28,10 @@ export function calendar(env) {
   if ((hours.length !== 3 && hours.length !== 4) || hours.some(h => !/^(15:[0-5]\d|16:00)$/.test(h)))
     throw new Error('Configura las tres aperturas de curso entre las 15:00 y las 16:00.');
   const events = ['vision', 'datos', 'modelos', 'final'].map((id, i) => {
-    const course = courses[id];
+    const course = courses[id === 'vision' ? 'pilot' : id];
     const offset = Math.min(i + 1, 3);
     const [hour, minute] = hours[offset-1].split(':').map(Number);
-    return { id, title: course.title, count: id === 'final' ? FINAL_COUNT : course.questions.length, opens: instant(monday, offset, hour, minute),
+    return { id, title: id==='datos' ? 'El Millón de la IA · Mini Oxxo' : course.title, count: id==='datos' ? 15 : id === 'final' ? FINAL_COUNT : course.questions.length, opens: instant(monday, offset, hour, minute),
       closes: id === 'final' ? instant(monday, 5, 0) : instant(monday, offset, 22),
       ...(id === 'final' ? { scoringCloses: instant(monday, 4, 0) } : {}) };
   });

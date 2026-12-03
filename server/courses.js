@@ -1,5 +1,23 @@
-// Contenido de ensayo. Los índices de respuesta se quedan en el servidor.
+import { QUESTIONS } from './tuesdayQuestions.js';
+
+const pilotQuestions = QUESTIONS.map(({q,options,answer,explain}) => [q,options,answer,explain]);
+
 export const courses = {
+  'pilot-practice': { title: 'Práctica del Piso Pilot', questions: pilotQuestions },
+  pilot: { title: 'Introducción a la IA y Copilot', questions: pilotQuestions.slice(0,10) },
+  // Las partidas ya empezadas conservan el orden de su banco.
+  copilot: { title: 'Introducción a la IA y Copilot', questions: [
+    ['¿Qué caracteriza a un sistema de IA?', ['El uso de una pantalla táctil', 'Aprender patrones o inferir a partir de datos', 'El tamaño de su base de datos', 'Su conexión a internet'], 1, 'La IA usa los datos para reconocer patrones o hacer inferencias.'],
+    ['¿Qué es un prompt?', ['Una clave de acceso', 'Una lista de modelos', 'Una instrucción con contexto para el asistente', 'Un archivo de respaldo'], 2, 'Un prompt explica el objetivo, el contexto y el resultado esperado.'],
+    ['Una cámara detecta componentes faltantes. ¿Qué técnica usa?', ['Visión por computadora', 'Síntesis de voz', 'Traducción automática', 'Recomendación de productos'], 0, 'La visión por computadora permite identificar componentes en imágenes.'],
+    ['¿Qué es una alucinación de la IA?', ['Un reinicio del modelo', 'Una instrucción incompleta', 'Una demora del servicio', 'Una respuesta convincente que contiene información inventada'], 3, 'Verifica las afirmaciones con los datos originales.'],
+    ['Tienes tres lotes ficticios. ¿Qué petición le da mejor contexto a Copilot?', ['Analízalo todo', 'Compara estos tres lotes por tasa de defectos y cita los datos', 'Dime algo importante', 'Redacta un correo sin leer la tabla'], 1, 'El objetivo, la métrica y la fuente delimitan el análisis.'],
+    ['Falta la cantidad inspeccionada de un lote. ¿Qué debe hacer Copilot?', ['Suponer que fueron cien', 'Copiar la cantidad del lote anterior', 'Señalar el dato faltante antes de calcular la tasa', 'Asignar una tasa de cero'], 2, 'Una tasa necesita numerador y denominador.'],
+    ['Copilot afirma que una máquina causó una incidencia. ¿Qué verificas primero?', ['Que el informe sea breve', 'Que el correo tenga asunto', 'Que la tabla tenga colores', 'Que la evidencia respalde esa causa'], 3, 'Una coincidencia en los datos no basta para establecer causalidad.'],
+    ['¿Qué formato ayuda a dar seguimiento a la incidencia?', ['Tabla de acción, responsable y fecha', 'Un párrafo sin fechas', 'Solo el nombre del lote', 'Una imagen decorativa'], 0, 'Cada acción necesita un responsable y una fecha verificable.'],
+    ['¿Qué información usarías en el ejercicio del curso?', ['Credenciales reales', 'Nombres privados de clientes', 'Los datos ficticios autorizados del caso', 'El directorio personal del equipo'], 2, 'La práctica se realiza con datos ficticios autorizados.'],
+    ['Antes de enviar el resumen de Copilot, ¿qué haces?', ['Enviar el primer borrador', 'Contrastar cifras, acciones y destinatarios con el caso', 'Añadir cifras para llenar espacios', 'Ocultar las incertidumbres'], 1, 'La revisión humana comprueba las cifras y el mensaje antes de enviarlo.']
+  ] },
   apertura: { title: 'Práctica de apertura', questions: [
     ['¿Dónde puedes consultar los retos disponibles?', ['En la Agenda de la planta', 'En el selector de personaje', 'En los ajustes de zoom'], 0]
   ] },

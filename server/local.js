@@ -10,6 +10,11 @@ export function localDatabase(filename) {
   const sqlite = new DatabaseSync(filename);
   sqlite.exec(readFileSync(new URL('./migrations/0001_pilot.sql',import.meta.url),'utf8'));
   sqlite.exec(readFileSync(new URL('./migrations/0002_final.sql',import.meta.url),'utf8'));
+  if (!sqlite.prepare('PRAGMA table_info(attempts)').all().some(column => column.name === 'started_at'))
+    sqlite.exec(readFileSync(new URL('./migrations/0003_course_clock.sql',import.meta.url),'utf8'));
+  if (!sqlite.prepare('PRAGMA table_info(attempts)').all().some(column => column.name === 'paused'))
+    sqlite.exec(readFileSync(new URL('./migrations/0004_course_rounds.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0005_flow_runs.sql',import.meta.url),'utf8'));
   return { close: () => sqlite.close(), prepare(sql) {
     const query = sqlite.prepare(sql);
     return { bind(...values) { return {
@@ -21,12 +26,12 @@ export function localDatabase(filename) {
 
 export function pilotApi(settings, mode) {
   function configure(server) {
-    const rehearsal = mode === 'ensayo' || (mode === 'development' && !settings.EVENT_MONDAY);
+    const rehearsal = mode === 'ensayo' || mode === 'martes' || (mode === 'development' && !settings.EVENT_MONDAY);
     const dir = resolve('.anda-local');
     mkdirSync(dir,{recursive:true});
     const keys = resolve(dir,'vapid.json');
     const localKeys = existsSync(keys) ? JSON.parse(readFileSync(keys,'utf8')) : {};
-    const filename = mode === 'ensayo' ? 'ensayo.sqlite' : rehearsal ? 'simulador.sqlite' : 'eventos.sqlite';
+    const filename = mode === 'martes' ? 'martes.sqlite' : mode === 'ensayo' ? 'ensayo.sqlite' : rehearsal ? 'simulador.sqlite' : 'eventos.sqlite';
     const env = { ...localKeys, ...settings, REHEARSAL:rehearsal, DB:localDatabase(resolve(dir,filename)) };
     if (rehearsal) {
       env.EVENT_MONDAY = '2030-01-07';
@@ -47,7 +52,7 @@ export function pilotApi(settings, mode) {
       try {
         if (rehearsal && !started) {
           const initial = mode === 'ensayo' ? agenda.events.find(e => e.id==='modelos').opens - 30_000 :
-            instant(env.EVENT_MONDAY,0,16);
+            instant(env.EVENT_MONDAY,mode === 'martes' ? 1 : 0,16);
           const saved = env.DB.prepare('SELECT offset_ms FROM rehearsal_clock WHERE id=1').bind().first();
           offset = saved?.offset_ms ?? initial - Date.now();
           setClock(initial);
@@ -89,8 +94,9 @@ export function pilotApi(settings, mode) {
       env.DB.prepare(`UPDATE attempts SET
         choice=CASE WHEN deadline<=? THEN -1 ELSE choice END,
         points=CASE WHEN deadline<=? THEN 0 ELSE NULL END,
-        deadline=CASE WHEN deadline<=? THEN deadline ELSE MIN(deadline+?,?) END
-        WHERE points IS NULL`).bind(cutoff,cutoff,cutoff,Math.min(0,target-previous),target+60_000).run();
+        deadline=CASE WHEN deadline<=? THEN deadline ELSE MIN(deadline+?,?) END,
+        started_at=started_at+?
+        WHERE points IS NULL AND paused=0`).bind(cutoff,cutoff,cutoff,Math.min(0,target-previous),target+60_000,Math.min(0,target-previous)).run();
       offset = target - Date.now();
       env.DB.prepare('INSERT OR REPLACE INTO rehearsal_clock(id,offset_ms) VALUES(1,?)').bind(offset).run();
       env.clockRevision = Date.now();

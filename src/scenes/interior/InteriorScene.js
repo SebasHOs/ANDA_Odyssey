@@ -143,7 +143,14 @@ export class InteriorScene {
       game.ui.hint(this.esd.progress < 1 ? 'Escaneando ESD…' : '✓ Descarga ESD correcta · Acceso autorizado', false);
       return;
     }
+    const previousAction = this.active?.id;
     this.active = this.locked ? null : this.map.actions.find((a) => contains(a.bounds, x, y) && (a.id !== 'payroll-reader' || game.ui.board?.pendingMail()));
+    if (this.active?.id === 'pilot-door') {
+      const board = game.ui.board;
+      const event = board?.calendar?.events.find(e => e.id === 'vision');
+      if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Reto del martes · Consultar horario'};
+      else if (previousAction !== 'pilot-door') game.modes?.pilot?.preload().catch(() => {});
+    }
     if (this.seated) this.active = STAND;
     else if (reader && !this.locked && !game.player.z)
       this.active = { id: 'scan', gate: reader, prompt: 'Escanear ESD' };
@@ -197,6 +204,15 @@ export class InteriorScene {
     p.vx = p.vy = 0;
     p.startAction('interact');
     switch (this.active.id) {
+      case 'flow-factory':
+        game.ui.flowFactory.open(game);
+        break;
+      case 'mini-oxxo':
+        game.ui.openChallenge('datos');
+        break;
+      case 'pilot-door':
+        game.modes.pilot.enter();
+        break;
       case 'payroll-reader':
         game.ui.board?.readMail();
         break;
