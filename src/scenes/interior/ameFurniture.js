@@ -149,8 +149,174 @@ function staff(kind) {
   return c;
 }
 
+/* Compañeros sentados en los puestos del mezzanine. Cada uno se rasteriza en dos piezas: el
+   cuerpo, sobre la silla y pintado antes que el escritorio, y las manos, pintadas después del
+   tablero para que asomen sobre el teclado. Ninguna aporta huella: el bloqueo ya lo pone la
+   silla. De cada pieza salen varios cuadros: tecleo, parpadeo y saludo. */
+const DESK_NPCS = {
+  // face: +1 mira al este (asiento occidental del par), -1 mira al oeste (asiento oriental).
+  npcLeo: {
+    name: 'LEO', face: 1, outfit: 'polo', beard: '#46301f',
+    skin: '#b9794a', lit: '#dda572', hair: '#3b2a1c', top: '#3f7f6d', shade: '#2c5f52', trim: '#8fd0bb'
+  },
+  npcNohemi: {
+    name: 'NOHEMI', face: -1, outfit: 'blazer', long: true,
+    skin: '#c98f63', lit: '#e8b488', hair: '#2b1d21', top: '#2f3f63', shade: '#223049', trim: '#eef2f8'
+  },
+  npcSebas: {
+    name: 'SEBAS', face: -1, outfit: 'hoodie',
+    skin: '#c08354', lit: '#e3a977', hair: '#241a18', top: '#c8762f', shade: '#9c5820', trim: '#f2b26a'
+  },
+  npcJose: {
+    name: 'JOSE', face: 1, outfit: 'suit', glasses: true,
+    skin: '#b57a4e', lit: '#dca87a', hair: '#1f1a1d', top: '#22304a', shade: '#172234', trim: '#f2f4f7'
+  }
+};
+const EYE = '#2c2a31', GOLD = '#e3b02c', TIE = '#8d2f3a';
+
+/** 'npcLeo' es el cuerpo y 'npcLeoHands' las manos. Devuelve null para el resto del mobiliario. */
+export function npcKind(kind) {
+  const hands = kind.endsWith('Hands');
+  const base = hands ? kind.slice(0, -5) : kind;
+  return DESK_NPCS[base] ? { base, hands, name: DESK_NPCS[base].name } : null;
+}
+
+/* Pinceles espejados: las figuras se describen mirando al este y face = -1 las voltea. */
+function mirrored(ctx, face, center) {
+  const { box, oval, poly } = brushes(ctx);
+  const mx = (dx) => center + face * dx;
+  return {
+    rect: (c, dx, y, w, h) => box(c, Math.min(mx(dx), mx(dx + w)), y, w, h),
+    dot: (c, dx, y, rx, ry) => oval(c, mx(dx), y, rx, ry),
+    shape: (c, pts) => poly(c, pts.map(([dx, y]) => [mx(dx), y]))
+  };
+}
+
+function npcBody(p, pose) {
+  const { c, x } = makeCanvas(48, 64);
+  const { rect, dot, shape } = mirrored(x, p.face, 24);
+  const by = pose.keys === 1 ? 1 : 0;   // la cabeza acompaña el tecleo
+  // Melena y capucha van detrás del torso.
+  if (p.long) {
+    dot(p.hair, -1, 20, 14, 17);
+    shape(p.hair, [[-13, 14], [-8, 38], [8, 38], [12, 14]]);
+  }
+  if (p.outfit === 'hoodie') dot(p.shade, 0, 29, 13, 6);
+  // Torso.
+  shape(INK, [[-11, 27], [11, 27], [12, 52], [-12, 52]]);
+  shape(p.top, [[-10, 28], [10, 28], [11, 51], [-11, 51]]);
+  shape(p.shade, [[3, 28], [10, 28], [11, 51], [4, 51]]);
+  if (p.outfit === 'polo') {
+    shape(p.trim, [[-5, 28], [5, 28], [0, 36]]);
+    for (const y of [37, 41]) rect(p.trim, -1, y, 2, 2);
+    for (const dx of [-4, 3]) rect('#d8484f', dx, 28, 1, 14);   // cordón de la credencial
+    rect(INK, -4, 42, 8, 7);
+    rect('#f2f4f7', -3, 43, 6, 5);
+    rect('#4a9ad6', -2, 44, 4, 1);
+  } else if (p.outfit === 'hoodie') {
+    rect(p.shade, -8, 44, 16, 6);   // bolsillo canguro
+    rect(p.trim, -8, 44, 16, 1);
+    for (const dx of [-3, 2]) {
+      rect(p.trim, dx, 29, 1, 9);
+      rect(INK, dx, 38, 1, 1);
+    }
+    shape(EYE, [[-11, 27], [11, 27], [11, 30], [-11, 30]]);   // auriculares al cuello
+    for (const dx of [-11, 11]) {
+      dot(EYE, dx, 31, 3, 4);
+      dot('#4a4854', dx, 31, 1, 2);
+    }
+  } else {
+    // Blazer y traje: camisa en pico, solapas y botón.
+    shape(p.trim, [[-6, 28], [6, 28], [0, 44]]);
+    shape(p.shade, [[-10, 28], [-3, 28], [-7, 44]]);
+    shape(p.shade, [[10, 28], [3, 28], [7, 44]]);
+    rect(p.top, -7, 44, 14, 1);
+    if (p.outfit === 'suit') {
+      shape(TIE, [[-2, 29], [2, 29], [3, 44], [0, 47], [-3, 44]]);
+      rect('#b04452', -2, 29, 4, 2);
+      rect(p.trim, 5, 36, 3, 2);   // pañuelo
+    } else for (const [dx, y] of [[-3, 33], [0, 36], [3, 33]]) rect(GOLD, dx, y, 1, 1);   // collar
+  }
+  // Saludo: el brazo del lado del pasillo sube junto a la cabeza.
+  if (pose.wave) {
+    const [tx, ty] = pose.wave === 1 ? [-17, 7] : [-13, 5];
+    shape(INK, [[-11, 30], [-6, 32], [tx + 3, ty + 4], [tx - 3, ty + 2]]);
+    shape(p.top, [[-10, 31], [-7, 32], [tx + 2, ty + 4], [tx - 2, ty + 3]]);
+    dot(INK, tx, ty, 4, 4);
+    dot(p.skin, tx, ty, 3, 3);
+    for (const k of [-2, 0, 2]) rect(p.lit, tx + k, ty - 5, 1, 3);
+  }
+  // Cabeza y rasgos. Mira de tres cuartos hacia el escritorio.
+  dot(INK, 1, 14 + by, 11, 12);
+  dot(p.skin, 1, 15 + by, 9, 11);
+  dot(p.lit, 3, 14 + by, 7, 9);
+  dot(p.skin, -9, 15 + by, 2, 3);   // oreja del lado del pasillo
+  if (p.long) rect(GOLD, -10, 17 + by, 1, 2);   // pendiente
+  for (const dx of [0, 5]) {
+    if (pose.blink) rect(EYE, dx, 15 + by, 3, 1);
+    else {
+      rect(EYE, dx, 13 + by, 3, 2);
+      rect('#ffffff', dx, 13 + by, 1, 1);
+    }
+  }
+  rect(p.beard ?? '#9c6248', 3, 20 + by, 4, 1);
+  if (p.beard) {
+    shape(p.beard, [[-4, 18 + by], [9, 18 + by], [9, 24 + by], [3, 27 + by], [-3, 25 + by]]);
+    rect(p.beard, 1, 17 + by, 2, 1);
+  }
+  if (p.glasses) {
+    for (const dx of [-1, 4]) {
+      rect(EYE, dx, 12 + by, 5, 1);
+      rect(EYE, dx, 16 + by, 5, 1);
+      rect(EYE, dx, 12 + by, 1, 5);
+      rect(EYE, dx + 4, 12 + by, 1, 5);
+    }
+  }
+  // Pelo.
+  dot(p.hair, 0, 7 + by, 11, 7);
+  shape(p.hair, [[-10, 8 + by], [-9, 20 + by], [-6, 21 + by], [-5, 9 + by]]);   // nuca
+  if (p.outfit === 'hoodie') for (const [dx, y] of [[-6, 1], [-1, 0], [4, 1], [8, 3]]) rect(p.hair, dx, y + by, 2, 4);
+  if (p.outfit === 'suit') rect('#4a4048', -6, 4 + by, 10, 1);   // engominado
+  if (p.long) shape(p.hair, [[-10, 9 + by], [-3, 7 + by], [9, 11 + by], [6, 6 + by], [-4, 4 + by]]);   // raya al lado
+  return c;
+}
+
+/* Antebrazos y manos sobre el teclado. El lienzo arranca medio punto antes del borde del
+   tablero para tapar la costura con el torso; con face = +1 ese borde queda a la izquierda. */
+function npcHands(p, pose) {
+  const { c, x } = makeCanvas(32, 52);
+  const { rect, dot } = mirrored(x, p.face, 16);
+  const lift = [0, 2, 1][pose.keys];
+  const arms = pose.wave ? [[2, 0]] : [[2, lift], [11, 2 - lift]];   // [fila, cuánto sube la mano]
+  for (const [row, up] of arms) {
+    rect(INK, -16, row - 1, 19, 7);
+    rect(p.top, -16, row, 17, 5);
+    rect(p.shade, -16, row + 4, 17, 1);
+    dot(INK, 1, row + 2 - up, 4, 4);
+    dot(p.skin, 1, row + 2 - up, 3, 3);
+    for (const k of [-2, 0, 2]) rect(p.lit, k, row - up + (k ? 3 : 2), 1, 2);
+  }
+  return c;
+}
+
+const NPC_FRAMES = {};
+/** Cuadros de un compañero, memorizados: body.type[3], body.blink, body.wave[2]; hands.type[3], hands.wave. */
+export function npcFrames(base) {
+  const p = DESK_NPCS[base];
+  return (NPC_FRAMES[base] ??= {
+    body: {
+      type: [0, 1, 2].map((keys) => npcBody(p, { keys })),
+      blink: npcBody(p, { keys: 0, blink: true }),
+      wave: [1, 2].map((wave) => npcBody(p, { keys: 0, wave }))
+    },
+    hands: { type: [0, 1, 2].map((keys) => npcHands(p, { keys })), wave: npcHands(p, { keys: 0, wave: 1 }) }
+  });
+}
+
 export function ameSprite(kind) {
   if (kind === 'cook' || kind === 'nurse') return staff(kind);
+  const npc = npcKind(kind);
+  if (npc) return npcFrames(npc.base)[npc.hands ? 'hands' : 'body'].type[0];
   const { c, x } = makeCanvas(64, 48);
   const { box, oval, panel, poly, counter, bottle } = brushes(x);
   switch (kind) {

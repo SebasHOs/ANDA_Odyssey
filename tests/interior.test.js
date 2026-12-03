@@ -92,6 +92,11 @@ test('desde el descanso del mezzanine se llega a cada oficina, sala, servicio y 
   for (const screen of dashboards) {
     assert.ok(screen.x > pilot[0] && screen.x < pilot[2] && screen.y < pilot[1]);
   }
+  // La entrada a Flow Factory está dentro de Pilot Room, junto a su pantalla de la pared este.
+  const entry = MEZZANINE.actions.find((a) => a.id === 'flow-factory');
+  assert.ok(entry && contains(pilot, entry.bounds[0], entry.bounds[1]) && contains(pilot, entry.bounds[2], entry.bounds[3]));
+  const screen = MEZZANINE.fixtures.find((f) => f.kind === 'screenEast' && contains(pilot, f.x, f.y));
+  assert.ok(screen && screen.depth === 0 && Math.abs(screen.x - entry.bounds[2]) < 6);
 });
 test('el descanso abre al oeste de la tarja y las salas del mezzanine conservan su distribución', () => {
   const scene = new InteriorScene(MEZZANINE);
@@ -472,9 +477,9 @@ test('el comedor mantiene la fila horizontal, la barrera y las mesas unidas; tie
   }
 });
 
-test('el registrador y los 39 puestos del mezzanine reciben el correo y las sillas de reunión siguen siendo normales',()=>{
+test('el registrador y los 95 puestos del mezzanine reciben el correo y las sillas de reunión siguen siendo normales',()=>{
   const upstairs=MEZZANINE.seats.filter(s=>s.computer);
-  assert.equal(upstairs.length,39);
+  assert.equal(upstairs.length,95);   // 7 columnas x 6 filas x 2 + 4 de pared + 7 despachos
   const player={anim:{play(){}},startAction(){}};
   let opens=0, available=true;
   const game={player,ui:{hint(){},board:{pendingMail:()=>available,readMail:()=>opens++}}};
@@ -494,7 +499,7 @@ test('el registrador y los 39 puestos del mezzanine reciben el correo y las sill
   assert.notEqual(hall.active?.id,'payroll-reader');
   available=true;hall.update(0,game);
   assert.equal(hall.active?.id,'payroll-reader');
-  hall.interact(game);assert.equal(opens,40);
+  hall.interact(game);assert.equal(opens,96);
   assert.equal(GROUND_FLOOR.seats.filter(s=>s.computer).length,1);
   for(const map of [GROUND_FLOOR,MEZZANINE]){
     const route=routeField(map),scene=new InteriorScene(map);

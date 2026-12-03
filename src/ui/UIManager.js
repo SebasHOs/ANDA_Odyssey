@@ -6,6 +6,7 @@ import { registry, byId, ANIMS } from '../characters/index.js';
 import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
 import { MobileMenu } from './touch/MobileMenu.js';
 import { EventBoard } from './EventBoard.js';
+import { FlowFactoryGate } from '../levels/flowFactoryGate.js';
 import { eventApi } from '../services/eventApi.js';
 import { localStore } from '../services/storage/localStore.js';
 
@@ -21,6 +22,7 @@ export class UIManager {
     this.bindPanel('controls', 'btnHelp', false);
     if (!game.touch) this.bindPanel('toolsDock', null, true);
     this.board = new EventBoard(this);
+    this.flowFactory = new FlowFactoryGate(this);
     if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
   }
   bind() {

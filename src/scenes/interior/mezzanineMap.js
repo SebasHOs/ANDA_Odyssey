@@ -23,12 +23,29 @@ function chair(table, x, y, dir, approach, width = 9, computer = false) {
   seats.push({ id: table + '-' + seats.length, table, x, y, dir, approach, computer });
   place('chair' + dir, x, y + 2, width, 12, 4);
 }
-for (const x of [61, 109, 157, 205, 252, 293, 334]) {
-  for (const y of [75, 115]) {
+// Seis filas pegadas por columna. Al juntarlas desaparecen los pasillos horizontales, así que
+// las columnas se reparten dejando un carril libre entre cada dos y la silla se estrecha a 6:
+// con la anterior de 7 el bloque oriental ya no dejaba hueco por donde pasar.
+const DESK_COLUMNS = [62, 109, 157, 205, 254, 293, 330];
+const DESK_ROWS = [60, 74, 88, 102, 116, 130];
+for (const x of DESK_COLUMNS) {
+  for (const y of DESK_ROWS) {
     place('pairedDesks', x, y + 7, 20, 20, 16);
-    chair('oficinas', x - 13, y, 2, [x - 13, y + 10], 7, true);
-    chair('oficinas', x + 13, y, 6, [x + 13, y + 10], 7, true);
+    chair('oficinas', x - 12, y, 2, [x - 14, y + 8], 6, true);
+    chair('oficinas', x + 12, y, 6, [x + 14, y + 8], 6, true);
   }
+}
+// Cuatro compañeros frente a frente a través del pasillo entre la tercera y la cuarta columna:
+// NOHEMI y SEBAS en los asientos orientales de la tercera, LEO y JOSE en los occidentales de la
+// cuarta. Cada uno lleva el cuerpo sobre la silla y las manos sobre el teclado, que se pintan
+// después del tablero. Ninguno tiene huella: la silla ya ocupa el sitio y otra cerraría el paso.
+for (const [kind, column, side, row] of [
+  ['npcNohemi', 2, 1, 0], ['npcLeo', 3, -1, 0],
+  ['npcSebas', 2, 1, 1], ['npcJose', 3, -1, 1]
+]) {
+  const x = DESK_COLUMNS[column], y = DESK_ROWS[row];
+  place(kind, x + side * 12, y + 3, 12, 16, 0);
+  place(kind + 'Hands', x + side * 6.5, y + 7.2, 8, 13, 0);
 }
 for (const x of [375, 402, 429, 456]) {
   place('wallDesk', x, 59, 23, 14, 9);
@@ -86,6 +103,8 @@ for (const x of [151, 163, 175, 187, 199, 211]) {
 chair('pilot-ame', 147, 204, 2, [139, 204], 7);
 chair('pilot-ame', 215, 204, 6, [223, 204], 7);
 place('screenWest', 136, 214, 7, 22, 0);
+// Pantalla de FLOW FACTORY en la pared este de Pilot Room: el nivel se abre desde aquí a partir del jueves.
+place('screenEast', 226, 226, 7, 24, 0);
 for (const [name, left, right] of [['Sala AME Room 2', 230, 268], ['Sala AME Room 1', 268, 304]]) {
   zone(name, [left, 178, right, 228], 'office');
   V(left, 178, 228);
@@ -121,5 +140,8 @@ const landing = [29, 202];
 export const MEZZANINE = {
   ...geometry, footprint, obstacles: obstaclesFor(geometry), size: { w: 516 * SCALE, h: 332 * SCALE },
   entry: landing, landing, title: 'MEZZANINE', hall: 'Pasillo del mezzanine',
-  actions: [{ id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' }]
+  actions: [
+    { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' },
+    { id: 'flow-factory', bounds: [214, 212, 228, 227], prompt: 'Entrar a Flow Factory' }
+  ]
 };

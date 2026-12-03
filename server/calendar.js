@@ -19,7 +19,8 @@ export function calendar(env) {
   const monday = env.EVENT_MONDAY;
   if (!monday) return {
     edition: 'practica', demo: true, expiresAt: null,
-    events: [{ id: 'vision', title: courses.vision.title, opens: 0, closes: null, count: courses.vision.questions.length, practice: true }]
+    events: [{ id: 'vision', title: courses.vision.title, opens: 0, closes: null, count: courses.vision.questions.length, practice: true }],
+    levels: [{ id: 'flow-factory', title: 'Flow Factory', opens: 0, closes: null }]
   };
   const date = new Date(monday + 'T00:00:00Z');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || date.getUTCDay() !== 1 || !date.toISOString().startsWith(monday))
@@ -39,7 +40,10 @@ export function calendar(env) {
     id: 'apertura', title: courses.apertura.title, count: courses.apertura.questions.length,
     opens: instant(monday, 0, 0), closes: instant(monday, 0, 22)
   });
-  return { edition: monday, demo: false, expiresAt: instant(monday, 10, 0), events };
+  const expiresAt = instant(monday, 10, 0);
+  // Niveles jugables del mapa. FLOW FACTORY abre el jueves (día 4) a medianoche de la sede y dura hasta el fin de la edición.
+  const levels = [{ id: 'flow-factory', title: 'Flow Factory', opens: instant(monday, 3, 0), closes: expiresAt }];
+  return { edition: monday, demo: false, expiresAt, events, levels };
 }
 
 export function isOpen(event, now) {

@@ -25,7 +25,7 @@ El reloj de pruebas avanza en tiempo real y lo comparten los dispositivos conect
 
 ## Probar el final
 
-En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de correo permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 39 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor. Las dos primeras preguntas dan 60 segundos y las siguientes 25, 20 y 18 (`FINAL_SECONDS` en `questions.js`).
+En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de correo permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 95 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor. Las dos primeras preguntas dan 60 segundos y las siguientes 25, 20 y 18 (`FINAL_SECONDS` en `questions.js`).
 
 Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guardado de prueba. Para abrir una escena sin registro, agrega `&fase=` con un nombre o número de la tabla. Los números inician una prueba nueva de esa escena. La dirección se actualiza con el nombre de la fase para poder recargar y continuar. Agrega `&touch=1` o `&touch=0` para forzar la versión móvil o de PC.
 
@@ -82,6 +82,10 @@ El anfitrión es un ojo sin nombre que se dibuja por código en `eye.js`.
 **Voces.** `voces/guia-*.mp3` usa la voz Piper es_MX-ald-medium. En `guia-inicio` la entonación se reconstruyó como maestro de ceremonias (más aguda, con más rango y sílabas alargadas) y el efecto disminuye frase por frase hasta desaparecer al final de `guia-aprendi`. La fanfarria, el aplauso y el eco se sintetizan. `voces/coro-*.mp3` usa es_MX-claude-high. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD). Si grabas a un locutor, conserva los nombres y actualiza los textos de `hack.js`. El resto del sonido se sintetiza en `audio.js`.
 
 **Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
+
+## Flow Factory
+
+Nivel independiente del curso *Intelligent Workflow* (`src/levels/flow-factory`, con su propio README). Se entra desde la pantalla de la pared este de la Pilot Room del mezzanine y abre el jueves a las 00:00 de la sede (`levels` en `server/calendar.js`); con el calendario vacío está siempre disponible. Mientras dura, el juego queda detenido como durante el final. El nivel no guarda nada en el servidor: su resultado se conserva en el navegador (`anda.flowFactory.<edición>`). Su puntuación se prueba en `tests/flowFactory.test.js`.
 
 ## Publicar el piloto con avisos
 

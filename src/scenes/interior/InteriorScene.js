@@ -144,6 +144,8 @@ export class InteriorScene {
       return;
     }
     this.active = this.locked ? null : this.map.actions.find((a) => contains(a.bounds, x, y) && (a.id !== 'payroll-reader' || game.ui.board?.pendingMail()));
+    // La pantalla de Flow Factory anuncia si el nivel ya abrió según la agenda.
+    if (this.active?.id === 'flow-factory' && game.ui.flowFactory) this.active = { ...this.active, prompt: game.ui.flowFactory.label() };
     if (this.seated) this.active = STAND;
     else if (reader && !this.locked && !game.player.z)
       this.active = { id: 'scan', gate: reader, prompt: 'Escanear ESD' };
@@ -206,6 +208,9 @@ export class InteriorScene {
       case 'd01':
         game.ui.openChallenge();
         this.challenge = Boolean(game.ui.challengeOpen);
+        break;
+      case 'flow-factory':
+        game.ui.flowFactory?.open(game);
         break;
     }
   }

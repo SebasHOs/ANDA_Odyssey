@@ -6,6 +6,7 @@ import { localDatabase } from '../server/local.js';
 import { handleApi } from '../server/worker.js';
 import { dispatchOpenings } from '../server/push.js';
 import { clockLabel, FINAL_COUNT, FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
+import { levelStatus } from '../src/levels/flowFactoryGate.js';
 
 const monday = '2026-11-23';
 const thursday = Date.parse('2026-11-26T15:00:00-06:00');
@@ -43,6 +44,20 @@ test('horarios de la sede y dos ventanas independientes el jueves',() => {
   assert.equal(expiresAt,Date.parse('2026-12-03T00:00:00-06:00'));
   assert.throws(() => calendar({EVENT_MONDAY:'2026-11-24'}));
   assert.throws(() => calendar({EVENT_MONDAY:monday,EVENT_OPENINGS:'09:00'}));
+});
+test('Flow Factory abre el jueves a medianoche de la sede y la pantalla del mezzanine lo refleja',() => {
+  const {levels,expiresAt} = calendar({EVENT_MONDAY:monday});
+  const level = levels.find(l => l.id === 'flow-factory');
+  assert.equal(level.opens,Date.parse('2026-11-26T00:00:00-06:00'));
+  assert.equal(level.closes,expiresAt);
+  assert.equal(levelStatus(level,level.opens-1),'locked');
+  assert.equal(levelStatus(level,level.opens),'open');
+  assert.equal(levelStatus(level,thursday),'open');
+  assert.equal(levelStatus(level,expiresAt),'closed');
+  assert.equal(levelStatus(null,thursday),'unknown');
+  const demo = calendar({}).levels[0];
+  assert.equal(demo.opens,0);
+  assert.equal(levelStatus(demo,0),'open');
 });
 test('el jueves desempata por aciertos; el viernes permite terminar o empezar con cero puntos',async t => {
   const {call,register} = fixture(t);

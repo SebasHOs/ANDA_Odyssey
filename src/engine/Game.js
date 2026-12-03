@@ -56,6 +56,7 @@ export class Game {
     this.cut = { phase: 'none', t: 0 };          // secuencia de la puerta de entrada
     this.playerName = '';
     this.started = false;
+    this.levelOpen = false;   // Flow Factory a pantalla completa: el bucle se detiene como durante el final
     this._warm = null;
     this.spawn = { entrance: null, interior: null };
     this.modes = {
@@ -134,7 +135,7 @@ export class Game {
   /* teclas globales; el resto las atiende el modo activo */
   bindKeys() {
     this.input.onKey = k => {
-      if (this.mode === 'cine') return;
+      if (this.mode === 'cine' || this.levelOpen) return;   // Flow Factory usa Esc, Enter y E
       if (k === 'e') this.ui.board.resetWalk();
       if (k === 'h') this.ui.toggleHelp();
       if (k === 'c') this.setMode(this.mode === 'showcase' ? this.playMode : 'showcase');
@@ -152,7 +153,7 @@ export class Game {
     requestAnimationFrame(t=>this.loop(t));
   }
   loop(now) {
-    if (this.ui.board.finale.active) {
+    if (this.ui.board.finale.active || this.levelOpen) {
       this.finalPaused=true;
       return;
     }

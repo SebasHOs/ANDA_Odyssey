@@ -1,6 +1,7 @@
 // Atlas recortado del interior original y equipo industrial dibujado a su misma escala.
 import { makeCanvas } from '../../graphics/canvas.js';
-import { ameSprite } from './ameFurniture.js';
+import { ameSprite, npcKind, npcFrames } from './ameFurniture.js';
+import { drawText, textW, F57 } from '../../graphics/pixelFont.js';
 import { productionSprite, drawRobots } from './productionArt.js';
 import { drawEsdReader, drawEsdScan } from './esdArt.js';
 import { GROUND_FLOOR, MANUFACTURING, LAB_EXTENSION, TILE, SCALE } from './interiorMap.js';
@@ -202,6 +203,7 @@ export class InteriorArt {
     shadow.x.fillRect(0, 0, 64, 64);
     this.shadow = shadow.c;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.npcState = new Map();
     this.equipment = {};
     this.setMap(map);
   }
@@ -388,15 +390,55 @@ export class InteriorArt {
     ctx.restore();
     if (d.access === 'esd') drawEsdReader(ctx, d, scanProgress);
   }
-  furniture(ctx, f, view, time = 0) {
+  furniture(ctx, f, view, time = 0, hero = null) {
     const x = f.x - f.w / 2,
       y = f.y - f.h;
     if (!visible(x, y, x + f.w, f.y + 1, view)) return;
+    const npc = npcKind(f.kind);
+    if (npc) return this.npc(ctx, f, npc, x, y, time, hero);
     const crop = ATLAS[f.kind];
     if (f.depth > 0) ctx.drawImage(this.shadow, x - 1, f.y - 2, f.w + 3, 6);
     if (crop) ctx.drawImage(this.atlas, ...crop, x, y, f.w, f.h);
     else ctx.drawImage(this.equipment[f.kind], x, y, f.w, f.h);
     if (f.kind === 'robotCell') drawRobots(ctx, x, y, f.w, f.h, this.reducedMotion.matches ? 0 : time);
+  }
+  /* Tecleo continuo con parpadeo y, al acercarse el jugador, un saludo de 1,8 s que se rearma al
+     alejarse. El estado se guarda por compañero para que cuerpo y manos compartan cuadro: el
+     cuerpo, que se pinta antes, es quien mide la distancia. */
+  npc(ctx, f, npc, x, y, time, hero) {
+    const frames = npcFrames(npc.base)[npc.hands ? 'hands' : 'body'];
+    let state = this.npcState.get(npc.base);
+    if (!state) this.npcState.set(npc.base, (state = { near: false, greetUntil: -1, phase: this.npcState.size * 0.7 }));
+    if (!npc.hands && hero) {
+      const d = Math.hypot(hero[0] - f.x, hero[1] - f.y);
+      if (!state.near && d < 30) {
+        state.near = true;
+        state.greetUntil = time + 1.8;
+      } else if (state.near && d > 38) state.near = false;
+    }
+    const still = this.reducedMotion.matches,
+      t = time + state.phase;
+    let frame;
+    if (time < state.greetUntil) frame = npc.hands ? frames.wave : frames.wave[still ? 0 : Math.floor(t * 4) % 2];
+    else if (still) frame = frames.type[0];
+    else if (!npc.hands && t % 4 < 0.18) frame = frames.blink;
+    else frame = frames.type[Math.floor(t * 6) % 3];
+    ctx.drawImage(frame, x, y, f.w, f.h);
+  }
+  /* Rótulo fijo sobre cada compañero, en píxeles de pantalla como el aviso de interacción. */
+  nameplates(ctx, ox, oy, view) {
+    for (const f of this.props) {
+      const npc = npcKind(f.kind);
+      if (!npc || npc.hands || !visible(f.x - 8, f.y - f.h - 6, f.x + 8, f.y, view)) continue;
+      const w = textW(npc.name, 1, F57),
+        x = Math.round(f.x * SCALE - ox - w / 2),
+        y = Math.round((f.y - f.h) * SCALE - oy) - 13;
+      ctx.fillStyle = 'rgba(16,14,22,0.82)';
+      ctx.fillRect(x - 3, y - 2, w + 6, 12);
+      ctx.fillStyle = '#F7E08A';
+      ctx.fillRect(x - 3, y + 9, w + 6, 1);
+      drawText(ctx, npc.name, x, y, 1, '#FFF4C2', F57);
+    }
   }
   paint(ctx, cam, game, scene) {
     const { vw, vh } = game.renderer,
@@ -409,8 +451,9 @@ export class InteriorArt {
     ctx.scale(SCALE, SCALE);
     this.floors(ctx, view);
     for (const d of scene.doors) this.door(ctx, d, scene.esd?.gate === d ? scene.esd.progress : null);
-    const foot = game.player.y / SCALE;
-    for (const f of this.props) if (f.y <= foot) this.furniture(ctx, f, view, game.time);
+    const foot = game.player.y / SCALE,
+      hero = [game.player.x / SCALE, foot];
+    for (const f of this.props) if (f.y <= foot) this.furniture(ctx, f, view, game.time, hero);
     ctx.restore();
     game.drawPlayerSprite(ctx, ox, oy);
     ctx.save();
@@ -418,8 +461,9 @@ export class InteriorArt {
     ctx.scale(SCALE, SCALE);
     if (scene.esd && scene.esd.progress < 1)
       drawEsdScan(ctx, game.player.x / SCALE, foot, scene.esd.progress, this.reducedMotion.matches);
-    for (const f of this.props) if (f.y > foot) this.furniture(ctx, f, view, game.time);
+    for (const f of this.props) if (f.y > foot) this.furniture(ctx, f, view, game.time, hero);
     ctx.restore();
+    this.nameplates(ctx, ox, oy, view);
     if (scene.active)
       game.drawPrompt(ctx, Math.round(game.player.x - ox), Math.round(game.player.y - oy - 124));
   }
