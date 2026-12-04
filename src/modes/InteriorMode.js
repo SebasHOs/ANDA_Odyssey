@@ -3,6 +3,7 @@
 
 import { NO_INPUT } from '../config/gameConfig.js';
 import { ENTRANCE_LAYOUT as L } from '../scenes/entrance/layout.js';
+import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 
 export class InteriorMode {
   constructor(game) { this.game = game; this.leaving = false; }
@@ -33,6 +34,7 @@ export class InteriorMode {
   /* llega por el acceso principal, mirando al norte */
   enter() {
     const g = this.game;
+    g.interior.setFloor(GROUND_FLOOR);
     g.setMode('interior');
     g.interior.arrive(g.player);
     g.centerCamera();

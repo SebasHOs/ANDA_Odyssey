@@ -11,7 +11,7 @@ export const CORE_COL = ['#4EC9F0', '#7BE08A', '#F2C14E', '#E86FB0', '#F28B4E'];
 export const HERO_PULL = 29.0, HERO_DUR = 2.2, IMPACT = 31.0, LAND = 46.0, LOGO_HIT = 55.0;
 
 export const LINES = [
-  [15.4, 3.8, 'Sistema ANDA activado. Operador identificado.'],
+  [15.4, 3.8, 'Sistema ANDA activado. Participante identificado.'],
   [27.2, 3.2, 'Iniciando transferencia al entorno digital.'],
   [38.9, 2.0, 'Bienvenido a ANDA: AI ODYSSEY.'],
   [40.9, 1.8, 'Cinco núcleos. Cinco desafíos.'],

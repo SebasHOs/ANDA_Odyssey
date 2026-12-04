@@ -1,6 +1,6 @@
 /* Colisiones por cajas (AABB) contra world.colliders. La usa el jardin. */
 
-import { CFG } from '../../config/gameConfig.js';
+import { CFG } from '../../../config/gameConfig.js';
 
 export class CollisionSystem {
   constructor(world) { this.world = world; }

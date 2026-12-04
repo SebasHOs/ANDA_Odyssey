@@ -19,7 +19,6 @@ export class ShowcaseMode {
       s.spinT = (s.spinT || 0) + dt;
       if (s.spinT > 0.85) { s.spinT = 0; s.dir = (s.dir + 1) % 8; }
     }
-    g.camera.update(dt, null, g.renderer.vw, g.renderer.vh, g.world.w, g.world.h);
     this.draw();
     g.ui.updateShowcase(s, a);
     g.ui.updateHUD();

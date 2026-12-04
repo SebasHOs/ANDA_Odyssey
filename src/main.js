@@ -1,3 +1,5 @@
+import { requestedPhase, session } from './finale/session.js';
+import { resumeFinal } from './finale/gate.js';
 /* Punto de entrada: conecta los servicios con el motor y arranca el juego. */
 
 import * as characters from './characters/index.js';
@@ -10,6 +12,16 @@ import { isTouchDevice } from './ui/device.js';
 const profile = createPlayerProfile({ storage: localStore, remote: playerRepository });
 
 async function start() {
+  const force = requestedPhase();
+  if (force) {
+    const { playFinal } = await import('./finale/play.js');
+    const storage = session('acceso-directo');
+    playFinal({storage,force,direct:true,practice:true,onExit:() => {
+      const url = new URL(location.href); url.searchParams.delete('fase'); location.replace(url);
+    }});
+    return;
+  }
+  await resumeFinal();
   const touch = isTouchDevice();
   document.body.classList.toggle('touch', touch);     // activa la interfaz de telefono (styles/touch)
   const game = new Game({ profile, touch });

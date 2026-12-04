@@ -154,6 +154,51 @@ export function ameSprite(kind) {
   const { c, x } = makeCanvas(64, 48);
   const { box, oval, panel, poly, counter, bottle } = brushes(x);
   switch (kind) {
+    case 'pairedDesks': {
+      for (const [left, monitorX, keysX] of [[1, 22, 9], [32, 35, 51]]) {
+        panel(left, 6, 31, 40, '#e4e9e7', '#ffffff');
+        panel(monitorX, 12, 7, 21, '#426879', '#a1d7de');
+        box('#788c99', keysX, 17, 5, 14);
+        box('#afc3c8', keysX + 1, 18, 2, 11);
+        box('#638698', keysX, 34, 4, 3);
+      }
+      // Mampara norte–sur entre los puestos que miran al este y al oeste.
+      box('rgba(115,191,205,.65)', 29, 2, 6, 39);
+      box('#d7f5f1', 29, 2, 1, 38);
+      box('#6b929c', 34, 2, 1, 39);
+      for (const y of [3, 39]) box('#627786', 29, y, 6, 2);
+      break;
+    }
+    case 'wallDesk':
+      panel(2, 13, 60, 32, '#e5ebe8', '#ffffff');
+      panel(15, 2, 30, 20, '#294b60', '#90a5ac');
+      box('#88c9d2', 18, 6, 23, 10);
+      box('#caede9', 18, 6, 17, 2);
+      box('#536b78', 27, 21, 5, 4);
+      box('#7e929c', 21, 24, 17, 2);
+      box('#84939c', 17, 29, 24, 6);
+      box('#cbd8d8', 18, 30, 20, 2);
+      oval('#738793', 46, 31, 3, 2);
+      break;
+    case 'dashboardBars':
+    case 'dashboardTrend':
+      panel(1, 2, 62, 43, '#1a344b', '#7996a5');
+      box('#203f55', 5, 8, 54, 30);
+      box('#a6e0db', 8, 10, 18, 2);
+      for (const y of [18, 25, 32]) box('#315668', 8, y, 47, 1);
+      if (kind === 'dashboardBars') {
+        for (const [i, h] of [6, 12, 9, 17, 14, 19].entries())
+          box(i === 5 ? '#e7ba66' : '#68c5bc', 9 + i * 8, 34 - h, 5, h);
+      } else {
+        const series = [30, 27, 28, 23, 25, 21, 23, 18, 20, 15];
+        series.forEach((y, i) => {
+          const prev = series[i - 1] ?? y;
+          box('#74d3bf', 8 + i * 5, Math.min(y, prev), 1, Math.abs(prev - y) + 1);
+          box('#8be3cf', 8 + i * 5, y, 5, 2);
+        });
+      }
+      box('#8ef4bb', 55, 40, 3, 1);
+      break;
     case 'joinedTable':
       box(INK, 0, 3, 64, 45);
       box('#377b7c', 2, 4, 60, 42);

@@ -1,19 +1,10 @@
 // Atlas recortado del interior original y equipo industrial dibujado a su misma escala.
 import { makeCanvas } from '../../graphics/canvas.js';
+import { drawPilotDoor } from '../../graphics/pilotDoor.js';
 import { ameSprite } from './ameFurniture.js';
 import { productionSprite, drawRobots } from './productionArt.js';
 import { drawEsdReader, drawEsdScan } from './esdArt.js';
-import {
-  AREAS,
-  FOOTPRINT,
-  WALLS,
-  FIXTURES,
-  SIZE,
-  MANUFACTURING,
-  LAB_EXTENSION,
-  TILE,
-  SCALE
-} from './interiorMap.js';
+import { GROUND_FLOOR, MANUFACTURING, LAB_EXTENSION, TILE, SCALE } from './interiorMap.js';
 
 const ATLAS = {
   desk: [2, 2, 167, 110],
@@ -28,8 +19,8 @@ const visible = (x0, y0, x1, y1, v) => x1 >= v[0] && x0 <= v[2] && y1 >= v[1] &&
 
 // El mosaico y las marcas se rasterizan una vez, en coordenadas de la planta.
 // Todas las salas y los cruces comparten exactamente las mismas juntas.
-function makeFloor() {
-  const { c, x: ctx } = makeCanvas(Math.ceil(SIZE.w / SCALE), Math.ceil(SIZE.h / SCALE));
+function makeFloor(map) {
+  const { c, x: ctx } = makeCanvas(Math.ceil(map.size.w / SCALE), Math.ceil(map.size.h / SCALE));
   const { c: tile, x: brush } = makeCanvas(TILE, TILE);
   brush.fillStyle = '#8b9ba7';
   brush.fillRect(0, 0, TILE, TILE);
@@ -38,17 +29,19 @@ function makeFloor() {
   brush.fillRect(0, 0, 1, TILE);
   brush.fillStyle = '#97a6b0';
   brush.fillRect(1, 1, TILE - 1, 1);
-  const restricted = MANUFACTURING.map((area) => area.bounds);
+  const restricted = map === GROUND_FLOOR ? MANUFACTURING.map((area) => area.bounds) : [];
+  const surfaces = map === GROUND_FLOOR ? [...map.footprint, ...restricted, LAB_EXTENSION] : map.footprint;
   ctx.fillStyle = ctx.createPattern(tile, 'repeat');
   ctx.beginPath();
-  for (const [l, t, r, b] of [...FOOTPRINT, ...restricted, LAB_EXTENSION]) ctx.rect(l, t, r - l, b - t);
+  for (const [l, t, r, b] of surfaces) ctx.rect(l, t, r - l, b - t);
   ctx.fill();
+  if (map !== GROUND_FLOOR) return c;
 
   ctx.fillStyle = 'rgba(29,46,65,.36)';
   for (const [l, t, r, b] of restricted) ctx.fillRect(l, t, r - l, b - t);
   ctx.lineWidth = 1;
   ctx.strokeStyle = '#d8bd66';
-  for (const area of AREAS) {
+  for (const area of map.areas) {
     if (!area.tape) continue;
     const [l, t, r, b] = area.bounds;
     ctx.strokeRect(l + 0.5, t + 0.5, r - l - 1, b - t - 1);
@@ -198,9 +191,9 @@ function equipment(kind) {
 }
 
 export class InteriorArt {
-  constructor(atlas) {
+  constructor(atlas, map = GROUND_FLOOR) {
     this.atlas = atlas;
-    this.ground = makeFloor();
+    this.layouts = new Map();
     const shadow = makeCanvas(64, 16);
     const shade = shadow.x.createRadialGradient(32, 32, 1, 32, 32, 31);
     shade.addColorStop(0, 'rgba(14,26,44,.45)');
@@ -209,6 +202,18 @@ export class InteriorArt {
     shadow.x.fillStyle = shade;
     shadow.x.fillRect(0, 0, 64, 64);
     this.shadow = shadow.c;
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.equipment = {};
+    this.setMap(map);
+  }
+  setMap(map) {
+    this.map = map;
+    if (!this.layouts.has(map)) this.layouts.set(map, this.prepareLayout(map));
+    const layout = this.layouts.get(map);
+    this.ground = layout.ground;
+    this.props = layout.props;
+  }
+  prepareLayout(map) {
     const industrial = new Set(['machine', 'smt', 'rack', 'crates', 'bed', 'basin']);
     const production = new Set([
       'robotCell',
@@ -218,18 +223,16 @@ export class InteriorArt {
       'mrt',
       'assembly'
     ]);
-    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.equipment = {};
-    for (const kind of new Set(FIXTURES.map((f) => f.kind))) {
-      if (ATLAS[kind]) continue;
+    for (const kind of new Set(map.fixtures.map((f) => f.kind))) {
+      if (ATLAS[kind] || this.equipment[kind]) continue;
       if (production.has(kind)) this.equipment[kind] = productionSprite(kind);
       else this.equipment[kind] = industrial.has(kind) ? equipment(kind) : ameSprite(kind);
     }
-    this.props = [...FIXTURES].sort((a, b) => a.y - b.y);
+    return { ground: makeFloor(map), props: [...map.fixtures].sort((a, b) => a.y - b.y) };
   }
   floors(ctx, view) {
     ctx.drawImage(this.ground, 0, 0);
-    for (const w of WALLS) this.wall(ctx, w, view);
+    for (const w of this.map.walls) this.wall(ctx, w, view);
   }
   wall(ctx, { axis, fixed, start, end, material }, view) {
     const horizontal = axis === 'h';
@@ -406,6 +409,12 @@ export class InteriorArt {
     ctx.translate(-ox, -oy);
     ctx.scale(SCALE, SCALE);
     this.floors(ctx, view);
+    if (this.map === GROUND_FLOOR && visible(588,716,24,16,view)) {
+      ctx.save();
+      ctx.scale(1/SCALE,1/SCALE);
+      drawPilotDoor(ctx,600*SCALE,724*SCALE,1);
+      ctx.restore();
+    }
     for (const d of scene.doors) this.door(ctx, d, scene.esd?.gate === d ? scene.esd.progress : null);
     const foot = game.player.y / SCALE;
     for (const f of this.props) if (f.y <= foot) this.furniture(ctx, f, view, game.time);

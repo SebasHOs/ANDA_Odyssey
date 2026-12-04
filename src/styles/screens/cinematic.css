@@ -22,6 +22,6 @@
 #cineSubB{visibility:hidden}
 @keyframes caret{50%{opacity:0}}
 #stage.cine #hint,#stage.cine #toast{display:none}
-#stage.cine #worldUI,#stage.cine #bottom{pointer-events:none}
-#stage #worldUI,#stage #bottom{transition:opacity .9s ease}
-#stage.cine-hud #worldUI,#stage.cine-hud #bottom{opacity:0;pointer-events:none}
+#stage.cine #playUI,#stage.cine #bottom{pointer-events:none}
+#stage #playUI,#stage #bottom{transition:opacity .9s ease}
+#stage.cine-hud #playUI,#stage.cine-hud #bottom{opacity:0;pointer-events:none}

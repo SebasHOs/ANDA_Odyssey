@@ -15,7 +15,7 @@ flowchart TD
     Game --> CharacterRenderer
   end
 
-  Game --> modes["modes · entrada, interior, mundo, showcase"]
+  Game --> modes["modes · entrada, interior, showcase"]
   Game --> ui["ui · UIManager"]
   modes --> scenes["scenes · escenarios y arte"]
   scenes --> graphics["graphics · lienzos y tipografía"]
@@ -38,13 +38,13 @@ Regla de dependencias: las flechas solo van hacia abajo. `characters`, `graphics
 ## Ciclo de vida
 
 1. `main.js` crea el perfil del jugador (`createPlayerProfile`) y el `Game`, y llama a `game.boot()`.
-2. `boot()` construye el jardín, precalcula los fotogramas del personaje (barra de carga), carga la imagen del interior, crea la entrada y abre el registro o la selección de personaje.
+2. `boot()` abre el registro, prepara el avatar y crea la entrada. Al elegir personaje se precarga el interior.
 3. `loop()` corre con `requestAnimationFrame`: calcula `dt` (limitado a 1/20 s), y delega en el modo activo: `this.modes[this.mode].update(dt)`. Durante la intro (`mode === 'cine'`) delega en `Cinematic.frame()`.
 4. Al terminar `boot()`, `profile.sync()` replica en la nube el registro guardado en el dispositivo.
 
 ## Modos
 
-`Game.mode` vale `'entrance' | 'interior' | 'world' | 'showcase' | 'cine'`. Cada modo jugable es una clase en `src/modes/` con este contrato:
+`Game.mode` vale `'entrance' | 'interior' | 'showcase' | 'cine'`. Cada modo jugable es una clase en `src/modes/` con este contrato:
 
 ```js
 class AlgunModo {
@@ -64,7 +64,7 @@ class AlgunModo {
 
 **Interfaz de teléfono.** `main.js` detecta el dispositivo (`ui/device.js`), añade la clase `touch` a `<body>` y pasa `touch: true` a `Game`. Todo el CSS de teléfono está en `styles/touch/` y cuelga de `body.touch`, así que no afecta a escritorio. `MobileMenu` muda al menú los mismos botones de la cabecera y de la barra inferior (no los duplica). En táctil, `Game` calcula el zoom según la pantalla (`fitZoom`) y deja un margen inferior de cámara (`viewPadBottom`) para que el personaje no quede bajo los pulgares.
 
-**Colisiones.** `Player.update(dt, input, col, game)` recibe cualquier objeto con `moveX(entidad, dx)` y `moveY(entidad, dy)` que devuelvan `true` si hubo choque. Hay tres implementaciones: `CollisionSystem` (cajas, jardín), `BandCollision` (`scene.valid(x, y)`, entrada) e `InteriorCollision` (`scene.free(x, y)`, interior).
+**Colisiones.** `Player.update(dt, input, col, game)` recibe cualquier objeto con `moveX(entidad, dx)` y `moveY(entidad, dy)` que devuelvan `true` si hubo choque. La entrada usa `BandCollision` (`scene.valid(x, y)`, entrada) y el interior usa `InteriorCollision` (`scene.free(x, y)`).
 
 **Personajes.** Cada personaje es un objeto `{ id, name, title, blurb, traits, accent, draw(raster, view, turn, pose, flip) }`. `draw` pinta sobre un `Raster` (buffer de 96×128 px); `CharacterRenderer` lo convierte a canvas y lo cachea por `personaje|dirección|animación|fotograma`. Las poses salen de `getPose(anim, f)`, que es una función pura compartida por todos.
 
@@ -74,7 +74,7 @@ class AlgunModo {
 
 ## Determinismo
 
-El arte procedural usa un generador con semilla (`utils/random.js`), así que el mapa y los sprites salen idénticos en cada carga. La cinemática es función pura del tiempo: `cine.draw(ctx, w, h, t)` produce siempre el mismo fotograma para un `t` dado (en la consola, `__game.cine.debugT = 31` congela la intro en el segundo 31). Solo las partículas y la sacudida de cámara usan `Math.random`.
+El arte procedural usa un generador con semilla (`utils/random.js`), así que el mapa y los sprites salen idénticos en cada carga. La cinemática es función pura del tiempo: `cine.draw(ctx, w, h, t)` produce siempre el mismo fotograma para un `t` dado (en la consola, `__game.cine.debugT = 31` congela la intro en el segundo 31). Las partículas usan `Math.random`.
 
 ## Estilos
 
