@@ -4,6 +4,8 @@ import { createECDH, randomBytes } from 'node:crypto';
 import { calendar, isOpen } from '../server/calendar.js';
 import { localDatabase } from '../server/local.js';
 import { handleApi } from '../server/worker.js';
+import { BANK } from '../server/millionBank.js';
+import { prizeWon } from '../src/services/millionRules.js';
 import { QUESTIONS } from '../server/tuesdayQuestions.js';
 import { dispatchOpenings } from '../server/push.js';
 import { clockLabel, FINAL_COUNT, FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
@@ -352,7 +354,7 @@ test('el miércoles conserva mazo y comodines; el retiro o el primer error cierr
     const user=await register('Oxxo'+Number(retire),now);
     const req=async(action,index,extra={})=>(await (await call('events/datos/'+action,now+100,user,'POST',{edition:monday,index,...extra})).json()).progress;
     const state=await req('start',0);
-    assert.equal(state.total,15);
+    assert.equal(state.total,7);
     const {aids}=await req('help',0,{kind:'fifty'});
     assert.equal(aids.fifty.hidden.length,2);
     assert.deepEqual((await req('help',0,{kind:'fifty'})).aids,aids);
@@ -389,14 +391,15 @@ test('el jueves Flow Factory acepta cinco retos, conserva el primer resultado y 
   assert.equal((await post('start',close)).status,409);
 });
 
-test('el miércoles confirma la selección, completa quince peldaños y solo acredita la primera partida', async t=>{
+test('el miércoles confirma la selección, completa siete peldaños y solo acredita la primera partida', async t=>{
   const {call,register,env}=fixture(t), now=thursday-86400000,user=await register('Suerte',now);
   const req=async(action,index,extra={})=>(await (await call('events/datos/'+action,now+index,user,'POST',{edition:monday,index,...extra})).json()).progress;
   let result;
-  for(let i=0;i<15;i++){
+  for(let i=0;i<7;i++){
     const {question}=await req('start',i);
     const deck=JSON.parse(env.DB.prepare("SELECT deck FROM course_rounds WHERE token=? AND event='millon'").bind(user.split('=')[1]).first().deck);
-    assert.equal(new Set(deck.map(([id])=>id)).size,15);
+    assert.equal(new Set(deck.map(([id])=>id)).size,7);
+    assert.deepEqual(deck.slice(0,6).map(([id])=>BANK[id].t),[0,0,1,1,2,2]);
     const choice=deck[i][1].indexOf(0);
     await req('pick',i,{choice});
     const afterExit=await req('pause',i,{startedAt:question.startedAt});
@@ -404,8 +407,24 @@ test('el miércoles confirma la selección, completa quince peldaños y solo acr
     result=await req('answer',i,{choice});
   }
   assert.equal(result.finished,true);assert.equal(result.perfect,true);
-  assert.deepEqual([result.hits,result.score],[15,3000]);
+  assert.deepEqual([result.hits,result.score],[7,1400]);
   const review=await (await call('events/datos/review',now+20,user)).json();
-  assert.equal(review.questions.length,15);assert.ok(review.million);
-  assert.equal((await (await call('standing',now+22,user)).json()).points,3000);
+  assert.equal(review.questions.length,7);assert.ok(review.million);
+  assert.equal((await (await call('standing',now+22,user)).json()).points,1400);
+});
+
+test('el autocobro conserva los intentos de quince y convierte los mazos aún sin jugar',async t=>{
+  const {call,register,env}=fixture(t), now=thursday-86400000;
+  const oldDeck=JSON.stringify(Array.from({length:15},(_,i)=>[i,[0,1,2,3]]));
+  for(const started of [false,true]){
+    const user=await register('Anterior'+Number(started),now), token=user.split('=')[1];
+    env.DB.prepare("INSERT INTO course_rounds(token,event,deck) VALUES(?,'millon',?)").bind(token,oldDeck).run();
+    if(started)env.DB.prepare("INSERT INTO attempts(token,event,question,started_at,deadline) VALUES(?,'millon',0,?,?)").bind(token,now,now+20000).run();
+    const {progress}=await (await call('events/datos',now,user)).json();
+    assert.equal(progress.total,started?15:7);
+    if(started)assert.equal(progress.question.title,BANK[0].q);
+  }
+  assert.deepEqual([0,1,2,3,4,5,6,7].map(h=>prizeWon(h,false)),[0,0,5000,5000,100000,100000,100000,1000000]);
+  assert.equal(prizeWon(6,true),500000);
+  assert.equal(prizeWon(10,false,15),32000);
 });

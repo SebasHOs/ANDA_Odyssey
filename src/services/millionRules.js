@@ -1,8 +1,11 @@
-export const ladder = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+export const ladder = [1000,5000,25000,100000,250000,500000,1000000];
+const originalLadder = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+export const ladderFor = total => total===originalLadder.length ? originalLadder : ladder;
+export const safeSteps = total => total===originalLadder.length ? [5,10] : [2,4];
 export const prize = amount => '$'+amount.toLocaleString('es-MX');
-export function prizeWon(hits,retired) {
-  const level=retired || hits===15 ? hits : hits>=10 ? 10 : hits>=5 ? 5 : 0;
-  return ladder[level-1] || 0;
+export function prizeWon(hits,retired,total=ladder.length) {
+  const level=retired || hits===total ? hits : safeSteps(total).filter(step=>step<=hits).at(-1);
+  return ladderFor(total)[level-1] || 0;
 }
 export function shuffled(items) {
   const result=[...items];

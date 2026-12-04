@@ -1,5 +1,6 @@
 import { FINAL_COUNT } from '../src/finale/questions.js';
 import { courses } from './courses.js';
+import { ladder } from '../src/services/millionRules.js';
 
 export const timeZone = 'America/Mexico_City';
 const day = 86_400_000;
@@ -31,7 +32,7 @@ export function calendar(env) {
     const course = courses[id === 'vision' ? 'pilot' : id];
     const offset = Math.min(i + 1, 3);
     const [hour, minute] = hours[offset-1].split(':').map(Number);
-    return { id, title: id==='datos' ? 'El Millón de la IA · Mini Oxxo' : course.title, count: id==='datos' ? 15 : id === 'final' ? FINAL_COUNT : course.questions.length, opens: instant(monday, offset, hour, minute),
+    return { id, title: id==='datos' ? 'El Millón de la IA · Mini Oxxo' : course.title, count: id==='datos' ? ladder.length : id === 'final' ? FINAL_COUNT : course.questions.length, opens: instant(monday, offset, hour, minute),
       closes: id === 'final' ? instant(monday, 5, 0) : instant(monday, offset, 22),
       ...(id === 'final' ? { scoringCloses: instant(monday, 4, 0) } : {}) };
   });

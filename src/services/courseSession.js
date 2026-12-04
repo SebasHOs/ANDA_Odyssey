@@ -49,7 +49,7 @@ export async function courseRequest(path,edition,fields,keepalive=false) {
     if (action==='pick') q.selected=fields.choice;
     if (action==='answer') finishAnswer(run,fields.choice,now);
     if (action==='help' && !run.aids[fields.kind]) run.aids[fields.kind]=aidFor(fields.kind,run.questions[index],run.aids,index);
-    if (action==='retire' && state.hits) run.retired=true;
+    if (action==='retire' && state.hits) { run.retired=true; run.q=null; }
   }
   return {now,progress:practiceState(run,now,index)};
 }

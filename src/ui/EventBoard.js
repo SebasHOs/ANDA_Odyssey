@@ -1,6 +1,6 @@
 import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 import { beginReplay, courseRequest, pauseQuestion } from '../services/courseSession.js';
-import { ladder, prize } from '../services/millionRules.js';
+import { MillionShow } from '../million/MillionShow.js';
 import { courseResult } from './courseResult.js';
 import { mailPlatform } from './device.js';
 import { mailWaypoint } from '../finale/mailRoute.js';
@@ -43,6 +43,9 @@ export class EventBoard {
       if (e.data?.type === 'open-agenda') this.pendingLink = e.data;
     });
     window.addEventListener('pagehide',()=>this.leaveQuestion());
+    window.addEventListener('pageshow',event=>{
+      if(event.persisted && this.root.open && this.state?.million)this.updateAttempt();
+    });
     this.root.addEventListener('close', () => {
       if(this.root.open) return;
       this.leaveQuestion();
@@ -226,7 +229,12 @@ export class EventBoard {
     this.pushControls();
     if (this.calendar.events.some(e => e.id === id)) await this.select(id);
   }
+  endMillionShow() {
+    this.millionShow?.stop();
+    this.millionShow=null;
+  }
   leaveQuestion() {
+    this.endMillionShow();
     if (this.activeQuestion) {
       pauseQuestion('events/'+this.activeQuestion.event,this.calendar.edition,this.activeQuestion.q)
         ?.catch(()=>this.ui.toast('Sin confirmación de pausa. Reabre la pregunta para consultar el reloj.'));
@@ -291,7 +299,7 @@ export class EventBoard {
     if (!event) return;
     clearTimeout(this.questionTimer);
     this.busy = true;
-    for (const b of this.content.querySelectorAll('button')) b.disabled = true;
+    for (const b of (this.millionShow?.panel ?? this.content).querySelectorAll('button')) b.disabled = true;
     try {
       const path = 'events/'+event.id+(action ? '/'+action : '');
       if(action==='answer') { this.activeQuestion=null; this.picked=null; }
@@ -323,6 +331,12 @@ export class EventBoard {
     $('pushSettings').hidden = true;
     $('simClock').hidden = true;
     $('agendaStanding').hidden = true;
+    if ((s?.million || this.millionShow) && this.atShop() && (this.openEvent(e) || s?.finished || this.millionShow)) {
+      this.millionShow ??= new MillionShow(this);
+      this.millionShow.render();
+      return;
+    }
+    this.endMillionShow();
     this.content.replaceChildren();
     this.finalScoring = this.scoringFinal(e);
     if (e.id === 'final') {
@@ -407,8 +421,7 @@ export class EventBoard {
         this.questionTimer = setTimeout(clock,Math.min(1000,Math.max(100,remaining+30)));
       };
       const answer=choice=>this.updateAttempt('answer',{index:q.index,choice});
-      if(s.million) this.millionControls(q,s,answer);
-      else q.options.forEach((label,choice)=>this.content.append(button(label,()=>answer(choice))));
+      q.options.forEach((label,choice)=>this.content.append(button(label,()=>answer(choice))));
       clock();
     } else {
       if (s?.last) this.content.append(element('p',s.last.correct ?
@@ -432,44 +445,6 @@ export class EventBoard {
     const g=this.ui.game;
     return g.mode==='interior' && g.interior.zoneAt(g.player.x,g.player.y)==='Mini Oxxo';
   }
-  millionControls(q,s,answer) {
-    const i=q.index,aids=s.aids,host=this.content;
-    host.append(element('p','Peldaño '+(i+1)+'/15 · '+prize(ladder[i])+' · '+['Fácil','Medio','Difícil'][Math.floor(i/5)]));
-    const toolbar=element('div','');toolbar.className='millionTools';host.append(toolbar);
-    for(const [kind,label] of [['fifty','50:50'],['call','Llamar a un amigo'],['aud','Público']]) {
-      const b=button(label,()=>{
-        if(kind!=='call') {this.updateAttempt('help',{index:i,kind});return;}
-        const friends=element('div','');friends.className='millionTools';
-        for(const friend of ['Lupita · Calidad','Toño · Mantenimiento','Mariana · Sistemas'])
-          friends.append(button(friend,()=>this.updateAttempt('help',{index:i,kind})));
-        b.disabled=true;toolbar.after(friends);friends.querySelector('button').focus();
-      });
-      b.disabled=Boolean(aids[kind]);toolbar.append(b);
-    }
-    const scale=element('details','');scale.append(element('summary','Ver escalera de premios'));
-    const steps=element('ol','');for(const [j,value] of ladder.entries()){
-      const step=element('li',prize(value)+(j===4 || j===9 ? ' · seguro' : ''));
-      if(j===i) step.setAttribute('aria-current','step');steps.append(step);
-    }
-    scale.append(steps);host.append(scale);
-    if(aids.call?.index===i) host.append(element('small',aids.call.hint));
-    const hidden=aids.fifty?.index===i ? aids.fifty.hidden : [];
-    q.options.forEach((text,j)=>{
-      if(hidden.includes(j)) return;
-      const votes=aids.aud?.index===i ? ' · '+aids.aud.votes[j]+'%' : '';
-      const b=button(String.fromCharCode(65+j)+' · '+text+votes,()=>{
-        this.picked=j; this.activeQuestion=null;this.updateAttempt('pick',{index:i,choice:j});
-      });
-      b.setAttribute('aria-pressed',String(this.picked===j));
-      host.append(b);
-    });
-    if(this.picked!=null && !hidden.includes(this.picked)) host.append(button('Confirmar respuesta final',()=>answer(this.picked)));
-    if(s.hits) host.append(button('Retirarme con '+prize(ladder[s.hits-1]),()=>{
-      const proceed=button('Confirmar retiro',()=>this.updateAttempt('retire',{index:i}));
-      host.append(proceed);proceed.focus();
-    }));
-  }
-
   async pushControls() {
     const toggle = $('pushToggle'), info = $('pushInfo');
     toggle.hidden = true;
