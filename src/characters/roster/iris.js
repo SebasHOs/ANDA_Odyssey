@@ -609,8 +609,8 @@ function drawCharacter(r, view, turn, p) {
 
 export default {
   id: 'iris',
-  name: 'IRIS',
-  title: 'Guardiana Esmeralda',
+  name: 'PURPOSE PROTECTOR',
+  title: 'Purpose drives action',
   blurb: 'Estratega de capa verde. Serena, precisa y siempre un paso por delante.',
   traits: ['Capa de sigilo', 'Vision tactica', 'Medallon solar'],
   accent: '#8DA23C',

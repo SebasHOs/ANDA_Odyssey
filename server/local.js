@@ -10,6 +10,7 @@ export function localDatabase(filename) {
   const sqlite = new DatabaseSync(filename);
   sqlite.exec(readFileSync(new URL('./migrations/0001_pilot.sql',import.meta.url),'utf8'));
   sqlite.exec(readFileSync(new URL('./migrations/0002_final.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0003_menu.sql',import.meta.url),'utf8'));
   return { close: () => sqlite.close(), prepare(sql) {
     const query = sqlite.prepare(sql);
     return { bind(...values) { return {

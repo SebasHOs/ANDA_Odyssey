@@ -15,6 +15,20 @@ function sessionToken(request, name) {
   const token = cookies.find(s => s.startsWith(name+'='))?.slice(name.length+1) || '';
   return /^[\da-f-]{36}$/.test(token) ? token : '';
 }
+/* Puntos y posición de cada participante de la edición. Los cursos suman puntos y el final
+   sólo desempata, igual que en la clasificación de la agenda. Espera (edition, now) y deja
+   disponibles las columnas token, name, points, tiebreak y position. */
+const STANDINGS = `WITH scores AS (
+  SELECT p.token, p.name,
+    COALESCE(SUM(CASE WHEN a.event NOT IN ('final','final-agi','apertura') THEN a.points END),0) AS points,
+    MAX(COALESCE(SUM(CASE WHEN a.event='final' THEN a.points END),0),
+      COALESCE(SUM(CASE WHEN a.event='final-agi' THEN a.points END),0)) AS tiebreak
+  FROM participants p LEFT JOIN attempts a ON a.token=p.token
+  WHERE p.edition=? AND p.expires>? GROUP BY p.token
+), ranked AS (
+  SELECT *, RANK() OVER (ORDER BY points DESC,tiebreak DESC) AS position FROM scores
+)`;
+
 async function progress(db, token, event, now, questions = courses[event.id].questions) {
   await db.prepare('UPDATE attempts SET points=0,choice=-1 WHERE token=? AND event=? AND points IS NULL AND deadline<=?')
     .bind(token, event.id, now).run();
@@ -59,7 +73,8 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
     const db = env.DB;
     const cookieName = env.REHEARSAL === true ? 'anda_sim_session' : 'anda_session';
     const token = sessionToken(request,cookieName);
-    const player = token && await db.prepare('SELECT name,email FROM participants WHERE token=? AND edition=? AND expires>?')
+    const player = token && await db.prepare(`SELECT p.name,p.email,v.character FROM participants p
+      LEFT JOIN avatars v ON v.token=p.token WHERE p.token=? AND p.edition=? AND p.expires>?`)
       .bind(token,schedule.edition,now).first();
     if (path === '/profile' && method === 'GET') return json({ player: player || null });
     if (path === '/profile' && method === 'POST') {
@@ -82,16 +97,29 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
       if (!event) throw new ApiError(404, 'Esta edición no tiene final.');
       return json(accessStatus(await finalRun(db,token,now,realNow),event,now,realNow));
     }
+    if (path === '/character' && method === 'POST') {
+      const character = String(data.character || '').trim();
+      if (!/^[a-z][a-z0-9-]{0,23}$/.test(character)) throw new ApiError(400, 'Personaje no válido.');
+      await db.prepare(`INSERT INTO avatars(token,character) VALUES(?,?)
+        ON CONFLICT(token) DO UPDATE SET character=excluded.character`).bind(token,character).run();
+      return json({ character });
+    }
+    if (path === '/leaderboard' && method === 'GET') {
+      const top = Math.min(50, Math.max(3, Number(url.searchParams.get('top')) || 20));
+      const { results } = await db.prepare(`${STANDINGS}
+        SELECT r.position,r.name,r.points,r.tiebreak,v.character,(r.token=?) AS self
+        FROM ranked r LEFT JOIN avatars v ON v.token=r.token
+        ORDER BY r.position,r.name LIMIT ?`).bind(schedule.edition,now,token,top).all();
+      // Si el jugador queda fuera del corte, su fila se envía aparte para poder resaltarla.
+      const mine = results.find(r => r.self)
+        || await db.prepare(`${STANDINGS}
+          SELECT r.position,r.name,r.points,r.tiebreak,v.character,1 AS self
+          FROM ranked r LEFT JOIN avatars v ON v.token=r.token WHERE r.token=?`).bind(schedule.edition,now,token).first();
+      return json({ edition:schedule.edition, now, top:results, mine: mine || null });
+    }
     if (path === '/standing' && method === 'GET') {
-      const standing = await db.prepare(`WITH scores AS (
-        SELECT p.token, COALESCE(SUM(CASE WHEN a.event NOT IN ('final','final-agi','apertura') THEN a.points END),0) AS points,
-          MAX(COALESCE(SUM(CASE WHEN a.event='final' THEN a.points END),0),
-            COALESCE(SUM(CASE WHEN a.event='final-agi' THEN a.points END),0)) AS tiebreak
-        FROM participants p LEFT JOIN attempts a ON a.token=p.token
-        WHERE p.edition=? AND p.expires>? GROUP BY p.token
-      ), ranked AS (
-        SELECT *, RANK() OVER (ORDER BY points DESC,tiebreak DESC) AS position FROM scores
-      ) SELECT position,points,tiebreak FROM ranked WHERE token=?`).bind(schedule.edition,now,token).first();
+      const standing = await db.prepare(`${STANDINGS} SELECT position,points,tiebreak FROM ranked WHERE token=?`)
+        .bind(schedule.edition,now,token).first();
       return json(standing);
     }
     if (path === '/subscription/status' && method === 'POST') {

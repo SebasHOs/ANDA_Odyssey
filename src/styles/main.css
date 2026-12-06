@@ -17,6 +17,8 @@
 @import './screens/scene-title.css';
 @import './screens/challenge.css';
 @import './screens/loader.css';
+@import './screens/intro.css';
+@import './screens/menu.css';
 @import './layout/footer.css';
 @import './responsive.css';
 

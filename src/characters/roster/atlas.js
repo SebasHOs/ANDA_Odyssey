@@ -147,7 +147,7 @@ function shoulder(a, x, y, side, bodySide, isFar) {
 }
 
 export default {
-  id: 'atlas', name: 'ATLAS', title: 'Guardian Blindado',
+  id: 'atlas', name: 'COLLECTIVE CRUSADER', title: 'Embrace collective intelligence',
   blurb: 'Muro de la primera linea. Placas blancas, voluntad de acero y pasos que hacen temblar el suelo.',
   traits: ['Peto en zigzag', 'Brazales dorados', 'Espinilleras de corona'],
   accent: '#3A8CA0',

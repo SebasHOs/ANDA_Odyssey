@@ -23,6 +23,30 @@ El jueves, el correo del final llega a cada participante 15 minutos reales despu
 
 El reloj de pruebas avanza en tiempo real y lo comparten los dispositivos conectados al mismo servidor. Cambiar de día conserva las respuestas enviadas. `npm run ensayo` empieza 30 segundos antes de que abra el curso del jueves para probar los avisos. Ambos modos usan SQLite de prueba. Con una fecha real en `EVENT_MONDAY`, el desarrollo normal usa el reloj real. Para la estación de práctica libre anterior, deja la fecha vacía y ejecuta `npm run dev -- --mode practica`.
 
+## Menú principal
+
+Primera pantalla tras la cinemática del logo (`src/ui/menu/`). Muestra el nombre del registro, el
+personaje elegido con su animación de reposo, la puntuación real (`GET /api/standing`) y el día de
+la AI Week. Sus cuatro secciones viven en `src/ui/menu/panels/`:
+
+| Sección | Qué hace |
+| --- | --- |
+| **Jugar** | Entra a la planta o continúa en la última escena (`pxlab.scene`). La agenda sigue decidiendo qué retos están abiertos |
+| **Elegir personaje** | Los seis del registro, con descripción y rasgos. Guarda en el perfil y replica en `POST /api/character` |
+| **Tablero de posiciones** | `GET /api/leaderboard`: podio, clasificación y tu fila resaltada. Sin datos de ejemplo |
+| **Ajustes** | Volumen general, música, efectos, silencio, pantalla completa y reducir animaciones (`src/services/settings.js`) |
+| **Controles** | Teclado, táctil y Flow Factory, tomados del código real |
+
+El **día** sale de la fecha civil de Ciudad de México comparada con el lunes de la edición
+(`src/services/eventWeek.js`); con el calendario vacío usa la AI WEEK 2026 (7–11 de diciembre).
+
+Los ajustes de audio llegan a todos los módulos por `src/services/audioBus.js`: cada uno registra
+su nodo de salida y el bus aplica volumen y silencio sin tocar sus mezclas internas. El menú se
+reabre desde **⌂ Menú principal** en la barra de herramientas.
+## Cinemática del logo
+
+Tras la pantalla de carga se reproduce la cinemática del logo (`src/scenes/intro/LogoIntro.js`, unos 13 s con música chiptune sintetizada con Web Audio). **▶ Iniciar** la arranca con sonido; en **PRESS START** se cierra con Enter, Espacio, E o un toque, y **Saltar** o Esc la interrumpen antes. Con `prefers-reduced-motion` no se muestra. Está adaptada de la página independiente `Anda-AI-Odyssey-Intro.html`; el logo vive en `src/assets/images/intro-logo.webp`.
+
 ## Probar el final
 
 En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de correo permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 95 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor. Las dos primeras preguntas dan 60 segundos y las siguientes 25, 20 y 18 (`FINAL_SECONDS` en `questions.js`).

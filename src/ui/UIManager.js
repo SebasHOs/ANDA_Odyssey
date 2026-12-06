@@ -9,6 +9,8 @@ import { EventBoard } from './EventBoard.js';
 import { FlowFactoryGate } from '../levels/flowFactoryGate.js';
 import { eventApi } from '../services/eventApi.js';
 import { localStore } from '../services/storage/localStore.js';
+import { settings } from '../services/settings.js';
+import { MainMenu } from './menu/MainMenu.js';
 
 export class UIManager {
   constructor(game) {
@@ -23,6 +25,9 @@ export class UIManager {
     if (!game.touch) this.bindPanel('toolsDock', null, true);
     this.board = new EventBoard(this);
     this.flowFactory = new FlowFactoryGate(this);
+    this.mainMenu = new MainMenu(this);
+    // El ajuste "reducir animaciones" se refleja en el CSS de todo el juego.
+    settings.subscribe(() => document.body.classList.toggle('mm-still', settings.reduceMotion));
     if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
   }
   bind() {
@@ -40,6 +45,7 @@ export class UIManager {
     this.$('selStart').onclick = () => this.startAdventure();
     this.$('selIntro').onclick = () => this.startAdventure(true);
     this.$('btnIntro').onclick = () => this.replayIntro();
+    this.$('btnMainMenu').onclick = () => this.openMainMenu();
     window.addEventListener('keydown', ev => {
       if (!this.selOpen) return;
       const ids = registry.map(c => c.id);
@@ -242,15 +248,19 @@ export class UIManager {
   markIntro() { this.profile.markIntroSeen(); }
   startAdventure(forceIntro) {
     if (!this.selOpen) return;
+    this.selOpen = false;
+    this.$('charSelect').classList.remove('show');
+    this.beginAdventure(forceIntro, this.selId);
+  }
+  /** Entra a la planta con el personaje indicado. La usan la pantalla de selección y el menú. */
+  beginAdventure(forceIntro, id = this.game.chars.charId) {
     const g = this.game;
     // la intro se muestra la primera vez (o si se pide desde el menu)
     const intro = !!g.cine && (forceIntro === true || !this.introSeen());
     if (intro) g.cine.unlockAudio();          // el audio solo puede nacer dentro de un gesto del usuario
-    this.selOpen = false;
     g.fade(true);
-    this.$('charSelect').classList.remove('show');
     setTimeout(() => {
-      const def = g.setCharacter(this.selId);
+      const def = g.setCharacter(id);
       this.saveChar(def.id);
       g.started = true;
       this.$('btnEvents').disabled = false;
@@ -262,6 +272,11 @@ export class UIManager {
       }
       g.fade(false);
     }, 420);
+  }
+  /** Abre el menú principal sobre el juego. */
+  openMainMenu() {
+    if (this.selOpen || this.challengeOpen || this.game.mode === 'cine' || this.game.levelOpen) return;
+    this.mainMenu.show();
   }
   replayIntro() {
     const g = this.game;

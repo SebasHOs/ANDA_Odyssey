@@ -138,7 +138,7 @@ function head(a) {
 }
 
 export default {
-  id: 'dante', name: 'DANTE', title: 'Explorador de Campo',
+  id: 'dante', name: 'THE TRUSTMEISTER', title: 'Trust & transparency, always',
   blurb: 'Sonrisa confiada y botas gastadas. Llega primero, pregunta despues y siempre encuentra el camino.',
   traits: ['Chaqueta de cuello alto', 'Funda al cinto', 'Rizo rebelde'],
   accent: '#D9B27A',

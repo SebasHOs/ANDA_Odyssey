@@ -5,6 +5,7 @@
 
 import { midi } from './cineUtils.js';
 import { buildScore } from './score.js';
+import { registerGain } from '../../services/audioBus.js';
 
 export class CineAudio {
   constructor() { this.ctx = null; this.muted = false; this.events = []; this.ei = 0; this.t0 = 0; }
@@ -21,6 +22,10 @@ export class CineAudio {
       this.master.connect(comp); comp.connect(out); out.connect(c.destination);
       this.mus = c.createGain(); this.mus.gain.value = 0.62; this.mus.connect(this.master);
       this.sfx = c.createGain(); this.sfx.gain.value = 0.85; this.sfx.connect(this.master);
+      // los ajustes del jugador mandan sobre la mezcla de la cinemática
+      registerGain(this.master, 'master', 0.9);
+      registerGain(this.mus, 'music', 0.62);
+      registerGain(this.sfx, 'sfx', 0.85);
       // eco para melodias y campanas
       this.echo = c.createGain(); this.echo.gain.value = 1;
       const d = c.createDelay(1); d.delayTime.value = 0.25;

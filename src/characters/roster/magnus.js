@@ -201,7 +201,7 @@ function shoulder(a, x, y, side, bodySide, isFar) {
 }
 
 export default {
-  id: 'magnus', name: 'MAGNUS', title: 'Capitan de la Flota',
+  id: 'magnus', name: 'WIZARD OF WOW', title: 'Aim for WOW',
   blurb: 'Veterano de mil travesias. Manda con calma, casaca impecable y una mirada que ordena sin hablar.',
   traits: ['Cuello alzado', 'Fajin con discos', 'Capa forrada en rojo'],
   accent: '#4A6CC2',

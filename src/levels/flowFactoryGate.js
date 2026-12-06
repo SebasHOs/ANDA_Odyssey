@@ -3,6 +3,9 @@
    agenda, se monta a pantalla completa y se detiene el juego mientras dura, igual que hace el
    final con FinalGate. El nivel no guarda nada: su resultado se conserva en este navegador. */
 
+import { settings } from '../services/settings.js';
+import { level as audioLevel } from '../services/audioBus.js';
+
 export const LEVEL_ID = 'flow-factory';
 
 /** Estado según la agenda: 'unknown' sin calendario, 'locked' antes de abrir, 'open' o 'closed'. */
@@ -55,11 +58,19 @@ export class FlowFactoryGate {
     this.host = host;
     try {
       const { createFlowFactory } = await this.prepare();
+      const audio = settings.get();
       this.level = createFlowFactory(host, {
         player: { name: game.playerName, characterId: game.chars.charId },
         touch: game.touch,
         onComplete: (result) => this.close(game, result, true),
         onExit: (result) => this.close(game, result, false)
+      });
+      // El nivel trae su propio audio: se alinea con los ajustes del juego y los sigue.
+      this.level.setVolume(audioLevel('master', audio));
+      this.level.setMuted(audio.muted);
+      this.stopAudioSync = settings.subscribe((config) => {
+        this.level?.setVolume(audioLevel('master', config));
+        this.level?.setMuted(config.muted);
       });
     } catch {
       this.ui.toast('No se pudo cargar Flow Factory. Vuelve a intentarlo.');
@@ -70,6 +81,8 @@ export class FlowFactoryGate {
     if (!this.active) return;
     this.active = false;
     if (result) this.save(result, completed);
+    this.stopAudioSync?.();
+    this.stopAudioSync = null;
     this.level?.destroy();
     this.level = null;
     this.host?.remove();

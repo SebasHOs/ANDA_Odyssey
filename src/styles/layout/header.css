@@ -6,14 +6,11 @@ header{
 }
 header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;opacity:.8;
   background:linear-gradient(90deg,transparent,var(--cy) 16%,var(--acc2) 50%,var(--cy) 84%,transparent)}
-.logo{position:relative;width:30px;height:32px;flex:none;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(160deg,var(--hi),#2B6CD0)}
-.logo::before{content:'';position:absolute;inset:2px;background:#07101F;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.logo::after{content:'';position:absolute;left:9px;right:9px;top:8px;bottom:8px;background:var(--acc2);
-  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);animation:corePulse 2.4s ease-in-out infinite}
-@keyframes corePulse{50%{background:#FFF1B8;transform:scale(1.18)}}
+/* Marca de ANDA recortada del logo del juego (misma figura que el favicon y el icono de la app). */
+.logo{width:34px;height:34px;flex:none;
+  background:url('../../assets/images/logo-mark.webp') center/contain no-repeat;
+  animation:corePulse 2.4s ease-in-out infinite}
+@keyframes corePulse{50%{filter:drop-shadow(0 0 7px rgba(143,228,255,.7))}}
 h1{font:700 15px/1.25 var(--mono);letter-spacing:.26em;color:#F2F7FF}
 h1 span{color:var(--acc2)}
 .sub{font:500 9.5px/1.3 var(--mono);color:var(--dim);letter-spacing:.24em;text-transform:uppercase}

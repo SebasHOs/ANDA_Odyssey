@@ -14,6 +14,8 @@ import { CFG, SPAWN } from '../config/gameConfig.js';
 import { drawInteractPrompt } from '../graphics/prompt.js';
 import { EntranceMode } from '../modes/EntranceMode.js';
 import { InteriorMode } from '../modes/InteriorMode.js';
+import { playLogoIntro } from '../scenes/intro/LogoIntro.js';
+import { localStore } from '../services/storage/localStore.js';
 import { ShowcaseMode } from '../modes/ShowcaseMode.js';
 import { Cinematic } from '../scenes/cinematic/Cinematic.js';
 import { EntranceScene } from '../scenes/entrance/EntranceScene.js';
@@ -104,6 +106,8 @@ export class Game {
     loader.complete();
     loader.label('Listo');
     loader.hide();
+    // Cinemática del logo: encendido CRT, bloques 8-bit y fanfarria hasta PRESS START. Se puede saltar.
+    await playLogoIntro();
 
     // escena de entrada a la planta
     this.entrance = new EntranceScene();
@@ -113,7 +117,6 @@ export class Game {
     this.player.y = this.spawn.entrance.y;
     this.player.dir = 4;
     this.mode = 'entrance';
-    this.ui.openSelect();
     this.ui.board.refresh();
 
     this.setZoom(this.defaultZoom());
@@ -130,6 +133,7 @@ export class Game {
     this.camera.y = this.player.y - this.renderer.vh / 2;
     this.last = performance.now();
     requestAnimationFrame(t => this.loop(t));
+    this.ui.mainMenu.show();        // primera pantalla: menú principal
   }
 
   /* teclas globales; el resto las atiende el modo activo */
@@ -203,6 +207,7 @@ export class Game {
       this.fade(false);
     }
     this.mode = m;
+    if (m === 'entrance' || m === 'interior') localStore.set('scene', m);
     this.ui.showMode(m);
     if (m === 'showcase') this.ui.closeDialog();
     if (m === 'entrance' || m === 'interior') {

@@ -11,7 +11,7 @@
     "dev": "vite",
     "ensayo": "vite --mode ensayo",
     "push:keys": "node server/dev-keys.js",
-    "test:pilot": "node --test tests/pilot.test.js tests/interior.test.js tests/flowFactory.test.js",
+    "test:pilot": "node --test tests/pilot.test.js tests/interior.test.js tests/flowFactory.test.js tests/menu.test.js",
     "build": "vite build",
     "build:worker": "vite build --config worker.vite.config.js",
     "deploy:pilot": "npm run build && wrangler deploy",

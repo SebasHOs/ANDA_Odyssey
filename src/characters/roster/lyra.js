@@ -158,7 +158,7 @@ function head(a) {
 }
 
 export default {
-  id: 'lyra', name: 'LYRA', title: 'Agente de Enlace',
+  id: 'lyra', name: 'CAPTAIN OWNERSHIP', title: 'Act like owners',
   blurb: 'Elegante y letal. Lee una sala antes de cruzar la puerta y nunca pierde la calma.',
   traits: ['Melena larga', 'Corse crema', 'Botas de tacon'],
   accent: '#7B66B4',
