@@ -257,6 +257,7 @@ export class Game {
     this.state = 'results';
     this.ui.showHud(false); this.ui.prompt('');
     this.ui.showResults(this.score.summary(), { standalone: !!this.opt.standalone });
+    this.progress();
   }
   hint() {
     if (this.state !== 'play' || this.ui.dialogOpen) return;

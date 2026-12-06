@@ -1,9 +1,14 @@
+import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
+import { beginReplay, courseRequest, pauseQuestion } from '../services/courseSession.js';
+import { MillionShow } from '../million/MillionShow.js';
+import { courseResult } from './courseResult.js';
 import { mailPlatform } from './device.js';
 import { mailWaypoint } from '../finale/mailRoute.js';
 import { FinalGate } from '../finale/gate.js';
 import { eventApi } from '../services/eventApi.js';
 import { disablePush, enablePush, pushRegistration, supportsPush } from '../services/pushSettings.js';
 import { localStore } from '../services/storage/localStore.js';
+
 
 const $ = id => document.getElementById(id);
 function element(tag,text) {
@@ -28,6 +33,7 @@ export class EventBoard {
     this.mailGuide=$('mailGuide');
     $('mailRead').onclick=()=>this.readMail();
     this.root = $('eventBoard');
+
     this.content = $('agendaContent');
     this.generation = 0;
     this.pendingLink = null;
@@ -36,7 +42,13 @@ export class EventBoard {
     navigator.serviceWorker?.addEventListener('message', e => {
       if (e.data?.type === 'open-agenda') this.pendingLink = e.data;
     });
+    window.addEventListener('pagehide',()=>this.leaveQuestion());
+    window.addEventListener('pageshow',event=>{
+      if(event.persisted && this.root.open && this.state?.million)this.updateAttempt();
+    });
     this.root.addEventListener('close', () => {
+      if(this.root.open) return;
+      this.leaveQuestion();
       this.generation++;
       clearTimeout(this.questionTimer);
       ui.closeChallenge();
@@ -63,7 +75,7 @@ export class EventBoard {
   openEvent(e) { return this.now() >= e.opens && (!e.closes || this.now() < e.closes); }
   canShow() {
     const g = this.ui.game;
-    return !this.finale.active && g.started && g.input.enabled && !this.root.open && !this.ui.selOpen &&
+    return !this.finale.active && !g.levelOpen && g.started && g.input.enabled && !this.root.open && !this.ui.selOpen &&
       g.mode !== 'cine' && g.cut.phase === 'none' && !this.ui.dialogOpen() && !document.hidden &&
       !$('menu').classList.contains('show');
   }
@@ -128,7 +140,8 @@ export class EventBoard {
       this.launchFinal(final); return;
     }
     if(pending){$('eventNotice').hidden=true;return;}
-    const active = this.calendar.events.filter(e => e.id !== 'final' && !e.practice && this.openEvent(e));
+    const active = this.calendar.events.filter(e => e.id !== 'final' && !e.practice && this.openEvent(e) &&
+      !(e.id === 'vision' && this.ui.game.mode === 'pilot'));
     if (this.noticeUntil && this.now() >= this.noticeUntil) $('eventNotice').hidden = true;
     if (!active.length) { $('eventNotice').hidden = true; return; }
     const activeKey = this.calendar.edition + ':' + active.map(e => e.id+'@'+e.opens).join(',');
@@ -216,7 +229,28 @@ export class EventBoard {
     this.pushControls();
     if (this.calendar.events.some(e => e.id === id)) await this.select(id);
   }
+  endMillionShow() {
+    this.millionShow?.stop();
+    this.millionShow=null;
+  }
+  leaveQuestion() {
+    this.endMillionShow();
+    if (this.activeQuestion) {
+      pauseQuestion('events/'+this.activeQuestion.event,this.calendar.edition,this.activeQuestion.q)
+        ?.catch(()=>this.ui.toast('Sin confirmación de pausa. Reabre la pregunta para consultar el reloj.'));
+      this.activeQuestion=null;
+    }
+    this.picked=null;
+  }
+  async leaveToPlant() {
+    this.leaveQuestion();
+    this.ui.closeChallenge();
+    const game=this.ui.game;
+    if(game.mode==='pilot') await game.modes.pilot.exit();
+    else if(game.mode!=='interior' || game.interior.map!==GROUND_FLOOR) await game.modes.pilot.toWarRoom();
+  }
   list() {
+    this.leaveQuestion();
     this.generation++;
     this.selected = null;
     this.state = null;
@@ -265,15 +299,22 @@ export class EventBoard {
     if (!event) return;
     clearTimeout(this.questionTimer);
     this.busy = true;
-    for (const b of this.content.querySelectorAll('button')) b.disabled = true;
+    for (const b of (this.millionShow?.panel ?? this.content).querySelectorAll('button')) b.disabled = true;
     try {
       const path = 'events/'+event.id+(action ? '/'+action : '');
-      const result = await eventApi(path,action ? 'POST' : 'GET',action ? {edition:this.calendar.edition,...fields} : undefined);
-      if (serial !== this.generation || !this.root.open) return;
+      if(action==='answer') { this.activeQuestion=null; this.picked=null; }
+      const result = await courseRequest(path,this.calendar.edition,action ? fields : undefined);
+      if (serial !== this.generation || !this.root.open) {
+        if(action==='start' && (!this.root.open || this.selected!==event)) pauseQuestion(path,this.calendar.edition,result.progress.question);
+        return;
+      }
       this.state = result.progress;
+      if(!this.state.question || this.state.question.paused) this.activeQuestion=null;
+
       if (this.state.finale) this.finale.update(this.state.finale,this.calendar.edition);
-      this.syncedNow = result.now; this.syncedAt = performance.now();
+      if(!this.state.practice) { this.syncedNow = result.now; this.syncedAt = performance.now(); }
       this.message('');
+      return true;
     } catch (err) {
       if (serial !== this.generation || !this.root.open) return;
       this.state = null;
@@ -290,6 +331,12 @@ export class EventBoard {
     $('pushSettings').hidden = true;
     $('simClock').hidden = true;
     $('agendaStanding').hidden = true;
+    if ((s?.million || this.millionShow) && this.atShop() && (this.openEvent(e) || s?.finished || this.millionShow)) {
+      this.millionShow ??= new MillionShow(this);
+      this.millionShow.render();
+      return;
+    }
+    this.endMillionShow();
     this.content.replaceChildren();
     this.finalScoring = this.scoringFinal(e);
     if (e.id === 'final') {
@@ -300,11 +347,31 @@ export class EventBoard {
       else if(open)this.questionTimer=setTimeout(()=>this.detail(),1000);
       this.content.append(button('Volver a la agenda',()=>this.list()));
       return;
-    } else if (e.id === 'apertura') this.content.append(element('p','Práctica de apertura sin puntos.'));
+    } else if (e.id === 'apertura') this.content.append(element('p','Práctica de apertura · El puntaje se muestra solo en esta actividad.'));
+    if(e.id==='modelos' && this.openEvent(e)) {
+      this.content.append(button('Jugar Flow Factory · 5 retos',()=>{this.ui.closeChallenge();this.ui.flowFactory.open(this.ui.game);}));
+    }
+    if(s?.finished) {
+      const host=element('section','');
+      this.content.append(host);
+      const pilot=this.ui.game.modes.pilot;
+      courseResult(host,{...s,practice:s.practice||e.id==='apertura'||e.practice},async()=>{
+        if (!this.openEvent(e)) throw new Error('La actividad ya cerró.');
+        await beginReplay('events/'+e.id,this.calendar.edition);
+        if(e.id==='vision') {
+          const state=(await courseRequest('events/vision',this.calendar.edition)).progress;
+          this.ui.closeChallenge();
+          if(this.ui.game.mode==='pilot') { pilot.setProgress(state);pilot.dismissedIndex=null; }
+          else if(await pilot.toWarRoom(true)) await pilot.enter();
+        } else await this.updateAttempt();
+      },()=>this.leaveToPlant());
+      if(!this.openEvent(e)) host.querySelector('button').disabled=true;
+      return;
+    }
     if (s) {
-      const summary = e.id === 'final' ? s.hits+' aciertos · '+s.score+' pts de desempate' : s.score+' puntos';
-      this.content.append(element('p',s.done+' de '+e.count+' resueltas · '+summary));
-      if (e.count === 10) {
+      const summary = (s.practice ? 'Práctica · ' : '')+s.score+' puntos';
+      this.content.append(element('p',s.done+' de '+(s.total || e.count)+' resueltas · '+summary));
+      if (e.count === 10 && e.id !== 'vision') {
         const station = s.done < 3 ? 1 : s.done < 6 ? 2 : 3;
         this.content.append(element('small','Estación '+station+' de 3'));
         const meter = document.createElement('progress');
@@ -313,36 +380,71 @@ export class EventBoard {
         this.content.append(meter);
       }
     }
-    if (s?.question && this.openEvent(e)) {
+    if (e.id==='vision') {
+      const game=this.ui.game;
+      if (this.openEvent(e)) {
+        this.content.append(element('p',game.mode==='pilot' ? 'Acércate a cualquier Super Powers con un rombo verde.' :
+          'Entra al Piso Pilot por las flechas junto a War Room y acércate a los Super Powers.'));
+        if (this.calendar.rehearsal && game.mode!=='pilot') this.content.append(button('Ir al piso de producción',async ()=>{
+          this.ui.closeChallenge();
+          if (await game.modes.pilot.toWarRoom(true)) await game.modes.pilot.enter();
+        }));
+      } else this.content.append(element('p',this.now()<e.opens ? 'Disponible desde '+format.format(e.opens) : 'Actividad cerrada.'));
+      this.content.append(button(game.mode==='pilot' ? 'Volver al piso' : 'Volver a la agenda',()=>game.mode==='pilot' ? this.ui.closeChallenge() : this.list()));
+      return;
+    }
+    if(s?.million && !this.atShop()) {
+      this.content.append(element('p','El concurso del miércoles se juega en el Mini Oxxo, junto a los casilleros.'));
+      if(this.openEvent(e)) this.content.append(button('Ir al Mini Oxxo',async()=>{
+        const g=this.ui.game;
+        await this.leaveToPlant();
+        if(await g.loadInterior()) {
+          g.interior.setFloor(GROUND_FLOOR);
+          g.interior.arrive(g.player,[828,922],2); g.centerCamera();
+          this.ui.openChallenge('datos');
+        }
+      }));
+      return;
+    }
+    if (s?.question && !s.question.paused && this.openEvent(e)) {
       const q = s.question;
+      this.picked=q.selected ?? null;
+      this.activeQuestion=this.picked===null ? {event:e.id,q} : null;
       const timer = element('small','');
       this.content.append(element('h3',q.title),timer);
       const clock = () => {
-        const seconds = Math.max(0,Math.ceil((q.deadline-this.now())/1000));
+        const remaining=q.deadline-(s.practice ? Date.now() : this.now());
+        const seconds = Math.max(0,Math.ceil(remaining/1000));
         timer.textContent = seconds+' s restantes';
+
         if (!seconds) { this.updateAttempt(); return; }
-        this.questionTimer = setTimeout(clock,Math.min(1000,Math.max(100,q.deadline-this.now()+30)));
+        this.questionTimer = setTimeout(clock,Math.min(1000,Math.max(100,remaining+30)));
       };
-      q.options.forEach((label,choice) => this.content.append(button(label,() => this.updateAttempt('answer',{ index:q.index,choice }))));
+      const answer=choice=>this.updateAttempt('answer',{index:q.index,choice});
+      q.options.forEach((label,choice)=>this.content.append(button(label,()=>answer(choice))));
       clock();
     } else {
       if (s?.last) this.content.append(element('p',s.last.correct ?
-        (s.last.points ? (e.id === 'final' ? '¡Correcto! +1 punto de desempate.' : '¡Correcto! +'+s.last.points+' puntos.') : 'Respuesta correcta · 0 puntos.') :
+        '¡Correcto! +'+s.last.points+' puntos.' :
         (s.last.expired ? 'Tiempo terminado. ' : '0 puntos. ')+'Respuesta correcta: '+s.last.answer+'.'));
-      if (s?.done === e.count) {
-        this.content.append(element('h3',s.perfect && e.id !== 'apertura' ? (e.id==='final' ? 'Diagnóstico perfecto' : 'Insignia · Curso perfecto') : 'Actividad completada'));
-      } else if (!this.openEvent(e)) {
+      if (s?.last?.explanation) this.content.append(element('p',s.last.explanation));
+      if (!this.openEvent(e)) {
         this.content.append(element('p',this.now() < e.opens ? 'Abre el '+format.format(e.opens)+' (hora de la sede).' : 'Esta actividad ya cerró.'));
       } else if (s) {
-        this.content.append(element('p','Dispones de hasta 60 segundos por pregunta. El cierre de la actividad tiene prioridad.'),
-          button(s.done ? 'Siguiente pregunta' : 'Comenzar',() => this.updateAttempt('start',{index:s.done})));
-      } else {
+        this.content.append(element('p',(s.practice?'Repetición de práctica · ':'')+'20 segundos por pregunta. Cada acierto vale 100 puntos más hasta 100 por rapidez.'),
+          button(s.question?.paused ? 'Reanudar pregunta' : s.done ? 'Siguiente pregunta' : 'Comenzar',() => this.updateAttempt('start',{index:s.question?.index ?? s.done})));
+      } else if (!s) {
         this.content.append(button('Consultar mi progreso',() => this.updateAttempt()));
       }
     }
+    this.content.append(button('Salir a Planta',()=>this.leaveToPlant()));
     this.content.append(button('Volver a la agenda',() => { this.message(''); this.list(); this.pushControls(); }));
   }
 
+  atShop() {
+    const g=this.ui.game;
+    return g.mode==='interior' && g.interior.zoneAt(g.player.x,g.player.y)==='Mini Oxxo';
+  }
   async pushControls() {
     const toggle = $('pushToggle'), info = $('pushInfo');
     toggle.hidden = true;

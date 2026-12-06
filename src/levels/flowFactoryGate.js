@@ -1,107 +1,56 @@
-/* Puerta de entrada a FLOW FACTORY desde la Pilot Room del mezzanine. El nivel es autónomo
-   (src/levels/flow-factory, con su propio README) y aquí sólo se decide cuándo abre según la
-   agenda, se monta a pantalla completa y se detiene el juego mientras dura, igual que hace el
-   final con FinalGate. El nivel no guarda nada: su resultado se conserva en este navegador. */
-
-import { settings } from '../services/settings.js';
-import { level as audioLevel } from '../services/audioBus.js';
-
-export const LEVEL_ID = 'flow-factory';
-
-/** Estado según la agenda: 'unknown' sin calendario, 'locked' antes de abrir, 'open' o 'closed'. */
-export function levelStatus(level, now) {
-  if (!level) return 'unknown';
-  if (now < level.opens) return 'locked';
-  if (level.closes !== null && now >= level.closes) return 'closed';
-  return 'open';
-}
-
-const LABELS = {
-  unknown: 'Flow Factory · consultar agenda',
-  locked: 'Flow Factory · abre el jueves',
-  open: 'Entrar a Flow Factory',
-  closed: 'Flow Factory · cerrado'
-};
+import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
+import { eventApi } from '../services/eventApi.js';
 
 export class FlowFactoryGate {
-  constructor(ui) {
-    this.ui = ui;
-    this.active = false;
-    this.level = null;
-    this.host = null;
-  }
-  schedule() { return this.ui.board.calendar?.levels?.find((l) => l.id === LEVEL_ID) ?? null; }
-  status() {
-    const level = this.schedule();
-    return levelStatus(level, level ? this.ui.board.now() : 0);
-  }
-  /** Texto del aviso junto a la pantalla de la Pilot Room. */
-  label() { return LABELS[this.status()]; }
-  prepare() {
-    this.module ??= import('./flowFactoryLevel.js').catch((err) => { this.module = null; throw err; });
-    return this.module;
-  }
+  constructor(ui) { this.ui=ui; }
   async open(game) {
-    if (this.active) return;
-    const status = this.status();
-    if (status !== 'open') { this.ui.toast(LABELS[status]); return; }
-    this.active = true;
-    game.levelOpen = true;
-    game.input.enabled = false;
-    game.input.keys = Object.create(null);
-    game.input.virtual = Object.create(null);
-    this.ui.hint('');
-    const host = document.createElement('div');
-    host.className = 'ff-host';
-    host.style.cssText = 'position:fixed;inset:0;z-index:900;background:#02050A';
-    document.body.appendChild(host);
-    this.host = host;
+    if(this.opening || game.levelOpen) return;
+    const board=this.ui.board,event=board.calendar?.events.find(e=>e.id==='modelos');
+    if(!event || !board.openEvent(event)) { this.ui.toast('Flow Factory abre el jueves durante el curso y cierra a las 22:00.');return; }
+    this.opening=true;
     try {
-      const { createFlowFactory } = await this.prepare();
-      const audio = settings.get();
-      this.level = createFlowFactory(host, {
-        player: { name: game.playerName, characterId: game.chars.charId },
-        touch: game.touch,
-        onComplete: (result) => this.close(game, result, true),
-        onExit: (result) => this.close(game, result, false)
-      });
-      // El nivel trae su propio audio: se alinea con los ajustes del juego y los sigue.
-      this.level.setVolume(audioLevel('master', audio));
-      this.level.setMuted(audio.muted);
-      this.stopAudioSync = settings.subscribe((config) => {
-        this.level?.setVolume(audioLevel('master', config));
-        this.level?.setMuted(config.muted);
-      });
-    } catch {
-      this.ui.toast('No se pudo cargar Flow Factory. Vuelve a intentarlo.');
-      this.close(game, null, false);
-    }
+      const edition=board.calendar.edition;
+      const [{createFlowFactory},{official}]=await Promise.all([import('./flowFactoryLevel.js'),eventApi('flow/start','POST',{edition})]);
+      const host=document.createElement('div');host.className='flowLevel';document.body.append(host);
+      this.host=host;game.levelOpen=true;game.input.enabled=false;this.ui.hint('');
+      const practice=official!==null;
+      let saving;
+      const save=result=>{
+        if(!saving) saving=eventApi('flow/finish','POST',{edition,challenges:result.challenges}).catch(err=>{saving=null;throw err;});
+        return saving;
+      };
+      const end=async result=>{
+        const panel=document.createElement('section');panel.className='flowResult';host.replaceChildren(panel);
+        const line=document.createElement('p');panel.append(line);
+        const send=async()=>{
+          try{
+            const score=practice ? official : (await save(result)).official;
+            line.textContent=(practice?'Práctica':'Primera partida')+' · '+result.score+'/100 puntos · '+result.challenges.reduce((n,c)=>n+c.hits,0)+'/29 aciertos. Clasificación: '+score+' puntos.';
+            retry.hidden=true;
+          }catch(err){line.textContent=err.message;retry.hidden=false;}
+        };
+        const retry=document.createElement('button');retry.textContent='Reintentar guardado';retry.hidden=true;retry.onclick=send;
+        const replay=document.createElement('button');replay.textContent='Repetir como práctica';
+        replay.onclick=async()=>{ if(!practice) {try{await save(result);}catch{await send();return;}} this.close(game);await this.open(game); };
+        const exit=document.createElement('button');exit.textContent='Salir a Planta';exit.onclick=()=>this.close(game,true);
+        panel.append(retry,replay,exit);await send();
+      };
+      this.level=createFlowFactory(host,{player:{name:game.playerName,characterId:game.chars.charId},touch:game.touch,
+        onProgress:p=>{if(p.state==='results' && !practice) save(this.level.getResult()).catch(()=>{});},
+        onComplete:end,onExit:()=>this.close(game,true)});
+      this.timer=setTimeout(()=>{this.close(game,true);this.ui.toast('Flow Factory cerró a las 22:00.');},Math.max(0,event.closes-board.now()));
+      if(practice) {
+        const heading=host.querySelector('.ff-title h1, .ff-title h2');
+        if(heading) heading.append(' · Práctica');
+      }
+    } catch(err){this.close(game);this.ui.toast(err.message || 'No se pudo abrir Flow Factory.');}
+    finally{this.opening=false;}
   }
-  close(game, result, completed) {
-    if (!this.active) return;
-    this.active = false;
-    if (result) this.save(result, completed);
-    this.stopAudioSync?.();
-    this.stopAudioSync = null;
-    this.level?.destroy();
-    this.level = null;
-    this.host?.remove();
-    this.host = null;
-    game.levelOpen = false;
-    game.input.keys = Object.create(null);
-    game.input.enabled = true;
-    game.resumeFromFinal();
-    if (result && completed)
-      this.ui.toast('Flow Factory: <b>' + result.score + '/' + result.maxScore + '</b> · rango ' + result.rank + ' — ' + result.rankTitle);
-    else if (result) this.ui.toast('Saliste de Flow Factory con ' + result.score + ' puntos. Puedes volver a entrar.');
-  }
-  key() { return 'anda.flowFactory.' + (this.ui.board.calendar?.edition ?? 'local'); }
-  save(result, completed) {
-    const record = { completed, score: result.score, maxScore: result.maxScore, rank: result.rank, rankTitle: result.rankTitle, at: Date.now() };
-    try { localStorage.setItem(this.key(), JSON.stringify(record)); } catch { /* Modo privado. */ }
-  }
-  /** Último resultado guardado en este navegador para la edición actual, o null. */
-  saved() {
-    try { return JSON.parse(localStorage.getItem(this.key()) || 'null'); } catch { return null; }
+  close(game,toPlant=false) {
+    clearTimeout(this.timer);
+    if(!this.host)return;
+    this.level?.destroy();this.level=null;this.host.remove();this.host=null;
+    game.levelOpen=false;game.input.keys={};game.input.virtual={};game.input.enabled=true;game.resumeFromFinal();
+    if(toPlant && (game.mode!=='interior' || game.interior.map!==GROUND_FLOOR)) game.modes.pilot.toWarRoom();
   }
 }

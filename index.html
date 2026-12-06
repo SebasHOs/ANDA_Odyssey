@@ -131,6 +131,7 @@
     </div>
 
     <div id="hint"></div>
+    <button id="pilotGuide" type="button" hidden><b aria-hidden="true">➜</b><span><strong></strong><small></small></span></button>
     <aside id="mailNotice" hidden aria-label="Correo nuevo"><button id="mailRead"><span>Correo · AI Week</span><b>Nuevo Mensaje</b><span>Abrir transmisión →</span></button></aside>
     <div id="mailGuide" hidden><b aria-hidden="true">➜</b><span></span></div>
     <aside id="eventNotice" hidden aria-label="Apertura de actividades">
@@ -185,6 +186,10 @@
     <div id="sceneTitle"><div class="a"></div><div class="b"></div><div class="l"></div></div>
     <div id="fade"></div>
 
+    <dialog id="powerQuestion" aria-labelledby="powerName">
+      <div class="boardTop"><h2 id="powerName"></h2><button type="button" aria-label="Volver al piso">✕</button></div>
+      <section></section>
+    </dialog>
     <dialog id="eventBoard" aria-labelledby="agendaTitle">
       <div class="boardTop"><h2 id="agendaTitle">Agenda de la planta</h2><button id="chBack" aria-label="Cerrar agenda">✕</button></div>
       <p id="agendaDate"></p>
@@ -214,10 +219,8 @@
         <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
         <h2>HARMAN <span>AME B3</span></h2>
         <p>Tu nombre aparecerá en la planta. Usaremos tu correo solo para contactar al ganador.</p>
-        <label for="regName">Nombre</label>
-        <input id="regName" type="text" maxlength="18" autocomplete="given-name" required>
-        <label for="regLast">Apellido</label>
-        <input id="regLast" type="text" maxlength="21" autocomplete="family-name" required>
+        <label for="regName">Nombre y apellido</label>
+        <input id="regName" type="text" maxlength="40" autocomplete="name" required>
         <label for="regEmail">Correo</label>
         <input id="regEmail" type="email" maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="email" required>
         <button id="regOk" type="submit" class="on">Guardar y continuar</button>

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { eventDay, dayCaption, sedeDate, WEEK_START, WEEK_DAYS } from '../src/services/eventWeek.js';
 import { localDatabase } from '../server/local.js';
 import { handleApi } from '../server/worker.js';
+import { coursePoints } from '../src/services/courseRules.js';
 
 const mx = (iso) => Date.parse(iso);   // las cadenas llevan el desfase de la sede
 
@@ -54,8 +55,8 @@ test('el tablero de posiciones ordena por puntos reales y marca al jugador', asy
     const res = await call('/profile', 'POST', { name, email: name.split(' ')[0].toLowerCase() + '@a.test' });
     const cookie = res.headers.get('Set-Cookie').split(';')[0];
     sessions.push({ name, cookie, correct });
-    // El martes está abierto el curso "vision": 10 puntos por acierto.
-    const { questions } = (await import('../server/courses.js')).courses.vision;
+    // El martes abre el evento "vision", que usa las preguntas de courses.pilot.
+    const { questions } = (await import('../server/courses.js')).courses.pilot;
     for (let i = 0; i < correct; i++) {
       await call('/events/vision/start', 'POST', { edition: '2026-12-07', index: i }, cookie);
       await call('/events/vision/answer', 'POST', { edition: '2026-12-07', index: i, choice: questions[i][2] }, cookie);
@@ -65,7 +66,10 @@ test('el tablero de posiciones ordena por puntos reales y marca al jugador', asy
   const board = await (await call('/leaderboard', 'GET', null, sessions[1].cookie)).json();
   assert.equal(board.top.length, 3);
   assert.deepEqual(board.top.map((r) => r.name), ['Ana Uno', 'Beto Dos', 'Cris Tres']);
-  assert.deepEqual(board.top.map((r) => r.points), [20, 10, 0]);
+  // El valor de cada acierto lo decide coursePoints: aquí se responde al instante, así que
+  // cada uno vale el máximo. Se compara contra la fórmula para no fijar un número a mano.
+  const acierto = coursePoints(true, 0);
+  assert.deepEqual(board.top.map((r) => r.points), [acierto * 2, acierto, 0]);
   assert.deepEqual(board.top.map((r) => r.position), [1, 2, 3]);
   // Sólo la fila del jugador que consulta viene marcada.
   assert.equal(board.top.filter((r) => r.self).length, 1);

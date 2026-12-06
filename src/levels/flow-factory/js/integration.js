@@ -42,7 +42,7 @@ export function createFlowFactory(host, options = {}) {
   const emit = (type, detail) => {
     host.dispatchEvent(new CustomEvent('flowfactory:' + type, { detail, bubbles: true }));
     // si el nivel corre dentro de un iframe, avisa tambien a la pagina que lo contiene
-    if (window.parent && window.parent !== window) window.parent.postMessage({ source: LEVEL_ID, type, detail }, '*');
+    if (window.parent && window.parent !== window) window.parent.postMessage({ source: LEVEL_ID, type, detail }, location.origin);
   };
   let game = new Game(host, {
     player,

@@ -14,6 +14,7 @@ import { CFG, SPAWN } from '../config/gameConfig.js';
 import { drawInteractPrompt } from '../graphics/prompt.js';
 import { EntranceMode } from '../modes/EntranceMode.js';
 import { InteriorMode } from '../modes/InteriorMode.js';
+import { PilotMode } from '../modes/PilotMode.js';
 import { playLogoIntro } from '../scenes/intro/LogoIntro.js';
 import { localStore } from '../services/storage/localStore.js';
 import { ShowcaseMode } from '../modes/ShowcaseMode.js';
@@ -64,6 +65,7 @@ export class Game {
     this.modes = {
       entrance: new EntranceMode(this),
       interior: new InteriorMode(this),
+      pilot: new PilotMode(this),
       showcase: new ShowcaseMode(this)
     };
   }
@@ -157,6 +159,11 @@ export class Game {
     requestAnimationFrame(t=>this.loop(t));
   }
   loop(now) {
+    if (this.crossing) {
+      this.last=now;
+      requestAnimationFrame(t=>this.loop(t));
+      return;
+    }
     if (this.ui.board.finale.active || this.levelOpen) {
       this.finalPaused=true;
       return;
@@ -192,14 +199,21 @@ export class Game {
   }
 
   /* ------------------------------------------------------------- modos */
-  setMode(m) {
+  setMode(m, crossingDoor=false) {
+    if (this.crossing && !crossingDoor) return;
+    if (m==='pilot' && !this.modes.pilot.image) return;
+    if (this.mode==='pilot' && !crossingDoor && (m==='entrance' || m==='interior')) {
+      this.modes.pilot.exit(m);
+      return;
+    }
     if (!this.started || this.ui.challengeOpen || this.ui.selOpen || document.body.classList.contains('registering')) return;
     if (!Object.hasOwn(this.modes, m) || this.mode === 'cine' || this.cut.phase === 'loading') return;
     if (m === 'interior' && !(this.interior && this.interior.ready)) return;
     const prev = this.mode;
+    if (prev==='showcase' && this.playMode==='pilot' && (m==='entrance' || m==='interior')) this.modes.pilot.forget();
     if (prev === 'interior' && m === prev) return;
     if (prev === 'interior' && this.interior.seated) this.interior.leaveSeat(this.player);
-    if (prev !== m && (prev === 'entrance' || prev === 'interior')) {
+    if (prev !== m && (prev === 'entrance' || prev === 'interior' || prev === 'pilot')) {
       this.spawn[prev] = { x: this.player.x, y: this.player.y };
     }
     if (prev === 'interior' && m !== 'interior') {       // deja el interior en reposo
@@ -210,7 +224,7 @@ export class Game {
     if (m === 'entrance' || m === 'interior') localStore.set('scene', m);
     this.ui.showMode(m);
     if (m === 'showcase') this.ui.closeDialog();
-    if (m === 'entrance' || m === 'interior') {
+    if (m === 'entrance' || m === 'interior' || m === 'pilot') {
       this.playMode = m;
       const sp = this.spawn[m] || (m === 'interior' ? this.interior.entry : null);
       if (sp) { this.player.x = sp.x; this.player.y = sp.y; }

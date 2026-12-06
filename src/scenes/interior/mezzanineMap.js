@@ -103,8 +103,6 @@ for (const x of [151, 163, 175, 187, 199, 211]) {
 chair('pilot-ame', 147, 204, 2, [139, 204], 7);
 chair('pilot-ame', 215, 204, 6, [223, 204], 7);
 place('screenWest', 136, 214, 7, 22, 0);
-// Pantalla de FLOW FACTORY en la pared este de Pilot Room: el nivel se abre desde aquí a partir del jueves.
-place('screenEast', 226, 226, 7, 24, 0);
 for (const [name, left, right] of [['Sala AME Room 2', 230, 268], ['Sala AME Room 1', 268, 304]]) {
   zone(name, [left, 178, right, 228], 'office');
   V(left, 178, 228);
@@ -140,8 +138,5 @@ const landing = [29, 202];
 export const MEZZANINE = {
   ...geometry, footprint, obstacles: obstaclesFor(geometry), size: { w: 516 * SCALE, h: 332 * SCALE },
   entry: landing, landing, title: 'MEZZANINE', hall: 'Pasillo del mezzanine',
-  actions: [
-    { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' },
-    { id: 'flow-factory', bounds: [214, 212, 228, 227], prompt: 'Entrar a Flow Factory' }
-  ]
+  actions: [{ id: 'flow-factory', bounds: [134,210,143,222], prompt: 'Jugar Flow Factory' }, { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' }]
 };

@@ -5,8 +5,9 @@
 import { registry, byId, ANIMS } from '../characters/index.js';
 import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
 import { MobileMenu } from './touch/MobileMenu.js';
-import { EventBoard } from './EventBoard.js';
 import { FlowFactoryGate } from '../levels/flowFactoryGate.js';
+import { playerName } from '../services/courseRules.js';
+import { EventBoard } from './EventBoard.js';
 import { eventApi } from '../services/eventApi.js';
 import { localStore } from '../services/storage/localStore.js';
 import { settings } from '../services/settings.js';
@@ -118,7 +119,7 @@ export class UIManager {
     this.game.input.enabled = false;
     document.body.classList.add('registering');
     this.$('register').classList.add('show');
-    const typed = () => ['regName', 'regLast', 'regEmail'].map(id => this.$(id).value).join('|');
+    const typed = () => ['regName', 'regEmail'].map(id => this.$(id).value).join('|');
     if (!this.$('regName').value) this.fillName(this.loadName() || '');
     const initial = typed();
     try {
@@ -135,15 +136,15 @@ export class UIManager {
   }
   /* El servidor guarda nombre y apellido juntos. */
   fillName(full) {
-    const [first, ...last] = full.trim().split(/\s+/);
-    this.$('regName').value = first; this.$('regLast').value = last.join(' ');
+    this.$('regName').value = full;
   }
   async submitName() {
     if (this.saving || !this.$('regForm').reportValidity()) return;
     this.saving = true;
     this.$('regOk').disabled = true;
     try {
-      const name = (this.$('regName').value + ' ' + this.$('regLast').value).replace(/\s+/g, ' ').trim();
+      const name = playerName(this.$('regName').value);
+      if (!name) { this.$('regStatus').textContent = 'Revisa el nombre y apellido.'; this.$('regName').focus(); return; }
       const {player} = await eventApi('profile','POST',{name,email:this.$('regEmail').value});
       this.finishRegistration(player.name);
     } catch (err) {
@@ -204,6 +205,7 @@ export class UIManager {
       '<ul>' + def.traits.map(t => '<li>' + t + '</li>').join('') + '</ul>';
   }
   openSelect() {
+    if (this.game.crossing) return;
     if (!this.selCanvases) this.buildSelect();
     this.pick(this.game.chars.charId);
     this.selOpen = true;
@@ -220,17 +222,24 @@ export class UIManager {
     }
   }
   /* ----------------------- interior: desafio y rotulo de escenario ---- */
-  openChallenge(id) {
-    if (this.challengeOpen || !this.game.started || this.game.mode === 'cine' || this.selOpen) return;
+  openChallenge(id,stationQuestion=null) {
+    if (this.game.crossing || this.challengeOpen || !this.game.started || this.game.mode === 'cine' || this.selOpen) return;
     this.challengeOpen = true;
     this.game.input.enabled = false;
     this.game.input.keys = Object.create(null);
     this.hint('');
-    this.board.show(id);
+    if (stationQuestion!==null) {
+      const pilot=this.game.modes.pilot;
+      pilot.quiz.open(stationQuestion,pilot.activeStation);
+    } else this.board.show(id);
   }
   closeChallenge() {
     if (!this.challengeOpen) return;
+    this.board.leaveQuestion();
+    this.game.modes.pilot.quiz.leave();
     this.challengeOpen = false;
+    this.game.modes.pilot.activeStation = null;
+    if (this.game.modes.pilot.quiz.dialog.open) this.game.modes.pilot.quiz.dialog.close();
     if (this.board.root.open) this.board.root.close();
     this.game.input.enabled = true;
     if (this.game.interior?.challenge) this.game.interior.closeChallenge();
@@ -256,16 +265,27 @@ export class UIManager {
   beginAdventure(forceIntro, id = this.game.chars.charId) {
     const g = this.game;
     // la intro se muestra la primera vez (o si se pide desde el menu)
-    const intro = !!g.cine && (forceIntro === true || !this.introSeen());
+    const pilot = g.modes.pilot;
+    const first = !g.started;
+    const trial = new URLSearchParams(location.search).get('prueba');
+    const preview = first && import.meta.env.DEV && ['martes','cuestionario'].includes(trial);
+    const saved = first && pilot.savedPosition();
+    const intro = !!g.cine && (forceIntro === true || (!preview && !saved && !this.introSeen()));
     if (intro) g.cine.unlockAudio();          // el audio solo puede nacer dentro de un gesto del usuario
     g.fade(true);
-    setTimeout(() => {
+    setTimeout(async () => {
       const def = g.setCharacter(id);
       this.saveChar(def.id);
       g.started = true;
       this.$('btnEvents').disabled = false;
       g.loadInterior();
       if (intro) g.playIntro();
+      else if (preview || saved) {
+        await pilot.toWarRoom(true);
+        g.fade(false);
+        g.input.enabled = true;
+        await pilot.enter(saved || null,preview ? trial==='cuestionario' : Boolean(saved?.practice));
+      }
       else {
         g.input.enabled = true;
         this.toast('<b>' + def.name + '</b> · ' + def.title);
@@ -280,7 +300,7 @@ export class UIManager {
   }
   replayIntro() {
     const g = this.game;
-    if (!g.cine || !g.started || g.mode === 'cine' || g.cut.phase !== 'none' || this.selOpen) return;
+    if (!g.cine || !g.started || g.mode === 'cine' || g.mode === 'pilot' || g.crossing || g.cut.phase !== 'none' || this.selOpen) return;
     g.cine.unlockAudio();
     g.input.enabled = false;
     g.fade(true);
@@ -344,6 +364,7 @@ export class UIManager {
     this.nextHud = g.time + 0.2;
     this.$('hudZone').textContent = g.mode === 'interior' ? g.interior.zoneAt(p.x, p.y)
       : g.mode === 'entrance' ? 'Exterior · Entrada' : '—';
+    if (g.mode === 'pilot') this.$('hudZone').textContent = g.modes.pilot.zone;
     this.$('hudState').textContent = p.state;
     this.$('hudDir').textContent = DIR_LABEL[DIRS[p.dir]] + ' (' + DIRS[p.dir] + ')';
     this.$('hudPos').textContent = Math.round(p.x) + ', ' + Math.round(p.y);
@@ -355,6 +376,7 @@ export class UIManager {
   /* ------------------- estado visual que el motor pide cambiar ------------------- */
   /* botones de modo y paneles propios de cada modo */
   showMode(m) {
+    if (m!=='pilot') this.game.modes.pilot.guide.hidden=true;
     this.$('btnInterior').classList.toggle('on', m === 'interior');
     this.$('btnEntrance').classList.toggle('on', m === 'entrance');
     this.$('btnShow').classList.toggle('on', m === 'showcase');

@@ -1,9 +1,9 @@
-export async function eventApi(path, method = 'GET', data) {
+export async function eventApi(path, method = 'GET', data, keepalive = false) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(),12000);
   let response;
   try { response = await fetch('/api/'+path, {
-    method, credentials:'same-origin', cache:'no-store',
+    method, keepalive, credentials:'same-origin', cache:'no-store',
     headers: data ? { 'Content-Type':'application/json' } : {}, body:data ? JSON.stringify(data) : undefined,
     signal:controller.signal
   }); } finally { clearTimeout(timer); }

@@ -22,6 +22,42 @@ import {
   contains
 } from '../src/scenes/interior/interiorMap.js';
 import { CFG } from '../src/config/gameConfig.js';
+import { PilotRoute, visitOrder } from '../src/modes/pilotRoute.js';
+import { readFileSync } from 'node:fs';
+
+test('la guía del martes encuentra ocho Super Powers y la salida con la huella real del personaje', () => {
+  const pilotFloor=JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json',import.meta.url),'utf8'));
+  assert.deepEqual([pilotFloor.W,pilotFloor.H],[1161,3746]);
+  const powers=visitOrder.map(id=>({x:pilotFloor.npcs[id][0],y:pilotFloor.npcs[id][1]}));
+  assert.equal(new Set(visitOrder).size,8);
+  const route=new PilotRoute(pilotFloor,powers);
+  const exit={x:pilotFloor.spawn[0],y:pilotFloor.spawn[1]};
+  let pos=exit, length=0;
+  for (const target of [...powers,exit]) {
+    const arrived=p=>target===exit ? Math.hypot(p.x-exit.x,p.y-exit.y)<18 : route.closeTo(p,target);
+    const path=route.find(pos,target,arrived);
+    assert.ok(path);
+    for (const waypoint of path) {
+      assert.ok(route.free(waypoint.x,waypoint.y));
+      assert.ok(route.clear(pos,waypoint));
+      length+=Math.hypot(waypoint.x-pos.x,waypoint.y-pos.y);
+      pos=waypoint;
+    }
+    assert.ok(arrived(pos));
+  }
+  assert.ok(length<8500,'evitar el recorrido anterior de más de 10 000 unidades');
+});
+
+test('una pared delgada impide activar la pregunta y obliga a rodearla', () => {
+  const route=new PilotRoute({W:120,H:120,bounds:[0,0,120,120],solids:[[50,0,51,76]]},[]);
+  const start={x:40,y:32}, target={x:65,y:32};
+  assert.equal(route.closeTo(start,target),false);
+  const path=route.find(start,target,p=>route.closeTo(p,target));
+  assert.ok(path.some(p=>p.y>=76));
+  let pos=start;
+  for (const point of path) { assert.ok(route.clear(pos,point)); pos=point; }
+  assert.ok(route.closeTo(pos,target));
+});
 
 function checkRoutes(map) {
   const scene = new InteriorScene(map);
@@ -92,11 +128,9 @@ test('desde el descanso del mezzanine se llega a cada oficina, sala, servicio y 
   for (const screen of dashboards) {
     assert.ok(screen.x > pilot[0] && screen.x < pilot[2] && screen.y < pilot[1]);
   }
-  // La entrada a Flow Factory está dentro de Pilot Room, junto a su pantalla de la pared este.
+  // La entrada a Flow Factory está dentro de Pilot Room.
   const entry = MEZZANINE.actions.find((a) => a.id === 'flow-factory');
   assert.ok(entry && contains(pilot, entry.bounds[0], entry.bounds[1]) && contains(pilot, entry.bounds[2], entry.bounds[3]));
-  const screen = MEZZANINE.fixtures.find((f) => f.kind === 'screenEast' && contains(pilot, f.x, f.y));
-  assert.ok(screen && screen.depth === 0 && Math.abs(screen.x - entry.bounds[2]) < 6);
 });
 test('el descanso abre al oeste de la tarja y las salas del mezzanine conservan su distribución', () => {
   const scene = new InteriorScene(MEZZANINE);

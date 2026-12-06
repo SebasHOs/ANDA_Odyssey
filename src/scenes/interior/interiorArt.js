@@ -1,5 +1,6 @@
 // Atlas recortado del interior original y equipo industrial dibujado a su misma escala.
 import { makeCanvas } from '../../graphics/canvas.js';
+import { drawPilotDoor } from '../../graphics/pilotDoor.js';
 import { ameSprite, npcKind, npcFrames } from './ameFurniture.js';
 import { drawText, textW, F57 } from '../../graphics/pixelFont.js';
 import { productionSprite, drawRobots } from './productionArt.js';
@@ -450,6 +451,12 @@ export class InteriorArt {
     ctx.translate(-ox, -oy);
     ctx.scale(SCALE, SCALE);
     this.floors(ctx, view);
+    if (this.map === GROUND_FLOOR && visible(588,716,24,16,view)) {
+      ctx.save();
+      ctx.scale(1/SCALE,1/SCALE);
+      drawPilotDoor(ctx,600*SCALE,724*SCALE,1);
+      ctx.restore();
+    }
     for (const d of scene.doors) this.door(ctx, d, scene.esd?.gate === d ? scene.esd.progress : null);
     const foot = game.player.y / SCALE,
       hero = [game.player.x / SCALE, foot];

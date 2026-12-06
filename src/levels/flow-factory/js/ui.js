@@ -71,7 +71,7 @@ const TEMPLATE = `
         <button data-do="mission">Ver la misión</button>
         <button data-do="help">Instrucciones</button>
         <button data-do="restart">Reiniciar desafío</button>
-        <button class="ff-ghost" data-do="exit">Salir del nivel</button>
+        <button class="ff-ghost" data-do="exit">Salir a Planta</button>
       </div>
       <div class="ff-vol"><span>Volumen</span><input type="range" min="0" max="100" value="80" aria-label="Volumen"><button class="ff-ghost" data-do="mute">Silencio</button></div>
     </div>
