@@ -129,10 +129,10 @@ export class Level {
   }
 
   /** entidades solidas del escenario para la lista ordenada por profundidad */
-  collect(list, cam, vh) {
+  collect(list, cam, vw, vh) {
     const t = this.time;
     for (const d of this.decor) {
-      if (d.y < cam.y - 20 || d.y > cam.y + vh + 80) continue;
+      if (d.y < cam.y - 20 || d.y > cam.y + vh + 80 || d.x < cam.x - 96 || d.x > cam.x + vw + 96) continue;
       const on = this.power[d.zone] > 0.5;
       list.push({ y: d.y, draw: c => {
         if (d.type === 'server') P.server(c, d.x, d.y, t, on);
@@ -166,7 +166,7 @@ export class Level {
       const red = alarm * (0.035 + 0.03 * Math.sin(t * 9));
       if (red > 0.004) { c.fillStyle = rgba(PAL.red, red); c.fillRect(0, top, this.w, bottom - top); }
       for (const b of this.beacons) {
-        if (b.zone !== z.id || b.y < cam.y - 120 || b.y > cam.y + vh + 120) continue;
+        if (b.zone !== z.id || b.y < cam.y - 150 || b.y > cam.y + vh + 150 || b.x < cam.x - 130 || b.x > cam.x + vw + 130) continue;
         const sweep = p > 0.5 ? 1 : 0.7 + 0.3 * Math.sin(t * 2.2 + b.x);
         const col = p > 0.5 ? '#BFF1FF' : '#FFC46A', rad = p > 0.5 ? 130 : 92;
         const g = c.createRadialGradient(b.x, b.y + 10, 2, b.x, b.y + 10, rad);

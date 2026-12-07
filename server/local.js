@@ -1,4 +1,5 @@
 // Adaptador de desarrollo para ejecutar las mismas consultas de D1 en SQLite local.
+import { attachLocalPlant } from './localPlant.js';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -41,6 +42,7 @@ export function pilotApi(settings, mode) {
     let offset = 0;
     let started = false;
     const now = () => Date.now()+offset;
+    attachLocalPlant(server.httpServer,env,now);
     const timer = setInterval(() => {
       if (rehearsal && !started) return;
       dispatchOpenings(env,now()).catch(() => console.warn('No se pudo completar la tarea de avisos.'));
@@ -52,7 +54,7 @@ export function pilotApi(settings, mode) {
       try {
         if (rehearsal && !started) {
           const initial = mode === 'ensayo' ? agenda.events.find(e => e.id==='modelos').opens - 30_000 :
-            instant(env.EVENT_MONDAY,mode === 'martes' ? 1 : 0,16);
+            mode === 'martes' ? agenda.events.find(e => e.id==='vision').opens : agenda.program[0].starts;
           const saved = env.DB.prepare('SELECT offset_ms FROM rehearsal_clock WHERE id=1').bind().first();
           offset = saved?.offset_ms ?? initial - Date.now();
           setClock(initial);

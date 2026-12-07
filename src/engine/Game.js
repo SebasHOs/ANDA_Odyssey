@@ -8,6 +8,7 @@
           'cine' (cinematica de introduccion; toma el control del lienzo)
    ========================================================================== */
 
+import { PlantPresence } from '../services/plantPresence.js';
 import { ANIMS, byId } from '../characters/index.js';
 import { ASSETS } from '../config/assets.js';
 import { CFG, SPAWN } from '../config/gameConfig.js';
@@ -38,6 +39,7 @@ export class Game {
    * @param {boolean} [deps.touch] true en telefonos y tabletas: controles tactiles y zoom automatico
    */
   constructor({ profile, touch = false }) {
+    this.presence = new PlantPresence(this);
     this.profile = profile;
     this.touch = touch;
     this.touchControls = null;
@@ -47,7 +49,7 @@ export class Game {
     this.zoomTarget = this.camera.zoom;
     this.zoomBuffer = this.camera.zoom;
     this.input = new InputManager();
-    this.chars = new CharacterRenderer();
+    this.chars = new CharacterRenderer(touch ? 96 : Infinity);
     this.mode = 'entrance';
     this.playMode = 'entrance';
     this.fps = 60; this._fpsT = 0; this._fpsN = 0;
@@ -83,8 +85,8 @@ export class Game {
     loader.label('Generando fotogramas del avatar...');
     const list = ['idle'];
     let total = 0;
-    for (const a of list) total += ANIMS[a].frames * 8;
-    const it = this.chars.prewarm(list);
+    for (const a of list) total += ANIMS[a].frames * (this.touch ? 1 : 8);
+    const it = this.chars.prewarm(list, this.touch ? [0] : undefined);
     let done = 0;
     await new Promise(resolve => {
       const step = () => {
@@ -154,6 +156,7 @@ export class Game {
     requestAnimationFrame(t=>this.loop(t));
   }
   loop(now) {
+    this.presence.tick(now);
     if (this.crossing) {
       this.last=now;
       requestAnimationFrame(t=>this.loop(t));
@@ -264,7 +267,7 @@ export class Game {
     const def = byId(id);
     this.chars.setCharacter(def.id);
     this.chars.purge(def.id);
-    this._warm = this.chars.prewarm(['idle', 'walk', 'run', 'jump', 'interact']);
+    this._warm = this.touch ? null : this.chars.prewarm(['idle', 'walk', 'run', 'jump', 'interact']);
     this.ui.setHudCharacter(def.name);
     return def;
   }

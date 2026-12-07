@@ -11,7 +11,9 @@ import { dispatchOpenings } from '../server/push.js';
 import { clockLabel, FINAL_COUNT, FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
 
 const monday = '2026-11-23';
-const thursday = Date.parse('2026-11-26T15:00:00-06:00');
+const tuesday = Date.parse('2026-11-24T15:00:00-06:00');
+const wednesday = Date.parse('2026-11-25T11:00:00-06:00');
+const thursday = Date.parse('2026-11-26T17:00:00-06:00');
 const close = Date.parse('2026-11-26T22:00:00-06:00');
 const midnight = Date.parse('2026-11-27T00:00:00-06:00');
 const origin = 'https://pilot.example';
@@ -34,7 +36,7 @@ test('horarios de la sede y dos ventanas independientes el jueves',() => {
   const course = events[2], final = events[3];
   assert.equal(course.opens,thursday);
   const oldConfig=calendar({EVENT_MONDAY:monday,EVENT_OPENINGS:'15:00,15:00,15:00,16:00'});
-  assert.equal(oldConfig.events[3].opens,thursday);
+  assert.equal(oldConfig.events[3].opens,Date.parse('2026-11-26T15:00:00-06:00'));
   assert.equal(isOpen(course,thursday-1),false);
   assert.equal(isOpen(course,close-1),true);
   assert.equal(isOpen(course,close),false);
@@ -46,6 +48,27 @@ test('horarios de la sede y dos ventanas independientes el jueves',() => {
   assert.equal(expiresAt,Date.parse('2026-12-03T00:00:00-06:00'));
   assert.throws(() => calendar({EVENT_MONDAY:'2026-11-24'}));
   assert.throws(() => calendar({EVENT_MONDAY:monday,EVENT_OPENINGS:'09:00'}));
+});
+test('la agenda de Ciudad de México abre cada dinámica al terminar su curso', async t => {
+  const {env,call,register}=fixture(t);
+  const user=await register('Agenda',tuesday-3600000);
+  const {program,events}=await (await call('events',tuesday,user)).json();
+  const local=(date,hour)=>Date.parse('2026-11-'+date+'T'+hour+':00:00-06:00');
+  assert.deepEqual(program.map(s=>[s.starts,s.ends]),[
+    [local(23,'15'),local(23,'16')], [local(24,'13'),tuesday], [local(25,'09'),wednesday],
+    [local(26,'14'),thursday], [local(27,'14'),local(27,'15')]
+  ]);
+  assert.equal(program[4].tentative,true);
+  const rehearsal=calendar({...env,REHEARSAL:true});
+  assert.equal(rehearsal.events[0].opens,program[0].starts);
+  for(const [id,opens,closes] of [['vision',tuesday,local(24,'22')],['datos',wednesday,local(25,'22')],['modelos',thursday,close]]) {
+    const start=time=>call('events/'+id+'/start',time,user,'POST',{edition:monday,index:0});
+    assert.equal(events.find(e=>e.id===id).opens,opens);
+    assert.equal((await start(opens-1)).status,409);
+    assert.equal((await start(opens)).status,200);
+    assert.equal((await start(closes)).status,409);
+  }
+  assert.equal(isOpen(events.find(e=>e.id==='final'),program[4].ends),true);
 });
 test('el jueves desempata por aciertos; el viernes permite terminar o empezar con cero puntos',async t => {
   const {call,register} = fixture(t);
@@ -123,7 +146,7 @@ test('70 participantes concurrentes, reenvíos, recuperación y cierre al instan
 });
 test('Copilot conserva el primer intento y calcula el bono incluso si el cierre acorta el plazo', async t => {
   const {call,register}=fixture(t);
-  const open=thursday-2*86400000, end=close-2*86400000;
+  const open=tuesday, end=close-2*86400000;
   for (const [delay,expected] of [[4999,175],[5000,175],[14999,125],[15000,125],[20000,0]]) {
     const cookie=await register(delay,open), fields={edition:monday,index:0};
     const post=async (action,now,extra={})=>(await (await call('events/vision/'+action,now,cookie,'POST',{...fields,...extra})).json()).progress;
@@ -141,7 +164,7 @@ test('Copilot conserva el primer intento y calcula el bono incluso si el cierre 
   assert.ok(result.progress.last.explanation);
 });
 test('el martes preserva los intentos del banco anterior', async t => {
-  const {env,call,register}=fixture(t), now=thursday-2*86400000;
+  const {env,call,register}=fixture(t), now=tuesday;
   const cookie=await register('anterior',now);
   env.DB.prepare('INSERT INTO attempts(token,event,question,deadline) VALUES(?,?,?,?)')
     .bind(cookie.split('=')[1],'vision',0,now+60000).run();
@@ -160,7 +183,7 @@ test('el martes preserva los intentos del banco anterior', async t => {
   assert.equal(saved.progress.score,199);
 });
 test('las Super Powers puntúan en cualquier orden y las quince preguntas de ensayo se juegan sin alterar el puesto',async t=>{
-  const {call,register,env}=fixture(t), now=thursday-2*86400000;
+  const {call,register,env}=fixture(t), now=tuesday;
   const cookie=await register('cuestionario',now);
   assert.equal((await call('events/vision/preview',now,cookie)).status,404);
   const post=async (action,index,extra={})=>(await (await call('events/vision/'+action,now+index,cookie,'POST',{edition:monday,index,...extra})).json()).progress;
@@ -192,7 +215,7 @@ test('las Super Powers puntúan en cualquier orden y las quince preguntas de ens
   assert.deepEqual(await progress(),before);
 });
 test('dos Super Powers abiertas simultáneamente conservan un solo plazo y cada respuesta puntúa una vez',async t=>{
-  const {call,register}=fixture(t), now=thursday-2*86400000;
+  const {call,register}=fixture(t), now=tuesday;
   const cookie=await register('estaciones',now);
   const post=async(action,index,time,extra={})=>(await (await call('events/vision/'+action,time,cookie,'POST',{edition:monday,index,...extra})).json()).progress;
   const both=await Promise.all([post('start',8,now),post('start',5,now)]);
@@ -349,7 +372,7 @@ test('un apodo alfanumérico o nombre compuesto es válido y los símbolos se re
   }
 });
 test('el miércoles conserva mazo y comodines; el retiro o el primer error cierran la primera partida',async t=>{
-  const {call,register,env}=fixture(t),now=thursday-86400000;
+  const {call,register,env}=fixture(t),now=wednesday;
   for(const retire of [true,false]){
     const user=await register('Oxxo'+Number(retire),now);
     const req=async(action,index,extra={})=>(await (await call('events/datos/'+action,now+100,user,'POST',{edition:monday,index,...extra})).json()).progress;
@@ -378,7 +401,7 @@ test('el miércoles conserva mazo y comodines; el retiro o el primer error cierr
 });
 
 test('el jueves Flow Factory acepta cinco retos, conserva el primer resultado y cierra a las 22 h',async t=>{
-  const {call,register}=fixture(t),user=await register('Flujo',thursday-86400000);
+  const {call,register}=fixture(t),user=await register('Flujo',wednesday);
   const post=(action,time,data={})=>call('flow/'+action,time,user,'POST',{edition:monday,...data});
   assert.equal((await post('start',thursday-1)).status,409);
   assert.equal((await post('start',thursday)).status,200);
@@ -392,7 +415,7 @@ test('el jueves Flow Factory acepta cinco retos, conserva el primer resultado y 
 });
 
 test('el miércoles confirma la selección, completa siete peldaños y solo acredita la primera partida', async t=>{
-  const {call,register,env}=fixture(t), now=thursday-86400000,user=await register('Suerte',now);
+  const {call,register,env}=fixture(t), now=wednesday,user=await register('Suerte',now);
   const req=async(action,index,extra={})=>(await (await call('events/datos/'+action,now+index,user,'POST',{edition:monday,index,...extra})).json()).progress;
   let result;
   for(let i=0;i<7;i++){
@@ -414,7 +437,7 @@ test('el miércoles confirma la selección, completa siete peldaños y solo acre
 });
 
 test('el autocobro conserva los intentos de quince y convierte los mazos aún sin jugar',async t=>{
-  const {call,register,env}=fixture(t), now=thursday-86400000;
+  const {call,register,env}=fixture(t), now=wednesday;
   const oldDeck=JSON.stringify(Array.from({length:15},(_,i)=>[i,[0,1,2,3]]));
   for(const started of [false,true]){
     const user=await register('Anterior'+Number(started),now), token=user.split('=')[1];

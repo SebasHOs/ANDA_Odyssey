@@ -120,7 +120,7 @@ export class PilotMode {
         this.practice=practice && board.calendar.rehearsal;
         this.assignments=this.practice ? practiceStations : stationForQuestion;
         const [,response]=await Promise.all([this.preload(),courseRequest(this.apiPath(),board.calendar.edition),board.refresh()]);
-        if (!board.openEvent(event)) throw new Error('El curso del martes ya cerró.');
+        if (!board.openEvent(event)) throw new Error('La Misión 1 ya cerró.');
         this.setProgress(response.progress);
         this.refreshAfter=0;
         this.guided=false;
@@ -135,7 +135,7 @@ export class PilotMode {
         g.player.anim.play('idle',true);
         g.centerCamera();
         this.remember();
-        g.ui.sceneTitle('AI WEEK · MARTES','PISO PILOT');
+        g.ui.sceneTitle('MISIÓN 1 · MARTES','PISO PILOT');
       });
       g.ui.toast(this.done===this.assignments.length ? 'Recorrido completado · Salida por la escalera sur' :
         (this.practice ? 'Práctica sin puntos · ' : '')+'Acércate a cualquier Super Powers con un rombo verde.');

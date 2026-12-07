@@ -1,3 +1,5 @@
+import { plantAccess, sessionToken } from './plantAccess.js';
+export { PlantRoom } from './plantRoom.js';
 import { accessStatus, finalRun } from './finalAccess.js';
 import { FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
 import { calendar, isOpen, timeZone } from './calendar.js';
@@ -16,11 +18,7 @@ class ApiError extends Error {
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status, headers: { 'Cache-Control': 'private, no-store', ...headers }
 });
-function sessionToken(request, name) {
-  const cookies = (request.headers.get('Cookie') || '').split(';').map(s => s.trim());
-  const token = cookies.find(s => s.startsWith(name+'='))?.slice(name.length+1) || '';
-  return /^[\da-f-]{36}$/.test(token) ? token : '';
-}
+
 async function progress(db, token, event, now, questions = courses[event.id].questions, requestedIndex) {
   await db.prepare('UPDATE attempts SET points=0,choice=-1 WHERE token=? AND event=? AND points IS NULL AND deadline<=? AND NOT EXISTS (SELECT 1 FROM course_rounds r WHERE r.token=attempts.token AND r.event=attempts.event AND r.retired=1)')
     .bind(token, event.id, now).run();
@@ -253,7 +251,14 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
 }
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
+    if(new URL(request.url).pathname==='/api/planta') {
+      const access=await plantAccess(request,env);
+      if(access instanceof Response) return access;
+      const room=env.PLANT_ROOM.get(env.PLANT_ROOM.idFromName(access.edition));
+      return room.fetch('https://plant.internal/',{headers:{Upgrade:'websocket',
+        'X-Plant-Player':encodeURIComponent(JSON.stringify(access))}});
+    }
     if (new URL(request.url).pathname.startsWith('/api/')) return handleApi(request,env);
     return env.ASSETS.fetch(request);
   },

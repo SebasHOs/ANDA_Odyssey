@@ -6,7 +6,7 @@ export class FlowFactoryGate {
   async open(game) {
     if(this.opening || game.levelOpen) return;
     const board=this.ui.board,event=board.calendar?.events.find(e=>e.id==='modelos');
-    if(!event || !board.openEvent(event)) { this.ui.toast('Flow Factory abre el jueves durante el curso y cierra a las 22:00.');return; }
+    if(!event || !board.openEvent(event)) { this.ui.toast('Flow Factory abre con la Misión 3 el jueves y cierra a las 22:00.');return; }
     this.opening=true;
     try {
       const edition=board.calendar.edition;

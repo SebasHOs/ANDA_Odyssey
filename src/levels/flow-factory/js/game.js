@@ -43,9 +43,9 @@ export class Game {
     this.audio = new Sound();
     this.level = new Level();
     this.collision = new CollisionSystem(this.level);
-    this.chars = new CharacterRenderer();
+    this.chars = new CharacterRenderer(this.touch ? 96 : Infinity);
     this.chars.setCharacter(this.playerInfo.characterId);
-    this.warm = this.chars.prewarm(['idle', 'walk', 'run', 'interact', 'celebrate']);
+    this.warm = this.touch ? null : this.chars.prewarm(['idle', 'walk', 'run', 'interact', 'celebrate']);
     const spawn = at(1, 112, 392);
     this.player = new Player(spawn.x, spawn.y);
     this.player.dir = 2;
@@ -170,6 +170,10 @@ export class Game {
     this.offs.forEach(f => f()); this.offs = [];
     this.input.dispose(); this.audio.dispose(); this.ui.dispose();
     this.timers = []; this.floats = [];
+    if(this.touch) {
+      this.level.bg.width=1;
+      this.chars.cache.clear();
+    }
   }
 
   /* --------------------------------------------------------------- utilidades */
@@ -457,7 +461,7 @@ export class Game {
     if (tutVisible) this.tutorial.drawFloor(c);
     // elementos con altura, ordenados por profundidad
     const list = [];
-    this.level.collect(list, cam, vh);
+    this.level.collect(list, cam, vw, vh);
     for (const ch of visible) ch.collect(list);
     if (tutVisible) { this.tutorial.collect(list); const e = at(1, 112, 404); list.push({ y: e.y - 70, draw: cc => P.elevator(cc, e.x, e.y, t, true) }); }
     const a = this.anda, pl = this.player;

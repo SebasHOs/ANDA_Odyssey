@@ -73,7 +73,7 @@ addAmeWing({ H, V, place, zone, seats: SEATS });
 
 export const ACTIONS = [
   { id: 'mini-oxxo', bounds: [818,913,859,932], prompt: 'Jugar El Millón de la IA' },
-  { id: 'pilot-door', bounds: [594,718,605,731], prompt: 'Entrar al reto del martes' },
+  { id: 'pilot-door', bounds: [594,718,605,731], prompt: 'Entrar a la Misión 1' },
   { id:'payroll-reader', bounds:[793,762,809,775], prompt:'Leer correo en el registrador de Nóminas' },
   { id: 'exit', bounds: [783, 1119, 815, 1140], prompt: 'Salir a la fachada' },
   { id: 'd01', bounds: [573, 398, 611, 419], prompt: 'Abrir Desafío 01' },

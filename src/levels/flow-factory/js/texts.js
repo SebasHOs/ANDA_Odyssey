@@ -9,7 +9,7 @@ export const CONTROLS = {
   touch: { move: 'el joystick (empújalo hasta el borde para correr)', act: 'el botón E', pause: 'el botón de pausa', hint: 'el botón de pista' }
 };
 
-export const TITLE = { name: 'FLOW FACTORY', sub: 'The Digital Underground', slogan: 'Automate or Collapse.', start: 'Descender a la fábrica', course: 'Intelligent Workflow' };
+export const TITLE = { name: 'FLOW FACTORY', sub: 'The Digital Underground', slogan: 'Automate or Collapse.', start: 'Descender a la fábrica', course: 'Misión 3' };
 
 export const INTRO = [
   'Hola, {name}. Soy ANDA y voy a acompañarte. Esta fábrica lo procesa todo a mano y ya no da abasto.',
@@ -93,7 +93,7 @@ export const DONE = {
 
 export const FINALE = [
   'Cuando llegaste, esta fábrica dependía de personas haciendo tareas repetitivas. Ahora has construido un sistema capaz de trabajar automáticamente.',
-  'No has aprendido solamente a utilizar herramientas: has aprendido a diseñar una mejor manera de trabajar. Eso es Intelligent Workflow.'
+  'No has aprendido solamente a utilizar herramientas: has aprendido a diseñar una mejor manera de trabajar. Completaste los cinco retos de Flow Factory.'
 ];
 
 /* ------------------------------------------------ desafío 1: tipos y estaciones */

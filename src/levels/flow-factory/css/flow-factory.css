@@ -20,7 +20,7 @@
 }
 .ff-root *{box-sizing:border-box;margin:0;padding:0}
 .ff-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.ff-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+.ff-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
 
 /* ---------- botones ---------- */
 .ff-root button{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#DDF2FF;cursor:pointer;

@@ -24,6 +24,32 @@ import {
 import { CFG } from '../src/config/gameConfig.js';
 import { PilotRoute, visitOrder } from '../src/modes/pilotRoute.js';
 import { readFileSync } from 'node:fs';
+import { Player } from '../src/engine/Player.js';
+import { CollisionSystem } from '../src/levels/flow-factory/js/collision.js';
+
+test('el personaje de Flow Factory camina en ambos ejes y se detiene contra las máquinas', () => {
+  const machine = { x: 80, y: 140, w: 20, h: 80 };
+  const collision = new CollisionSystem({ colliders: [machine] });
+  const room = { bounds: () => ({ x0: 0, x1: 200, y0: 0, y1: 200 }) };
+  const walk = (player, direction) => {
+    const input = { down: (...keys) => keys.includes(direction) };
+    for (let i = 0; i < 30; i++) player.update(1 / 60, input, collision, room);
+  };
+
+  const fromLeft = new Player(40, 80);
+  walk(fromLeft, 'ArrowRight');
+  assert.ok(fromLeft.x > 50 && fromLeft.x <= 59);
+  const stoppedX = fromLeft.x;
+  walk(fromLeft, 'd');
+  assert.equal(fromLeft.x, stoppedX);
+
+  const fromAbove = new Player(80, 40);
+  walk(fromAbove, 's');
+  assert.ok(fromAbove.y > 55 && fromAbove.y <= 60);
+  const stoppedY = fromAbove.y;
+  walk(fromAbove, 'ArrowDown');
+  assert.equal(fromAbove.y, stoppedY);
+});
 
 test('la guía del martes encuentra ocho Super Powers y la salida con la huella real del personaje', () => {
   const pilotFloor=JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json',import.meta.url),'utf8'));

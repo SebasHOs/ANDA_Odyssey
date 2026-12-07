@@ -19,7 +19,7 @@ export class FinalGate {
     if(!this.data)return 'Consultar disponibilidad';
     if(this.storage.state.phase==='FIN')return 'Final completado';
     if(this.ready())return 'Abrir transmisión';
-    if(this.data.completedAt===null)return 'Completa el curso del jueves para recibir el correo.';
+    if(this.data.completedAt===null)return 'Completa las preguntas de la Misión 3 para recibir el correo.';
     const seconds=Math.max(1,Math.ceil((this.data.completedAt+wait-Date.now()-this.offset)/1000));
     return 'Transmisión en '+Math.floor(seconds/60)+' min '+seconds%60+' s';
   }

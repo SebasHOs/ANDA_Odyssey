@@ -148,7 +148,7 @@ export class InteriorScene {
     if (this.active?.id === 'pilot-door') {
       const board = game.ui.board;
       const event = board?.calendar?.events.find(e => e.id === 'vision');
-      if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Reto del martes · Consultar horario'};
+      if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Misión 1 · Consultar horario'};
       else if (previousAction !== 'pilot-door') game.modes?.pilot?.preload().catch(() => {});
     }
     if (this.seated) this.active = STAND;

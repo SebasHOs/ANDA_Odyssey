@@ -21,13 +21,25 @@ En el ensayo local, **`npm run martes`** abre el Piso Pilot después del registr
 
 Las partidas nuevas usan diez preguntas del banco original de `server/tuesdayQuestions.js`. Las estaciones 4 y 8 tienen dos cada una. Cada pregunta empieza con 20 segundos al encontrar al personaje. Un acierto te devuelve al mismo lugar. Cuando te equivocas o vence el plazo, puedes leer la explicación y cerrar el diálogo. Las respuestas resueltas se guardan por estación. El enlace local `/?prueba=cuestionario` permite ensayar las quince preguntas sin sumar puntos, con la misma interacción en el mapa.
 
-Con `npm run dev` y el calendario vacío, **Agenda → Simulador de la semana** permite elegir un día y una hora de Ciudad de México. El lunes hay práctica de bienvenida. Los tres cursos cierran a las 22:00. Cada pregunta da 20 segundos. Un acierto suma 100 puntos más un bono lineal de hasta 100 por rapidez. A los 5, 10 y 15 segundos da 175, 150 y 125 puntos. Un error o una respuesta recibida a los 20 segundos da cero. La insignia requiere acertar todas a la primera.
+## Misiones de la semana
+
+Cualquier persona registrada puede jugar cuando abre cada misión, haya asistido o no a la sesión presencial. La agenda muestra dónde empezar y presenta las siguientes actividades con el mismo nombre en los avisos y el simulador.
+
+| Día | Misión | Horario de juego (Ciudad de México) | Dónde se juega |
+|---|---|---|---|
+| Martes | Misión 1 | 15:00–22:00 | Piso Pilot, junto a War Room. Acércate a los Super Powers. |
+| Miércoles | Misión 2 | 11:00–22:00 | Autocobro del Mini Oxxo. |
+| Jueves | Misión 3 | 17:00–22:00 | Cuestionario en la agenda y cinco retos de Flow Factory en Pilot Room AME. |
+
+Los horarios se muestran en hora de Ciudad de México. La inauguración del lunes es de 15:00 a 16:00. La ceremonia de cierre del viernes está prevista de 14:00 a 15:00, con horario tentativo. El martes el curso es de 13:00 a 15:00, el miércoles de 09:00 a 11:00 y el jueves de 14:00 a 17:00.
+
+Con `npm run dev` y el calendario vacío, **Agenda → Simulador de la semana** permite elegir un día y una hora de Ciudad de México. El lunes hay práctica de bienvenida. Cada pregunta da 20 segundos. Un acierto suma 100 puntos más un bono lineal de hasta 100 por rapidez. A los 5, 10 y 15 segundos da 175, 150 y 125 puntos. Un error o una respuesta recibida a los 20 segundos da cero. La insignia requiere acertar todas a la primera.
 
 Si sales antes de consumir 10 segundos y aún no elegiste respuesta, se guarda el tiempo utilizado. Puedes volver a la misma pregunta durante el horario del curso. A partir de los 10 segundos el reloj sigue corriendo al salir. La clasificación conserva la primera partida por registro. El resumen muestra puntos y aciertos, permite repetir como práctica y ofrece **Salir a Planta**.
 
-El miércoles, **El Millón de la IA** está en el Mini Oxxo. Al escanear un producto y pagar, un vórtice lleva al jugador al foro del autocobro. Las partidas nuevas sortean dos preguntas fáciles, dos medias, dos difíciles y una última al azar sin repetir. El concurso ofrece 50:50, llamada y público. El premio se asegura en los peldaños dos y cuatro. El primer fallo, el vencimiento, el retiro o el séptimo acierto cierran la partida con un ticket. Los premios de la escalera son ficticios. El jueves, **Flow Factory** abre desde la pantalla de Pilot Room AME del mezzanine o desde la ficha del curso. Sus cinco retos ofrecen hasta 100 puntos en conjunto por precisión y tiempo. El cuestionario de diez preguntas ofrece hasta 2 000 puntos y activa la espera del final. Ambas actividades del jueves abren con el curso y cierran a las 22:00 de Ciudad de México.
+El miércoles, **El Millón de la IA** está en el Mini Oxxo. Al escanear un producto y pagar, un vórtice lleva al jugador al foro del autocobro. Las partidas nuevas sortean dos preguntas fáciles, dos medias, dos difíciles y una última al azar sin repetir. El concurso ofrece 50:50, llamada y público. El premio se asegura en los peldaños dos y cuatro. El primer fallo, el vencimiento, el retiro o el séptimo acierto cierran la partida con un ticket. Los premios de la escalera son ficticios. El jueves, **Flow Factory** abre desde la pantalla de Pilot Room AME del mezzanine o desde la ficha de Misión 3. Sus cinco retos ofrecen hasta 100 puntos en conjunto por precisión y tiempo. El cuestionario de diez preguntas ofrece hasta 2 000 puntos y activa la espera del final. Ambas actividades abren al terminar la sesión presencial del jueves.
 
-El jueves, el correo del final llega a cada participante 15 minutos reales después de terminar el curso. Cada acierto recibido hasta las 23:59 de ese día aporta 1 punto de desempate. El viernes todos pueden empezar o continuar hasta las 23:59. La clasificación compara primero puntos de cursos y después puntos de desempate. Quienes igualen ambos valores comparten puesto.
+El jueves, el correo del final llega a cada participante 15 minutos reales después de completar el cuestionario de Misión 3. Cada acierto recibido hasta las 23:59 de ese día aporta 1 punto de desempate. El viernes todos pueden empezar o continuar hasta las 23:59. La clasificación compara primero puntos de misiones y después puntos de desempate. Quienes igualen ambos valores comparten puesto.
 
 El reloj de pruebas avanza en tiempo real y lo comparten los dispositivos conectados al mismo servidor. Cambiar de día conserva las respuestas enviadas. `npm run ensayo` empieza 30 segundos antes de que abra el curso del jueves para probar los avisos. Ambos modos usan SQLite de prueba. Con una fecha real en `EVENT_MONDAY`, el desarrollo normal usa el reloj real. Para la estación de práctica libre anterior, deja la fecha vacía y ejecuta `npm run dev -- --mode practica`.
 
@@ -91,11 +103,33 @@ El anfitrión es un ojo sin nombre que se dibuja por código en `eye.js`.
 
 **Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
 
+## Probar el multijugador en planta baja
+
+1. Arranca `npm run dev`. Abre la misma URL en dos navegadores o en una ventana normal y otra de incógnito. Registra un apodo distinto en cada sesión y elige un personaje.
+2. Entra al interior de la planta en ambas ventanas. El panel indica **2 en planta** cuando ambas están visibles. Acércate al otro avatar para ver su apodo y sus movimientos. Pulsa **1** para saludar o **2** para celebrar. En móvil usa **Saludar** y **Celebrar**.
+3. Sube al mezzanine o entra a una misión. El contador de la otra ventana baja a uno. Al volver, el mismo personaje reaparece. Si se interrumpe la red, puedes seguir explorando y la conexión se recupera automáticamente.
+
+La planta baja tiene una sala por edición. Dos pestañas con la misma cookie comparten un participante. La conexión envía apodo, personaje, posición y animación. Los correos y los puntos se gestionan por separado en la API. En desarrollo Vite sirve el WebSocket en `/api/planta`; en producción lo atiende el Worker del mismo dominio mediante `PLANT_ROOM`. Las posiciones son temporales.
+
+## Rendimiento en Galaxy A15 5G y iPhone 8
+
+La planta baja reutiliza el suelo y las paredes visibles mientras se mueve la cámara. Los jugadores cercanos usan hojas de animación móviles con ocho direcciones y los gestos del juego. Se carga una imagen por personaje a medida que aparece en pantalla. El avatar propio conserva su resolución. Las seis hojas suman 305 kB y se pueden regenerar con `node scripts/generate-peer-sheets.mjs` al cambiar el arte. El cliente táctil conserva hasta 96 fotogramas procedurales. En una planta vacía, al quedarse quieto, el fondo y el personaje se dibujan hasta 20 veces por segundo. El joystick, los escaneos y los relojes del juego siguen activos.
+
+Medición local en Chromium de escritorio con entrada táctil emulada y CPU ralentizada 4×. En cada prueba se mostraron 69 avatares simulados más el jugador, se enviaron posiciones cada 500 ms y se midieron 6,5 segundos después de calentar la escena. El coste de dibujo cubre la llamada de la planta en el hilo principal. El percentil 95 indica cuánto tardó como máximo el 95 % de los cuadros medidos.
+
+| Escena | FPS antes → después | Tiempo de dibujo, percentil 95 |
+|---|---:|---:|
+| Planta, vista 667 × 375 | 41 → 60 | 19,5 → 4,3 ms |
+| Planta, vista 800 × 360 | 43 → 60 | 16,9 → 4,1 ms |
+| Carrera con la cámara en movimiento, vista 667 × 375 | 42 → 60 | 20,1 → 4,7 ms |
+
+**Validación pendiente en los equipos físicos.** Abrir la misma edición desde Chrome en el Galaxy y Safari en el iPhone. Con los demás participantes en planta, recorrer la entrada y War Room, saludar, girar el teléfono y entrar y salir de una misión. Mantener la sesión durante el ensayo de una hora y comprobar respuesta del joystick, pausas al cruzar y recuperación tras bloquear el teléfono. Registrar por separado la red, la versión del navegador y caídas de fluidez tras calentarse el equipo.
+
 ## Publicar el piloto con avisos
 
-1. Sustituye las preguntas de muestra en `server/courses.js`. En `wrangler.jsonc`, pon la fecha real del lunes inaugural en `EVENT_MONDAY` con formato `AAAA-MM-DD`. Configura las tres horas de los cursos en `EVENT_OPENINGS`, en el orden martes, miércoles y jueves. Las configuraciones anteriores de cuatro horas siguen siendo válidas. Cada valor admite desde `15:00` hasta `16:00`.
+1. Sustituye las preguntas de muestra en `server/courses.js`. En `wrangler.jsonc`, pon la fecha real del lunes inaugural en `EVENT_MONDAY` con formato `AAAA-MM-DD`. `EVENT_OPENINGS` contiene el fin de cada curso y la apertura de su dinámica, en orden de martes a jueves (`15:00,11:00,17:00`). Las configuraciones anteriores de cuatro valores conservan las tres primeras aperturas.
 2. En la cuenta que alojará el evento, autentícate con `npx wrangler login` y crea la base con `npx wrangler d1 create anda-eventos`. Sustituye el identificador de ejemplo en `database_id` y aplica las migraciones, hasta `0005_flow_runs.sql`, antes de publicar el Worker. Aplica el esquema con `npx wrangler d1 migrations apply anda-eventos --remote`. [Comandos de D1 · Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/)
-3. Ejecuta `npm run test:pilot`, `npm run lint` y `npm run deploy:pilot`. Este último comando publica el cliente y el Worker. El aviso dentro del juego funciona en cuanto hay un calendario activo. La cookie contiene un identificador opaco. El correo queda en la base privada.
+3. Ejecuta `npm run test:pilot`, `npm run lint` y `npm run deploy:pilot`. Este último comando publica el cliente, el Worker y la migración `plant-presence-v1` que habilita la sala de planta baja. El aviso dentro del juego funciona en cuanto hay un calendario activo. La cookie contiene un identificador opaco. El correo queda en la base privada.
 4. Para habilitar avisos con la app cerrada, ejecuta `npm run push:keys`. Conserva el par de claves que se guarda en `.anda-local/vapid.json`. Configura `npx wrangler secret put VAPID_PUBLIC_KEY` y `npx wrangler secret put VAPID_PRIVATE_KEY` introduciendo cada valor cuando la herramienta lo pida. Usa `npx wrangler secret put VAPID_SUBJECT` para el contacto técnico real con prefijo `mailto:`. Para usar las claves en el ensayo local, basta con configurar ese contacto en `.env.local` y reiniciar Vite.
 5. En la URL HTTPS, comprueba el registro, la recuperación al recargar y los puntos desde dos redes. En Android, activa los avisos desde la agenda. En iPhone con iOS 16.4 o posterior, añade el juego a la pantalla de inicio, ábrelo desde su icono y activa los avisos. Cierra el juego antes de la apertura programada y verifica recepción, destino del toque y baja en ambos dispositivos. [Web Push en iOS · WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 6. El envío atiende hasta diez suscripciones por ejecución de la tarea programada, una vez por minuto. Para 70 dispositivos prevé siete tandas y mide la entrega en el ensayo. Cumplidos diez días desde las 00:00 del lunes inaugural, la tarea elimina los registros vencidos, con sus intentos y suscripciones. La exportación de premiación y el tratamiento de copias del proveedor quedan a cargo de la organización antes de usar datos reales.
