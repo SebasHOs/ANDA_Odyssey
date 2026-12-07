@@ -53,19 +53,19 @@ Con `?debug=1` la espera del final dura 10 segundos y el examen corre en un guar
 | --- | --- | --- |
 | 0 | ESPERA | Cerrar y volver pasados diez segundos |
 | 1 | CORREO | PC: escritorio con bandeja de correo. Móvil: notificación que baja desde arriba |
-| 2 | FABRICA | Arrastrar núcleos al cráneo abierto antes de que el cuerpo salga de la pantalla. La décima pieza nunca se coloca |
+| 2 | FABRICA | Instalar diez chips en los zócalos del pecho de los robots naranjas. Cada chip queda a la vista. La alarma se activa después del décimo montaje |
 | 3 | TEST_AGI | Contestar cinco preguntas, incluida la del reloj. Desde la tercera, las manos sujetan al jugador y hay menos tiempo. Fallar una para ver el fondo borroso. Al terminar, aviso de emergencia |
 | 4 | DESPERTAR | Arrastrar para mirar, bajar la vista, tocar el celular y leer el chat |
 | 5 | HACKEO | Escuchar al anfitrión pasar de maestro de ceremonias a voz corrupta y esperar la terminal |
 | 6 | FIN | Agradecimiento, la cabeza que gira y te descubre, y apagado de TV. Dura cerca de un minuto |
 
-El orden de la historia es ESPERA, CORREO, HACKEO, FABRICA, TEST_AGI, DESPERTAR y FIN. La fase y el avance (núcleos, respuestas, mensajes) se guardan en `localStorage` con la clave `anda.final.v2`. Tras recargar, un toque reactiva el audio y la escena sigue donde iba. Con teclado, Espacio toma y coloca en la fábrica, y las flechas mueven la mirada al despertar.
+El orden de la historia es ESPERA, CORREO, HACKEO, FABRICA, TEST_AGI, DESPERTAR y FIN. La fase y el avance (chips instalados, respuestas, mensajes) se guardan en `localStorage` con la clave `anda.final.v2`. Tras recargar, un toque reactiva el audio y la escena sigue donde iba. Con teclado, Espacio toma y coloca en la fábrica, y las flechas mueven la mirada al despertar.
 
 | Archivo en `src/finale/` | Contenido |
 | --- | --- |
 | `play.js` · `session.js` · `gate.js` | Máquina de estados, guardado y conexión con la agenda |
 | `desktop.js` · `eye.js` · `hack.js` | Correo, ojo del anfitrión, libreto y terminal |
-| `factory.js` | Banda, arrastre y etapas de miedo (`CROSSING`, `thoughts`, `crew`), mano (`GLOVE`), ojos LED (`EYES`) y rostros en fila (`FILE`, `ARRIVES`) |
+| `factory.js` | Banda, arrastre y etapas de miedo (`CROSSING`, `thoughts`, `crew`), mano (`GLOVE`), zócalo frontal (`SOCKET`) y rostros en fila (`FILE`, `ARRIVES`) |
 | `exam.js` · `horde.js` · `grasp.js` · `emergency.js` · `questions.js` | Test, robots, manos sobre el jugador, aviso de emergencia y preguntas. El servidor usa el mismo `questions.js` |
 | `awakening.js` · `ending.js` | Panoramas, chat y cierre |
 | `screen.js` · `audio.js` · `view.js` · `final.css` | Lienzo pixel, sonido sintetizado, DOM y estilos |
@@ -76,16 +76,14 @@ Los sprites son provisionales. Para cambiar uno, sustituye el archivo con el mis
 
 | Archivo | Tamaño | Uso y anclaje |
 | --- | --- | --- |
-| `cuerpo-vacio.png` | 105×143 | Busto en la banda con cráneo abierto. Centrado, abertura a 132 px de la base (constante `SKULL`) |
-| `cuerpo-activo.png` | 105×161 | Mismo busto cerrado y con ojos encendidos. Misma base y escala |
-| `nucleo-cerebro.png` | 47×49 | Cerebro biomecánico |
-| `mano-guante.png` | 800×780 | Cinco cuadros de 160×390, de abierta a cerrada. Fila superior: mano completa. Fila inferior: solo lo que pasa por delante del núcleo. Centro del núcleo en (50, 66) de cada cuadro |
-| `robot-trabaja-1.png` · `robot-trabaja-2.png` | 60×166 · 53×166 | Dos cuadros de espaldas, trabajando |
-| `robot-mira.png` · `robot-mira-alerta.png` | 62×168 · 69×167 | De frente, ojos azules y rojos. Pies en la base. En la fábrica, los ojos LED blancos se dibujan encima (`EYES`) |
-| `robot-amenaza.png` | 137×179 | Cuerpo entero en pose de ataque |
-| `robot-rostro.png` · `robot-rostro-alerta.png` | 124×177 · 124×174 | Busto para los bordes. Centro de la cara al 30 % de la altura |
-| `mano-cara.png` | 600×250 | Tres cuadros de 200×250, de abierta a cerrada. Palma hacia el jugador, centrada en (100, 145) |
-| `mirada.png` | 2200×216 | Once cuadros de 200×216: la cabeza gira de casi espaldas a mirar de frente. Ojos a un tercio de la altura |
+| `chip-ia.png` | 36×26 | Circuito con pines dorados. Se ve en la bandeja, en la mano y encajado en el pecho del robot |
+| `mano-guante.png` | 800×780 | Cinco cuadros de 160×390. La primera fila dibuja la mano y la segunda los dedos que sujetan el chip |
+| `robot-trabaja-1.png` · `robot-trabaja-2.png` | 110×168 · 100×168 | Vistas posteriores de los trabajadores |
+| `robot-mira.png` · `robot-mira-alerta.png` | 98×168 · 99×168 | Robot frontal con ojos cian o rojos. Los pies marcan la base. Sobre la banda, el zócalo queda a 84 px de la base |
+| `robot-amenaza.png` | 124×168 | Robot alerta con la mano extendida |
+| `robot-rostro.png` · `robot-rostro-alerta.png` | 135×140 · 125×140 | Retratos para los bordes de la pantalla |
+| `mano-cara.png` | 600×250 | Tres cuadros de 200×250 para el agarre del robot |
+| `mirada.png` | 1200×216 | Seis cuadros de 200×216. El casco gira de espaldas hasta mirar al jugador |
 | `fabrica-fondo.webp` | 760×460 | Nave oscura. Horizonte a media altura |
 | `clinica-fondo.webp` | 760×460 | Sala del test. Horizonte a media altura, cámara a 1.62 m |
 | `puerta-metal.webp` | 300×420 | Hoja izquierda. La derecha se refleja |
