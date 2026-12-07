@@ -7,7 +7,7 @@
      texto en pantalla que se escribe letra a letra.
    ========================================================================== */
 
-import { registry, GROUND } from '../../characters/index.js';
+import { byId, registry, GROUND } from '../../characters/index.js';
 import { makeCanvas } from '../../graphics/canvas.js';
 import { textW, F57 } from '../../graphics/pixelFont.js';
 import { clamp, lerp } from '../../utils/math.js';
@@ -17,9 +17,9 @@ import { CineAudio } from './CineAudio.js';
 import { sat, prog, ease, easeIn, easeOut, hash, TAU, px, bez, text } from './cineUtils.js';
 import { OW, OH, FY, HX, DESKS, buildOffice, shards } from './officeSet.js';
 import {
-  DUR, OBJ_TIMES, CORE_T, CORE_COL, HERO_PULL, HERO_DUR, IMPACT, LAND, LOGO_HIT,
-  LINES, TYPE, CAPS, SYS
+  DUR, OBJ_TIMES, CORE_T, CORE_COL, HERO_PULL, HERO_DUR, IMPACT, LAND, LOGO_HIT, TYPE, SYS
 } from './timeline.js';
+import { EXTENSION, HUD_BACK, VoicePlayer } from './extended.js';
 
 export class Cinematic {
   constructor(game) {
@@ -33,11 +33,16 @@ export class Cinematic {
     if (sk) sk.onclick = () => this.finish(true);
     if (so) so.onclick = () => this.toggleSound();
     window.addEventListener('keydown', e => { if (this.active && e.key === 'Escape') this.finish(true); });
+    // precarga: voces (si existen) y decorados de los actos nuevos, antes de que empiece
+    this.voice = new VoicePlayer();
+    this.voice.probe();
+    setTimeout(() => { try { this.prepareExt(); } catch { /* se reintenta al arrancar */ } }, 600);
   }
   unlockAudio() { this.audio.unlock(); }
   toggleSound() {
     const m = !this.audio.muted;
     this.audio.setMuted(m);
+    this.voice.setMuted(m);
     this.$('cineSound').textContent = m ? '♪ Sonido: OFF' : '♪ Sonido: ON';
   }
 
@@ -47,6 +52,9 @@ export class Cinematic {
     if (!this.set) this.set = buildOffice();
     this.id = g.chars.charId;
     this.others = registry.map(c => c.id).filter(i => i !== this.id).slice(0, 3);
+    this.rest = registry.map(c => c.id).filter(i => i !== this.id && this.others.indexOf(i) < 0);
+    this.prepareExt();
+    this.buildCues();
     this.legCol = {};
     this.objs = this.makeObjects();
     const tum = g.chars.getFor(this.id, 2, 'tumble', 2);
@@ -56,13 +64,15 @@ export class Cinematic {
     this.hudShown = false;
     this.active = true; this.ending = false;
     this.t = 0; this.lastPerf = performance.now(); this.synced = false;
-    this.audio.start(0);
+    this.audio.start(this);
+    this.voice.reset();
     // fotogramas que se van a necesitar: se generan poco a poco durante el negro inicial
     this.warm = [];
     for (let f = 0; f < 4; f++) { this.warm.push([this.id, 2, 'desk', f]); this.others.forEach(o => this.warm.push([o, 2, 'desk', f])); }
     for (let f = 0; f < 2; f++) { this.warm.push([this.id, 2, 'alert', f]); this.others.forEach(o => this.warm.push([o, 2, 'alert', f])); }
     for (let f = 0; f < 4; f++) this.warm.push([this.id, 2, 'brace', f]);
     for (let f = 0; f < 8; f++) { this.warm.push([this.id, 2, 'tumble', f]); this.warm.push([this.id, 0, 'tumble', f]); }
+    this.warm = this.extWarm().concat(this.warm);          // los de los actos nuevos van primero
     const st = this.$('stage');
     st.classList.add('cine', 'cine-hud');
     this.$('cineUI').classList.add('show');
@@ -72,6 +82,7 @@ export class Cinematic {
   finish(skipped) {
     if (!this.active || this.ending) return;
     this.audio.stop();
+    this.voice.stopAll();
     if (skipped) {                                 // corte limpio: funde a negro y entrega el control
       this.ending = true;
       this.game.fade(true);
@@ -87,13 +98,19 @@ export class Cinematic {
     this.game.endIntro(!!skipped);
   }
   /* texto de ANDA: n caracteres visibles; el resto ocupa sitio (invisible) para que el panel no baile */
-  setSub(line, n) {
-    const key = line ? line + '|' + n : '';
+  setSub(line, n, who) {
+    const key = line ? line + '|' + n + '|' + (who || '') : '';
     if (key === this.subKey) return;
     this.subKey = key;
+    const el = this.$('cineSub');
+    // Quien habla: ANDA por defecto, o un miembro del equipo con el rombo de su color.
+    const tag = who ? '◆ ' : 'ANDA ▸ ';
+    if (el.dataset.who !== tag) el.dataset.who = tag;
+    if (who) el.style.setProperty('--who', byId(who).accent);
+    else el.style.removeProperty('--who');
     this.$('cineSubA').textContent = line ? line.slice(0, n) : '';
     this.$('cineSubB').textContent = line ? line.slice(n) : '';
-    this.$('cineSub').classList.toggle('show', !!line);
+    el.classList.toggle('show', !!line);
   }
   setCap(s) { if (s !== this.capKey) { this.capKey = s; const e = this.$('cineCap'); if (s) e.textContent = s; e.classList.toggle('show', !!s); } }
 
@@ -140,27 +157,28 @@ export class Cinematic {
     if (!this.active) return;
     const t = this.t = this.clock();
     if (t >= DUR) { this.finish(false); return; }
-    if (this.debugT === null && !this.ending) this.audio.pump(t);
-    for (let n = 0; n < 2 && this.warm.length; n++) { const w = this.warm.pop(); this.game.chars.getFor(w[0], w[1], w[2], w[3]); }
+    if (this.debugT === null && !this.ending) { this.audio.pump(t); this.voiceTick(t); }
+    const w0 = performance.now();                    // fotogramas pendientes: ~3 ms por cuadro como maximo
+    for (let n = 0; n < 6 && this.warm.length && (n < 2 || performance.now() - w0 < 3); n++) { const w = this.warm.pop(); this.game.chars.getFor(w[0], w[1], w[2], w[3]); }
     if (!this.ending) this.narrate(t);
     const r = this.game.renderer, ctx = r.ctx;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     this.draw(ctx, r.vw, r.vh, t);
     ctx.restore();
-    if (t > 58.4 && !this.hudShown) {                 // la interfaz regresa suavemente
+    if (t > HUD_BACK && !this.hudShown) {             // la interfaz regresa suavemente
       this.hudShown = true;
       this.$('stage').classList.remove('cine-hud');
       this.game.ui.updateHUD();
     }
   }
-  narrate(t) {
-    let sub = '', n = 0;
-    for (const [at, d, line] of LINES)               // la transmision se escribe letra a letra
-      if (t >= at && t < at + d) { sub = line; n = clamp(Math.floor((t - at) / TYPE), 1, line.length); }
-    this.setSub(sub, n);
+  narrate(t) {                                     // t global (0-180 s)
+    let sub = null, n = 0;
+    for (const s of this.subs)                       // la transmision se escribe letra a letra
+      if (t >= s.at && t < s.at + s.d) { sub = s; n = clamp(Math.floor((t - s.at) / TYPE), 1, s.line.length); }
+    this.setSub(sub ? sub.line : '', n, sub ? sub.who : null);
     let cap = '';
-    for (const [a, b, s] of CAPS) if (t >= a && t < b) cap = s;
+    for (const c of this.caps) if (t >= c.a && t < c.b) cap = c.s;
     this.setCap(cap);
   }
 
@@ -223,20 +241,24 @@ export class Cinematic {
   }
 
   /* ============================================================ DIBUJO */
-  draw(ctx, vw, vh, t) {
+  /* La cinematica original, ahora una capa mas. `lt` es el tiempo del logo cuando el
+     acto V lo sostiene para la revelacion. */
+  drawLegacy(ctx, vw, vh, t, lt) {
+    if (lt === undefined) lt = t;
+    const ft = t < 54 ? t : lt;                      // sacudidas, glitch y destellos
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
-    const amp = this.shakeAmp(t), fr = Math.floor(t * 60);
+    const amp = this.shakeAmp(ft), fr = Math.floor(t * 60);
     const shx = Math.round((hash(fr) * 2 - 1) * amp), shy = Math.round((hash(fr + 31) * 2 - 1) * amp);
     ctx.save();
     ctx.translate(shx, shy);
     if (t < IMPACT) this.sceneOffice(ctx, vw, vh, t);
     else if (t < 33) this.sceneWarp(ctx, vw, vh, t);
     else if (t < 45) this.sceneDigital(ctx, vw, vh, t);
-    else this.sceneArrival(ctx, vw, vh, t);
+    else this.sceneArrival(ctx, vw, vh, t, lt);
     ctx.restore();
-    const g = this.glitchAmt(t);
-    if (g > 0.03) this.postGlitch(ctx, vw, vh, g, t);
-    const f = this.flashAmt(t);
+    const g = this.glitchAmt(ft);
+    if (g > 0.03) this.postGlitch(ctx, vw, vh, g, ft);
+    const f = this.flashAmt(ft);
     if (f > 0.005) { ctx.fillStyle = 'rgba(235,248,255,' + f.toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (t < 2.7) {                                           // revelado inicial por bloques
       ctx.fillStyle = '#000';
@@ -699,7 +721,8 @@ export class Cinematic {
   }
 
   /* ============ ESCENAS 5–6 : ATERRIZAJE, PLANTA Y LOGO (45 – 60 s) === */
-  sceneArrival(ctx, vw, vh, t) {
+  sceneArrival(ctx, vw, vh, t, lt) {
+    if (lt === undefined) lt = t;
     const G = this.game, ent = G.entrance, L = ENTRANCE_LAYOUT, SW = ENTRANCE_SIZE.W, SH = ENTRANCE_SIZE.H, PXc = 600, PYc = 328;
     // camara final = la misma que usa el juego al empezar
     const camX = clamp(PXc - vw / 2, 0, Math.max(0, SW - vw));
@@ -824,7 +847,7 @@ export class Cinematic {
     ctx.restore();
 
     /* ---- ESCENA 6 : logo ---- */
-    if (t >= 54) this.logoScene(ctx, vw, vh, t);
+    if (lt >= 54) this.logoScene(ctx, vw, vh, lt);
   }
 
   logoScene(ctx, vw, vh, t) {
@@ -886,3 +909,7 @@ export class Cinematic {
     }
   }
 }
+
+/* La ampliacion de AI Week se vuelca sobre la clase: aporta el nuevo `draw`, que
+   reparte cada acto, y los decorados que solo usan los actos nuevos. */
+Object.assign(Cinematic.prototype, EXTENSION);

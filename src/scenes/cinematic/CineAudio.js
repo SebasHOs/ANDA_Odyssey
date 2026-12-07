@@ -4,7 +4,7 @@
    ====================================================================== */
 
 import { midi } from './cineUtils.js';
-import { buildScore } from './score.js';
+import { buildFullScore } from './extended.js';
 import { registerGain } from '../../services/audioBus.js';
 
 export class CineAudio {
@@ -44,8 +44,9 @@ export class CineAudio {
     this.muted = m;
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.03);
   }
-  start(offset) {
-    this.events = buildScore(this).sort((a, b) => a.at - b.at);
+  /** `cine` es la cinematica: la partitura necesita saber quien forma el equipo. */
+  start(cine) {
+    this.events = buildFullScore(this, cine).sort((a, b) => a.at - b.at);
     this.ei = 0;
   }
   /* alinea la partitura con el segundo t de la cinematica */

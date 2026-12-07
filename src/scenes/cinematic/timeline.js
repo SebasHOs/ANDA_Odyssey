@@ -1,7 +1,8 @@
-/* Linea de tiempo de la intro (60 s). Imagen y sonido leen los mismos tiempos,
-   por eso viven en un modulo aparte. */
+/* Linea de tiempo de la intro. Imagen y sonido leen los mismos tiempos, por eso viven
+   en un modulo aparte. Los segundos de aqui son los de la cinematica original de 60 s;
+   la ampliacion de AI Week (extended.js) los reubica dentro de sus 180 s. */
 
-export const DUR = 60;
+export const DUR = 180;        // duracion total con la ampliacion (la original: 60 s)
 
 /* tiempos compartidos entre imagen y sonido */
 export const OBJ_TIMES = [[20.4, 1.2], [21.6, 1.1], [22.6, 1.0], [22.95, 1.0], [23.3, 1.0], [23.9, 0.9], [24.3, 0.9], [24.6, 0.9],

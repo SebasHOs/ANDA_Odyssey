@@ -55,6 +55,30 @@ reabre desde **⌂ Menú principal** en la barra de herramientas.
 
 Tras la pantalla de carga se reproduce la cinemática del logo (`src/scenes/intro/LogoIntro.js`, unos 13 s con música chiptune sintetizada con Web Audio). **▶ Iniciar** la arranca con sonido; en **PRESS START** se cierra con Enter, Espacio, E o un toque, y **Saltar** o Esc la interrumpen antes. Con `prefers-reduced-motion` no se muestra. Está adaptada de la página independiente `Anda-AI-Odyssey-Intro.html`; el logo vive en `src/assets/images/intro-logo.webp`.
 
+## Cinemática de introducción · 180 s
+
+La intro larga de la AI Week vive en `src/scenes/cinematic/`. La original de 60 s no se
+tocó: se reproduce dentro de una línea de tiempo global de tres minutos, y lo nuevo
+—`extended.js`— se vuelca sobre la clase con `Object.assign(Cinematic.prototype, …)`.
+
+| | Acto | |
+| --- | --- | --- |
+| 0:00–0:35 | Del espacio a HARMAN AME B3 | nuevo |
+| 0:35–1:20 | Oficina, absorción, túnel y universo digital | la original, 0–45 s |
+| 1:20–1:58 | Aparición del equipo | nuevo |
+| 1:58–2:33 | Un mundo por descubrir | nuevo |
+| 2:33–3:00 | Llegada a la planta y gran revelación | la original, 45–60 s |
+
+Sigue siendo **determinista**: cada fotograma es función pura del segundo `T`, así que
+saltar a cualquier instante da siempre la misma imagen. El botón **Saltar** y `Esc` la
+interrumpen en cualquier momento, y al terminar devuelve el control sola.
+
+Cada miembro del equipo habla con su propio rótulo y el color de su personaje; el resto
+lo dice ANDA. **Las voces son opcionales**: si algún día se dejan archivos mp3 en
+`public/assets/vo/` se reproducen solos, y mientras no existan la narración se queda como
+texto en pantalla, que es como se juega hoy. Toda la música sigue sintetizada con Web
+Audio.
+
 ## Probar el final
 
 En la agenda del jueves, termina las diez preguntas del curso. Puedes cerrar la pestaña y regresar en el mismo navegador. Al cumplirse los 15 minutos, el escritorio recibe un correo y el teléfono muestra una notificación simulada dentro del juego. El aviso de correo permite seguir explorando. Después de 15 segundos de caminata efectiva, una flecha indica el recorrido. En planta baja se puede leer el correo en el registrador del pasillo de Nóminas o al sentarse en su computadora. En el mezzanine, los 95 puestos con computadora abren el mensaje al sentarse. El viernes también hay acceso para quien no hizo el curso. El examen guarda los intentos en el servidor. Las dos primeras preguntas dan 60 segundos y las siguientes 25, 20 y 18 (`FINAL_SECONDS` en `questions.js`).
