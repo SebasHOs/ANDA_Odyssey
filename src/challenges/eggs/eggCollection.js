@@ -1,4 +1,4 @@
-/* EASTER EGGS · la vista de la colección: dieciocho huecos, los encontrados con su
+/* EASTER EGGS · la vista de la colección: un hueco por secreto, los encontrados con su
    objeto y los pendientes como silueta. Es el único sitio donde se ve cuántos secretos
    lleva el jugador: vive en la sección Easter Eggs del menú principal, nunca sobre la
    partida.
@@ -99,6 +99,6 @@ export function collectionView(host, state) {
     grid.querySelector('.egg-cell.on')?.classList.add('sel');
   } else {
     detail.innerHTML = '<b>Todavía no encontraste ninguno</b>' +
-      '<p>Hay dieciocho secretos repartidos por la planta. Nadie te va a decir dónde.</p>';
+      '<p>Hay ' + EGGS.length + ' secretos repartidos por la planta y el Piso Pilot. Nadie te va a decir dónde.</p>';
   }
 }

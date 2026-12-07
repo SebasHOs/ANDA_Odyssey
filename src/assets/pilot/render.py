@@ -1,4 +1,6 @@
-"""Exporta el Piso Pilot v4 y sus colisiones junto a este archivo. Requiere Pillow y NumPy."""
+"""Exporta el Piso Pilot v4 y sus colisiones junto a este archivo. Requiere Pillow y NumPy.
+
+Uso: python src/assets/pilot/render.py  (escribe piso.webp y piso.json en esta carpeta)."""
 import json, math, random
 from pathlib import Path
 import numpy as np
@@ -37,7 +39,10 @@ SPAWN_SKETCH=dict(frame=(13,13,514,514),   # escalera en L: tramo vertical pegad
    flight_v=(30,15,152,392), winder=(30,392,152,495), flight_h=(152,392,300,495))
 # ================= CONFIG de arte (no viene del croquis) =================
 NPCS=[('lyra',76.5,226),('dante',160,198),('atlas',160,470)]; PLAYER='nova'
-NPC_SPOTS=[(160,60),(76.5,152),(76.5,226),(160,198),(160,300),(140,400),(160,470),(25,552)]   # operadores que preguntan (juego)
+# Juego: los cinco personajes del martes (Super Powers 1 a 5, un set de siete preguntas cada uno) desde la
+# escalera hacia el noroeste, y los tres secretos del piso (src/challenges/eggs/catalog.js, floor 'pilot').
+NPC_SPOTS=[(159,472),(156,338),(112,270),(72,186),(40,56)]
+EGG_SPOTS=[(33,532),(76.5,526),(95,118)]   # patito (Mantenimiento), robot (SMT), placa (R&D)
 EXTINGUISHERS=[(76,18,True),(12,92,True),(76.5,138.5,True),(165,150,False),(165,262,False),(164.5,410,False)]   # (x, y, letrero en muro al norte)
 def cut_walls(walls,doors):
     out=[]
@@ -829,7 +834,7 @@ MACH=[(b_[0],b_[1],b_[2],b_[3]+depth_of(fn)) for fn,b_,a in PLAN]
 MACH+=[(X806-14,LY0-22,lx1+4,LY1+18),(TX0-2,TY0-2,X937+14,TY1+2)]
 DOOR_PX=[(PX(dd[1]),PY(dd[3])-6,PX(dd[2]),PY(dd[3])+6) if dd[0]=='h' else (PX(dd[3])-6,PY(dd[1]),PX(dd[3])+6,PY(dd[2])) for dd in DOORS]
 KEEP=[(PX(SPAWN[0])-56,PY(SPAWN[1])-24,PX(SPAWN[0])+56,PY(SPAWN[1])+28)]+[tuple(r_) for r_ in STAIR_RECTS]
-NPCF=[(PX(x)-16,PY(y)-14,PX(x)+16,PY(y)+8) for x,y in NPC_SPOTS]+[(PX(x)-16,PY(y)-14,PX(x)+16,PY(y)+8) for c,x,y in NPCS]
+NPCF=[(PX(x)-16,PY(y)-14,PX(x)+16,PY(y)+8) for x,y in NPC_SPOTS]+[(PX(x)-14,PY(y)-14,PX(x)+14,PY(y)+10) for x,y in EGG_SPOTS]+[(PX(x)-16,PY(y)-14,PX(x)+16,PY(y)+8) for c,x,y in NPCS]
 EXTR=[(PX(ex)-14,PY(ey)-66,PX(ex)+16,PY(ey)+14) for ex,ey,sg in EXTINGUISHERS]
 WALLR=[wall_rect(w,12) for w in WALLS]
 _fl=font(15); LABELR=[]

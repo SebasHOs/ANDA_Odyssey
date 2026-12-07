@@ -1,4 +1,4 @@
-/* EASTER EGGS · dieciocho secretos repartidos por la planta.
+/* EASTER EGGS · veintidós secretos repartidos por la planta y el Piso Pilot.
 
    Qué decide el servidor y qué decide esta clase:
      · el servidor guarda cada hallazgo, decide cuánto paga (5 puntos dentro de los dos
@@ -202,7 +202,7 @@ export class Eggs {
   }
   /** Chispas en el propio escenario, con el sistema de partículas de la escena. */
   sparkleWorld(egg, game) {
-    if (settings.reduceMotion || !egg.at) return;
+    if (settings.reduceMotion || !egg.at || egg.floor) return;   // el Piso Pilot no usa el plano
     const scene = game?.interior;
     scene?.spawnParticles(egg.at[0] * SCALE, (egg.at[1] - 2) * SCALE, 16, '#F7C13B', 70, 1);
   }

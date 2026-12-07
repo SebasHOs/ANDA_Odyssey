@@ -1,18 +1,22 @@
 import map from '../assets/pilot/piso.json';
 import floorUrl from '../assets/pilot/piso.webp';
-import { ANIMS, GROUND } from '../characters/index.js';
+import { ANIMS, GROUND, registry } from '../characters/index.js';
 import { InteriorCollision } from '../scenes/interior/InteriorCollision.js';
 import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 import { drawPilotDoor, spiralCrossing } from '../graphics/pilotDoor.js';
 import { courseRequest } from '../services/courseSession.js';
 import { CFG } from '../config/gameConfig.js';
 import { PilotRoute, visitOrder } from './pilotRoute.js';
+import { PILOT_SETS, SET_SIZE, stationOf } from './pilotSets.js';
 import { TuesdayQuiz } from '../ui/TuesdayQuiz.js';
+import { PilotIntro } from '../ui/PilotIntro.js';
+import { PILOT_EGGS, actionOf } from '../challenges/eggs/catalog.js';
+import { eggSprite } from '../challenges/eggs/eggSprites.js';
+import { settings } from '../services/settings.js';
 
-// Orden del recorrido desde el descanso sur. Las estaciones 4 y 8 atienden dos preguntas.
-const stationForQuestion = [0,1,2,3,3,4,5,6,7,7];
-const practiceStations = [...stationForQuestion,0,1,2,4,5];
-const characters = ['atlas','iris','magnus','lyra','dante','nova','iris','atlas'];
+// Cinco personajes desde el descanso sur hacia el noroeste; cada uno atiende las siete preguntas de su set.
+const stationForQuestion = Array.from({ length: PILOT_SETS.length * SET_SIZE }, (_,i) => stationOf(i));
+const practiceStations = stationForQuestion;
 const directions = ['este','sureste','sur','suroeste','oeste','noroeste','norte','noreste'];
 const resumeKey = 'anda.pilot.room';
 const inside = ([l,t,r,b], x, y) => x>=l && x<=r && y>=t && y<=b;
@@ -20,12 +24,14 @@ const inside = ([l,t,r,b], x, y) => x>=l && x<=r && y>=t && y<=b;
 export class PilotMode {
   constructor(game) {
     this.game = game;
-    this.npcs = visitOrder.map((id,i) => ({x:map.npcs[id][0], y:map.npcs[id][1], id:characters[i]}));
+    this.npcs = visitOrder.map(id => ({x:map.npcs[id][0], y:map.npcs[id][1], id:null}));
+    this.cast(game.chars?.charId);
     this.collision = new InteriorCollision(this);
     this.route = new PilotRoute(map,this.npcs);
     this.guide = document.getElementById('pilotGuide');
     this.guide.onclick = () => this.followGuide();
     this.quiz = new TuesdayQuiz(this);
+    this.intro = new PilotIntro(this);
     this.assignments=stationForQuestion;
     this.completed=new Set();
     this.readyAt = 0;
@@ -34,6 +40,11 @@ export class PilotMode {
     window.addEventListener('pagehide', () => {
       if (game.mode === 'pilot' && this.edition) this.remember();
     });
+  }
+  /** Los cinco personajes son los distintos del que juega, en el orden del registro. */
+  cast(playerId) {
+    const ids=registry.map(c=>c.id).filter(id=>id!==playerId);
+    this.npcs.forEach((n,i)=>{ n.id=ids[i%ids.length]; });
   }
   get nextStation() {
     if (this.pending) return this.assignments[this.pending.index];
@@ -111,7 +122,8 @@ export class PilotMode {
       if (!board.calendar) await board.refresh();
       if (g.mode!=='interior' || g.ui.challengeOpen || g.ui.selOpen) return;
       const event=board.calendar?.events.find(e=>e.id==='vision');
-      if (!event || !board.openEvent(event)) {
+      // Abre con el curso del martes y sigue abierto después para recorrer el piso y buscar sus secretos.
+      if (!event || board.now()<event.opens) {
         this.forget();
         g.ui.openChallenge('vision');
         return;
@@ -120,7 +132,7 @@ export class PilotMode {
         this.practice=practice && board.calendar.rehearsal;
         this.assignments=this.practice ? practiceStations : stationForQuestion;
         const [,response]=await Promise.all([this.preload(),courseRequest(this.apiPath(),board.calendar.edition),board.refresh()]);
-        if (!board.openEvent(event)) throw new Error('El curso del martes ya cerró.');
+        if (board.now()<event.opens) throw new Error('El curso del martes todavía no abre.');
         this.setProgress(response.progress);
         this.refreshAfter=0;
         this.guided=false;
@@ -130,6 +142,7 @@ export class PilotMode {
         this.edition=board.calendar.edition;
         const [x,y]=saved?.edition===this.edition && Boolean(saved.practice)===Boolean(this.practice) && Number.isFinite(saved.x) && Number.isFinite(saved.y) &&
           this.free(saved.x,saved.y) ? [saved.x,saved.y] : map.spawn;
+        this.cast(g.chars.charId);
         g.setMode('pilot',true);
         Object.assign(g.player,{x,y,dir:4,z:0,vz:0,speed:0,actionLock:false});
         g.player.anim.play('idle',true);
@@ -137,8 +150,8 @@ export class PilotMode {
         this.remember();
         g.ui.sceneTitle('AI WEEK · MARTES','PISO PILOT');
       });
-      g.ui.toast(this.done===this.assignments.length ? 'Recorrido completado · Salida por la escalera sur' :
-        (this.practice ? 'Práctica sin puntos · ' : '')+'Acércate a cualquier Super Powers con un rombo verde.');
+      // Mensaje de inicio: quiénes son los cinco personajes, dónde están, las reglas y los secretos.
+      if (g.mode==='pilot') this.intro.show(event);
     } catch (err) { g.ui.toast(err.message || 'No se pudo entrar al recorrido.'); }
     finally { this.entering=false; }
   }
@@ -152,6 +165,11 @@ export class PilotMode {
         else g.ui.sceneTitle('PLANTA BAJA','WAR ROOM');
       }
     });
+  }
+  /** Secreto del piso al alcance (sin reclamar y ya desbloqueado), o null. */
+  nearbyEgg({x,y}=this.game.player) {
+    const eggs=this.game.ui.eggs;
+    return PILOT_EGGS.find(e=>eggs.offers(actionOf(e.id)) && inside(e.bounds,x,y)) || null;
   }
   nearExit({x,y}=this.game.player) {
     return inside(map.exit.zone,x,y) || Math.hypot(x-map.spawn[0],y-map.spawn[1])<18;
@@ -233,7 +251,9 @@ export class PilotMode {
   onKey(key) {
     const g=this.game;
     if (!g.input.enabled) return;
-    if (key==='e' && this.nearExit()) this.exit();
+    const egg=key==='e' && this.nearbyEgg();
+    if (egg) g.ui.eggs.claim(egg.id,g);
+    else if (key==='e' && this.nearExit()) this.exit();
     else if (key===' ') { this.guided=false; g.player.jump(this); }
     else if (key==='1' || key==='2') g.player.startAction(key==='1'?'wave':'celebrate');
     else if (key==='r') { this.guided=false; this.replanAt=0; [g.player.x,g.player.y]=map.spawn; g.centerCamera(); }
@@ -243,6 +263,7 @@ export class PilotMode {
     const board=g.ui.board;
     const event=board.calendar?.events.find(e=>e.id==='vision');
     this.courseOpen=Boolean(event && board.openEvent(event));
+    g.ui.eggs.ready();
     if (board.canShow()) {
       if (g.input.down('a','d','s','w','ArrowLeft','ArrowRight','ArrowDown','ArrowUp') || p.actionLock || p.z) this.guided=false;
       const point=this.planRoute();
@@ -256,7 +277,8 @@ export class PilotMode {
       this.updateGuide(point,nearby);
       if (nearby!==-1 && this.questionAt(nearby)!==this.dismissedIndex && g.time>=this.readyAt && !this.refreshing) this.openQuestion(nearby);
       if (!this.targetPower && this.nearExit()) this.guided=false;
-      if (!g.ui.challengeOpen) g.ui.hint(this.nearExit() ? '<kbd>E</kbd> · Salir a War Room' : '');
+      const egg=this.nearbyEgg();
+      if (!g.ui.challengeOpen) g.ui.hint(egg ? '<kbd>E</kbd> · '+egg.prompt : this.nearExit() ? '<kbd>E</kbd> · Salir a War Room' : '');
     } else {
       this.guide.hidden=true; this.guided=false;
     }
@@ -285,9 +307,13 @@ export class PilotMode {
     if (width>0 && height>0) ctx.drawImage(this.image,sx*tx,sy*ty,width*tx,height*ty,sx-ox,sy-oy,width,height);
     drawPilotDoor(ctx,map.spawn[0]-ox,map.spawn[1]-oy,-1);
     const visible=this.npcs.filter(n=>n.x>ox-55 && n.x<ox+r.vw+55 && n.y>oy-10 && n.y<oy+r.vh+155);
-    const actors=[...visible,g.player].sort((a,b)=>a.y-b.y);
+    // Los secretos se ven hasta que su dueño los recoge, como en la planta.
+    const eggs=PILOT_EGGS.filter(e=>g.ui.eggs.shown(e.id) && e.at[0]>ox-40 && e.at[0]<ox+r.vw+40 && e.at[1]>oy && e.at[1]<oy+r.vh+60)
+      .map(e=>({egg:e,y:e.at[1]}));
+    const actors=[...visible,...eggs,g.player].sort((a,b)=>a.y-b.y);
     for (const actor of actors) {
       if (actor===g.player) { g.drawPlayerSprite(ctx,ox,oy); continue; }
+      if (actor.egg) { this.drawEgg(ctx,actor.egg,ox,oy); continue; }
       const x=Math.round(actor.x-ox), y=Math.round(actor.y-oy);
       const active=this.courseOpen && this.questionAt(this.npcs.indexOf(actor))!==-1;
       const frame=Math.floor(g.time*ANIMS.idle.fps)%ANIMS.idle.frames;
@@ -302,5 +328,21 @@ export class PilotMode {
         ctx.restore();
       }
     }
+  }
+  drawEgg(ctx,egg,ox,oy) {
+    const [ex,ey,w,h]=egg.at, x=Math.round(ex-w/2-ox), y=Math.round(ey-h-oy);
+    const smooth=ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(eggSprite(egg.id),x,y,w,h);
+    ctx.imageSmoothingEnabled=smooth;
+    // Destello breve cada pocos segundos, como los secretos de la planta.
+    const beat=(this.game.time+(ex%7)*0.43)%3;
+    if (beat>0.6 || settings.reduceMotion) return;
+    const k=Math.sin(beat/0.6*Math.PI), cx=x+w*0.74, cy=y+h*0.22, arm=3+k*6;
+    ctx.save();
+    ctx.globalAlpha=0.95*k; ctx.fillStyle='#FFF6D8';
+    ctx.fillRect(cx-1,cy-arm,2,arm*2); ctx.fillRect(cx-arm,cy-1,arm*2,2);
+    ctx.globalAlpha=0.5*k; ctx.fillStyle='#F7C13B'; ctx.fillRect(cx-2,cy-2,4,4);
+    ctx.restore();
   }
 }

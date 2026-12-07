@@ -283,6 +283,59 @@ const DRAW = {
     box('#1b2634', 2, 8, 6, 1);
     box('#1b2634', 2, 11, 6, 1);
     box('#c0563f', 5, 6, 2, 2);                  // interruptor
+  }),
+
+  /* ------------------------------------- día 2 · Piso Pilot (se dibujan al triple) */
+  patito: () => sprite(14, 12, (box) => {
+    box(DROP, 2, 11, 11, 1);
+    box(INK, 1, 5, 11, 6);                       // cuerpo
+    box(INK, 0, 3, 3, 4);                        // cola
+    box(INK, 6, 0, 6, 6);                        // cabeza
+    box('#f6c531', 1, 4, 2, 2);
+    box('#f6c531', 2, 6, 9, 4);
+    box('#c9931c', 2, 9, 9, 1);                  // sombra del vientre
+    box('#ffe27a', 3, 6, 5, 1);
+    box('#c9931c', 4, 7, 4, 1);                  // ala
+    box('#f6c531', 7, 1, 4, 5);
+    box('#ffe27a', 7, 1, 3, 1);
+    box('#1b1a24', 9, 2, 1, 1);                  // ojo
+    box(INK, 11, 3, 3, 3);                       // pico
+    box('#f07a22', 11, 3, 2, 2);
+    box('#c25510', 11, 5, 2, 1);
+  }),
+  robot: () => sprite(12, 16, (box) => {
+    box(DROP, 1, 15, 10, 1);
+    box(INK, 5, 0, 2, 3);                        // antena
+    box('#ff5c5c', 5, 0, 2, 1);
+    box(INK, 1, 3, 10, 6);                       // cabeza
+    box('#f08a2e', 2, 4, 8, 4);
+    box('#ffb36b', 2, 4, 8, 1);
+    box('#3a4456', 3, 5, 6, 2);                  // visor
+    box('#7fe7ff', 4, 5, 1, 1);
+    box('#7fe7ff', 7, 5, 1, 1);
+    box(INK, 1, 9, 10, 5);                       // cuerpo
+    box('#d8701e', 2, 10, 8, 3);
+    box('#3a4456', 4, 10, 4, 2);                 // panel
+    box('#5cf2a0', 5, 11, 1, 1);
+    box(INK, 1, 14, 10, 1);                      // orugas
+    box('#5b6680', 2, 14, 2, 1);
+    box('#5b6680', 8, 14, 2, 1);
+  }),
+  placa: () => sprite(16, 12, (box) => {
+    box(DROP, 2, 11, 12, 1);
+    box(INK, 6, 9, 4, 2);                        // soporte
+    box('#2a3142', 7, 9, 2, 1);
+    box(INK, 0, 0, 16, 10);
+    box('#9c7417', 1, 1, 14, 8);
+    box('#e3b341', 1, 1, 13, 7);
+    box('#ffe08a', 1, 1, 13, 1);
+    box('#b8892a', 2, 4, 4, 1);                  // pistas
+    box('#b8892a', 5, 4, 1, 3);
+    box('#b8892a', 10, 6, 3, 1);
+    box('#b8892a', 10, 3, 1, 3);
+    box('#1e2230', 7, 3, 3, 3);                  // chip
+    box('#5a6378', 8, 4, 1, 1);
+    box('#ffffff', 12, 2, 1, 2);                 // brillo
   })
 };
 

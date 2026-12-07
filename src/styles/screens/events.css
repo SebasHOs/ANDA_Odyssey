@@ -26,6 +26,28 @@ body.registering #app header,body.registering #app footer,body.registering #play
 #powerQuestion section{display:grid;gap:6px;margin-top:5px}
 @media (orientation:portrait){#powerQuestion{width:calc(100% - 16px);max-height:62vh}}
 .boardTop{display:flex;align-items:center;justify-content:space-between;gap:15px}
+/* Piso Pilot: mensaje de inicio con los cinco personajes, dónde encontrarlos y los secretos */
+#pilotIntro{position:fixed;inset:0;margin:auto;width:min(600px,94vw);max-height:90dvh;overflow:auto;
+  padding:clamp(14px,2.6vw,24px);border:2px solid #78d4b2;background:var(--brk),#0b1c2bf7;color:var(--txt);
+  box-shadow:0 10px 40px #04131edb;overscroll-behavior:contain;touch-action:pan-y}
+#pilotIntro::backdrop{background:rgba(2,6,14,.55)}
+#pilotIntro h2{color:#a1f5cc}
+#pilotIntro .pilotEyebrow{font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--acc2);margin-top:2px}
+#pilotIntro section{display:grid;gap:8px;margin-top:8px}
+#pilotIntro section > p{font-size:14px;line-height:1.5}
+#pilotIntro b{color:#fff}
+.pilotCast{list-style:none;display:grid;gap:4px;padding:0}
+.pilotCast li{display:grid;grid-template-columns:24px auto 1fr auto;gap:0 10px;align-items:baseline;padding:4px 9px;
+  line-height:1.3;border:1px solid var(--line);background:rgba(10,24,48,.6)}
+.pilotCast .n{grid-row:span 2;align-self:center;display:grid;place-items:center;width:24px;height:24px;
+  font:700 12px var(--mono);color:#081226;background:#78d4b2}
+.pilotCast b{font:700 12px var(--mono);letter-spacing:.06em}
+.pilotCast .t{font-size:13px}
+.pilotCast small{grid-column:2 / 4;font-size:11.5px;color:var(--dim)}
+.pilotCast em{grid-row:1 / 3;grid-column:4;align-self:center;font:600 12px var(--mono);font-style:normal;color:#69f4ba}
+#pilotIntro .pilotStatus{padding:7px 10px;border-left:3px solid var(--acc2);background:rgba(242,193,78,.07)}
+#pilotIntro .pilotProgress{font:600 12.5px var(--mono);color:var(--hi)}
+#pilotIntro button.primary{min-height:44px;padding:9px 16px;justify-self:start;--bd:#78d4b2}
 .boardTop h2{font:700 clamp(20px,4vw,28px) var(--mono)}
 #eventBoard button,#eventNotice button{min-height:44px;padding:8px 14px;font-size:14px}
 #agendaDate,#pushInfo,#agendaMessage{font-size:14px;color:var(--hi);line-height:1.45;margin:12px 0}

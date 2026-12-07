@@ -25,11 +25,12 @@ import { CFG } from '../src/config/gameConfig.js';
 import { PilotRoute, visitOrder } from '../src/modes/pilotRoute.js';
 import { readFileSync } from 'node:fs';
 
-test('la guía del martes encuentra ocho Super Powers y la salida con la huella real del personaje', () => {
+test('la guía del martes encuentra a los cinco personajes y la salida con la huella real del personaje', () => {
   const pilotFloor=JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json',import.meta.url),'utf8'));
   assert.deepEqual([pilotFloor.W,pilotFloor.H],[1161,3746]);
   const powers=visitOrder.map(id=>({x:pilotFloor.npcs[id][0],y:pilotFloor.npcs[id][1]}));
-  assert.equal(new Set(visitOrder).size,8);
+  assert.equal(new Set(visitOrder).size,5);
+  assert.equal(pilotFloor.npcs.length,5);
   const route=new PilotRoute(pilotFloor,powers);
   const exit={x:pilotFloor.spawn[0],y:pilotFloor.spawn[1]};
   let pos=exit, length=0;

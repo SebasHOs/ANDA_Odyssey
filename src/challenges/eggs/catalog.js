@@ -1,4 +1,4 @@
-/* EASTER EGGS · los dieciocho secretos de la planta, en un solo sitio.
+/* EASTER EGGS · los veintidós secretos de la planta y del Piso Pilot, en un solo sitio.
 
    Esta lista la comparten el servidor y el cliente: el Worker la importa para saber qué
    día se desbloquea cada secreto y cuántos puntos vale, y el plano la importa para
@@ -7,7 +7,7 @@
    Reglas del evento (se validan en el servidor, nunca aquí):
      · 5 puntos si el hallazgo llega en los dos primeros minutos del día y 3 después,
        una sola vez por jugador durante toda la semana;
-     · como mucho 6 descubrimientos al día;
+     · como mucho DAILY_MAX descubrimientos al día (tantos como secretos abre el día con más);
      · los secretos de un día siguen disponibles los días siguientes.
 
    `at` es [x, y, ancho, alto]: dónde se dibuja el objeto, con (x,y) en su base.
@@ -24,8 +24,6 @@
 export const EGG_FAST = 5;
 export const EGG_SLOW = 3;
 export const FAST_MS = 120_000;
-/** Tantos como secretos nuevos abre cada día: el día 1 se pueden reclamar los siete. */
-export const DAILY_MAX = 7;
 /** Logro honorífico. No da puntos. */
 export const LEGEND = { at: 15, name: 'Explorador Legendario' };
 
@@ -161,6 +159,32 @@ export const EGGS = [
     note: 'En el escritorio de EHSS, lista para la siguiente ronda.'
   },
 
+  /* ------------------------------------------------------ día 2 · Piso Pilot
+     Los tres del piso de producción del martes viven en otro escenario (floor 'pilot'):
+     `at` y `bounds` van en píxeles de su mapa (src/assets/pilot/piso.json), no del plano,
+     y `at` lleva el tamaño ya escalado. Sus lugares los reserva render.py (EGG_SPOTS). */
+  {
+    id: 'patito', day: 2, zone: 'Piso Pilot · Mantenimiento', floor: 'pilot', at: [233, 3525, 42, 36],
+    bounds: [199, 3501, 267, 3555], prompt: 'Revisar el patito',
+    name: 'Patito depurador', object: 'Patito de hule',
+    message: '¡Explicar el problema en voz alta también es depurar!',
+    note: 'Entre los anaqueles de Mantenimiento. En programación se le llama rubber duck debugging.'
+  },
+  {
+    id: 'robot', day: 2, zone: 'Piso Pilot · Líneas SMT', floor: 'pilot', at: [520, 3485, 36, 48],
+    bounds: [486, 3461, 554, 3515], prompt: 'Revisar el robot',
+    name: 'Mini robot fuera de turno', object: 'Mini robot naranja',
+    message: '¡Se escondió para saltarse la calibración!',
+    note: 'Jura que sus mediciones son perfectas. Mejor revísalas tú.'
+  },
+  {
+    id: 'placa', day: 2, zone: 'Piso Pilot · R&D', floor: 'pilot', at: [642, 793, 48, 36],
+    bounds: [608, 769, 676, 823], prompt: 'Revisar la placa',
+    name: 'Placa dorada ELIZA-66', object: 'Placa dorada ELIZA-66',
+    message: '¡Un pedazo de historia de la IA!',
+    note: 'ELIZA, uno de los primeros chatbots, nació en el MIT en 1966.'
+  },
+
   /* ----------------------------------------------------------------- día 5 */
   {
     id: 'frituras', day: 5, zone: 'Mini Oxxo', at: [876, 908, 14, 17],
@@ -181,11 +205,15 @@ export const EGGS = [
 /** No hay cupo artificial: todos se pueden llegar a encontrar. Sale de la lista para
     que añadir un secreto no deje el tope corto. */
 export const TOTAL_MAX = EGGS.length;
+/** Tantos como secretos nuevos abre el día con más (el martes, con los del Piso Pilot). */
+export const DAILY_MAX = Math.max(...[1, 2, 3, 4, 5].map((d) => EGGS.filter((e) => e.day === d).length));
 
 /** Secreto por identificador, o null. */
 export const eggById = (id) => EGGS.find((e) => e.id === id) || null;
 /** Secreto al que corresponde una acción del plano ('egg-pcb'), o null. */
 export const eggOfAction = (actionId) =>
   typeof actionId === 'string' && actionId.startsWith('egg-') ? eggById(actionId.slice(4)) : null;
-/** Los que tienen objeto dibujado en el escenario. */
-export const PLACED = EGGS.filter((e) => e.at);
+/** Los que tienen objeto dibujado en el plano de la planta baja. */
+export const PLACED = EGGS.filter((e) => e.at && !e.floor);
+/** Los del Piso Pilot, que dibuja y atiende PilotMode. */
+export const PILOT_EGGS = EGGS.filter((e) => e.floor === 'pilot');

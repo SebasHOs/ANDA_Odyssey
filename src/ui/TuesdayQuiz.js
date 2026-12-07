@@ -1,5 +1,6 @@
 import { beginReplay, courseRequest, pauseQuestion } from '../services/courseSession.js';
 import { courseResult } from './courseResult.js';
+import { PILOT_SETS, SET_SIZE, stationOf } from '../modes/pilotSets.js';
 
 function node(tag,text) {
   const el=document.createElement(tag);
@@ -46,6 +47,8 @@ export class TuesdayQuiz {
       clearTimeout(this.timer);
       this.serial++;
       pilot.game.ui.closeChallenge();
+      // Respiro antes de que el mismo personaje abra su siguiente pregunta: da tiempo a alejarse.
+      pilot.readyAt=Math.max(pilot.readyAt,pilot.game.time+1.5);
     });
   }
   leave() {
@@ -57,7 +60,7 @@ export class TuesdayQuiz {
   }
   async open(index,station) {
     this.index=index;
-    this.dialog.querySelector('h2').textContent='Super Powers '+(station+1);
+    this.dialog.querySelector('h2').textContent='Super Powers '+(station+1)+' · '+PILOT_SETS[station].title;
     this.body.replaceChildren(node('p','Abriendo pregunta…'));
     this.dialog.showModal();
     await this.request('start');
@@ -92,7 +95,8 @@ export class TuesdayQuiz {
         title.tabIndex=-1;
         const clock=node('small',''), bar=document.createElement('progress');
         bar.max=20;bar.className='quizTime';bar.setAttribute('aria-label','Tiempo restante');
-        const count=(p.practice || s.practice ? 'Práctica · ' : '')+'Pregunta '+(s.done+1)+' de '+p.assignments.length;
+        const count=(p.practice || s.practice ? 'Práctica · ' : '')+'Pregunta '+(index%SET_SIZE+1)+' de '+SET_SIZE+
+          ' de este personaje · '+(s.done+1)+' de '+p.assignments.length+' del curso';
         this.body.replaceChildren(node('p',count),title,clock,bar,quizOptions(q.options,i=>this.request('answer',i)));
         const exit=node('button','Salir a Planta');
         exit.onclick=()=>{this.leave();this.dialog.close();p.exit();};
@@ -124,7 +128,7 @@ export class TuesdayQuiz {
         this.body.replaceChildren(node('h3',last.expired ? 'Tiempo terminado' : 'Respuesta incorrecta'),
           node('p','Respuesta correcta: '+last.answer),node('p',last.explanation || ''),back,exit);
       } else {
-        this.body.replaceChildren(node('p',q ? 'Hay una pregunta en curso en Super Powers '+(p.assignments[q.index]+1)+'.' : 'Esta pregunta ya está resuelta.'),back,exit);
+        this.body.replaceChildren(node('p',q ? 'Hay una pregunta en curso en Super Powers '+(stationOf(q.index)+1)+'.' : 'Esta pregunta ya está resuelta.'),back,exit);
       }
     } catch (err) {
       if (seq!==this.serial || !this.dialog.open) return;

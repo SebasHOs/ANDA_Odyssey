@@ -4,7 +4,7 @@
    secreto de un día posterior no se pueda reclamar antes y que todo llegue a la
    clasificación. El cronómetro de la ventana rápida tampoco se reinicia recargando.
 
-   También se comprueba el escenario: que los diecinueve estén repartidos como pide el
+   También se comprueba el escenario: que los veintidós estén repartidos como pide el
    calendario, que ningún objeto cierre el paso y que ninguna acción pise un asiento. */
 
 import test from 'node:test';
@@ -15,6 +15,9 @@ import { DAILY_MAX, EGGS, EGG_FAST, EGG_SLOW, FAST_MS, TOTAL_MAX, actionOf } fro
 import { GROUND_FLOOR, SCALE, contains } from '../src/scenes/interior/interiorMap.js';
 import { InteriorScene } from '../src/scenes/interior/InteriorScene.js';
 import { MEZZANINE } from '../src/scenes/interior/mezzanineMap.js';
+import { PILOT_EGGS } from '../src/challenges/eggs/catalog.js';
+import { PilotRoute } from '../src/modes/pilotRoute.js';
+import { readFileSync } from 'node:fs';
 
 const monday = '2026-12-07';
 /** Media mañana de cada día de la semana del evento, en la hora de la sede. */
@@ -168,18 +171,18 @@ test('todos se pueden llegar a encontrar repartidos por la semana', async () => 
   assert.equal(puesto.points, EGGS.length * EGG_FAST);
 });
 
-test('los diecinueve secretos están repartidos por las dos plantas sin estorbar', () => {
-  assert.equal(EGGS.length, 19);
-  assert.equal(new Set(EGGS.map((e) => e.id)).size, 19);
+test('los veintidós secretos están repartidos por las dos plantas y el Piso Pilot sin estorbar', () => {
+  assert.equal(EGGS.length, 22);
+  assert.equal(new Set(EGGS.map((e) => e.id)).size, 22);
   const perDay = [1, 2, 3, 4, 5].map((d) => EGGS.filter((e) => e.day === d).length);
-  assert.deepEqual(perDay, [7, 6, 2, 2, 2]);
-  assert.equal(DAILY_MAX, 7);   // los siete que abre el día 1
+  assert.deepEqual(perDay, [7, 9, 2, 2, 2]);
+  assert.equal(DAILY_MAX, 9);   // los nueve que abre el martes, con los tres del Piso Pilot
   assert.equal(TOTAL_MAX, EGGS.length);
 
   const scene = new InteriorScene();
   const fixtures = GROUND_FLOOR.fixtures.filter((f) => f.kind.startsWith('egg-'));
   // Los tres del comedor y el ANDA team usan escenario que ya existe: no añaden mobiliario.
-  assert.equal(fixtures.length, EGGS.filter((e) => e.at).length);
+  assert.equal(fixtures.length, EGGS.filter((e) => e.at && !e.floor).length);
   assert.equal(EGGS.filter((e) => !e.at).length, 4);
   for (const f of fixtures) assert.equal(f.depth, 0, f.kind + ' no puede cerrar el paso');
 
@@ -223,5 +226,20 @@ test('los diecinueve secretos están repartidos por las dos plantas sin estorbar
       assert.ok(tapado < 0.1,
         self.kind + ' queda tapado por ' + other.kind + ' (' + Math.round(tapado * 100) + '%)');
     }
+  }
+});
+
+test('los tres secretos del Piso Pilot se alcanzan desde la escalera sin cerrar el paso', () => {
+  const floor = JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json', import.meta.url), 'utf8'));
+  assert.deepEqual(PILOT_EGGS.map((e) => e.id), ['patito', 'robot', 'placa']);
+  const route = new PilotRoute(floor, floor.npcs.map(([x, y]) => ({ x, y })));
+  const spawn = { x: floor.spawn[0], y: floor.spawn[1] };
+  for (const egg of PILOT_EGGS) {
+    assert.equal(egg.day, 2);
+    const [x, y] = egg.at, [l, t, r, b] = egg.bounds;
+    assert.ok(x > l && x < r && y > t && y < b, egg.id + ': el objeto queda dentro de su zona de acción');
+    assert.ok(route.free(x, y), egg.id + ' sin sitio donde plantarse');
+    const path = route.find(spawn, { x, y }, (p) => p.x >= l && p.x <= r && p.y >= t && p.y <= b);
+    assert.ok(path, egg.id + ' inalcanzable desde la escalera');
   }
 });

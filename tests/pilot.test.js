@@ -128,7 +128,7 @@ test('Copilot conserva el primer intento y calcula el bono incluso si el cierre 
     const cookie=await register(delay,open), fields={edition:monday,index:0};
     const post=async (action,now,extra={})=>(await (await call('events/vision/'+action,now,cookie,'POST',{...fields,...extra})).json()).progress;
     const started=await post('start',open);
-    assert.equal(started.question.title,'¿Qué es la Inteligencia Artificial?');
+    assert.equal(started.question.title,QUESTIONS[0].q);
     await post('start',open+1000);
     const result=await post('answer',open+delay,{choice:0});
     assert.equal(result.score,expected);
@@ -138,7 +138,7 @@ test('Copilot conserva el primer intento y calcula el bono incluso si el cierre 
   await call('events/vision/start',end-8000,cookie,'POST',data);
   const result=await (await call('events/vision/answer',end-1000,cookie,'POST',{...data,choice:0})).json();
   assert.equal(result.progress.score,165);
-  assert.ok(result.progress.last.explanation);
+  assert.equal(result.progress.last.answer,QUESTIONS[0].options[QUESTIONS[0].answer]);
 });
 test('el martes preserva los intentos del banco anterior', async t => {
   const {env,call,register}=fixture(t), now=thursday-2*86400000;
@@ -159,12 +159,14 @@ test('el martes preserva los intentos del banco anterior', async t => {
   const saved=await (await call('events/vision/answer',now+200,sample,'POST',{edition:monday,index:0,choice:1})).json();
   assert.equal(saved.progress.score,199);
 });
-test('las Super Powers puntúan en cualquier orden y las quince preguntas de ensayo se juegan sin alterar el puesto',async t=>{
+test('los cinco personajes puntúan en cualquier orden y las 35 preguntas de ensayo se juegan sin alterar el puesto',async t=>{
   const {call,register,env}=fixture(t), now=thursday-2*86400000;
   const cookie=await register('cuestionario',now);
   assert.equal((await call('events/vision/preview',now,cookie)).status,404);
   const post=async (action,index,extra={})=>(await (await call('events/vision/'+action,now+index,cookie,'POST',{edition:monday,index,...extra})).json()).progress;
-  const order=[7,8,9,1,3,4,2,5,0,6];
+  // Del último personaje al primero, cada uno con sus siete preguntas.
+  const order=[4,3,2,1,0].flatMap(set=>Array.from({length:7},(_,k)=>set*7+k));
+  assert.equal(QUESTIONS.length,35);
   for (const [move,i] of order.entries()) {
     const q=QUESTIONS[i];
     const {question}=await post('start',i);
@@ -175,7 +177,7 @@ test('las Super Powers puntúan en cualquier orden y las quince preguntas de ens
     assert.equal(result.last.explanation,q.explain);
     assert.deepEqual([...result.completed].sort(),order.slice(0,move+1).sort());
     assert.equal(result.last.index,i);
-    assert.equal(result.perfect,move===9);
+    assert.equal(result.perfect,move===order.length-1);
   }
   env.REHEARSAL=true;
   const sim=await register('ensayo',now);

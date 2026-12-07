@@ -1,8 +1,8 @@
 // La guía calcula una ruta sobre el mismo suelo y con los mismos pies que el jugador.
 // Cada enlace representa un paso completo entre dos nodos, incluidas las esquinas de los muebles.
 const STEP = 16;
-// Salida por el pasillo este, vuelta por el central y última parada junto a la escalera.
-export const visitOrder = [6,5,4,3,0,1,2,7];
+// Los cinco personajes de piso.json ya están en orden de set: del descanso sur hacia el noroeste.
+export const visitOrder = [0,1,2,3,4];
 
 function blocksSegment([l,t,r,b], a, z) {
   const dx=z.x-a.x, dy=z.y-a.y;

@@ -3,8 +3,9 @@ import { QUESTIONS } from './tuesdayQuestions.js';
 const pilotQuestions = QUESTIONS.map(({q,options,answer,explain}) => [q,options,answer,explain]);
 
 export const courses = {
+  // Martes · Piso Pilot: 35 preguntas, siete por cada uno de los cinco personajes. La práctica usa las mismas.
   'pilot-practice': { title: 'Práctica del Piso Pilot', questions: pilotQuestions },
-  pilot: { title: 'Introducción a la IA y Copilot', questions: pilotQuestions.slice(0,10) },
+  pilot: { title: 'Introducción a la IA y Copilot', questions: pilotQuestions },
   // Las partidas ya empezadas conservan el orden de su banco.
   copilot: { title: 'Introducción a la IA y Copilot', questions: [
     ['¿Qué caracteriza a un sistema de IA?', ['El uso de una pantalla táctil', 'Aprender patrones o inferir a partir de datos', 'El tamaño de su base de datos', 'Su conexión a internet'], 1, 'La IA usa los datos para reconocer patrones o hacer inferencias.'],

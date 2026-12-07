@@ -17,9 +17,9 @@ npm ci
 npm run dev          # abre http://localhost:5173
 ```
 
-En el ensayo local, **`npm run martes`** abre el Piso Pilot después del registro y de elegir personaje. En el evento se entra por las flechas al oeste de War Room con **E** o **Acción**. Dentro del mapa detallado puedes visitar las ocho **Super Powers** en cualquier orden. Acércate a un rombo verde y la pregunta se abrirá junto al mapa. Puedes caminar con teclado o joystick, o pulsar **Seguir ruta** para ir a una estación sugerida. La salida está junto a la escalera sur.
+En el ensayo local, **`npm run martes`** abre el Piso Pilot después del registro y de elegir personaje. En el evento se entra por las flechas al oeste de War Room con **E** o **Acción**, desde que abre el curso del martes; después de las 22:00 se puede seguir entrando para recorrer el piso y buscar sus secretos. Al entrar aparece un **mensaje de inicio** con los cinco personajes, el set de cada uno, dónde encontrarlos, las reglas y los secretos. Los personajes (las **Super Powers**) son los cinco distintos del que juega y se visitan en cualquier orden. Acércate a un rombo verde y la pregunta se abrirá junto al mapa. Puedes caminar con teclado o joystick, o pulsar **Seguir ruta** para ir al siguiente. La salida está junto a la escalera sur.
 
-Las partidas nuevas usan diez preguntas del banco original de `server/tuesdayQuestions.js`. Las estaciones 4 y 8 tienen dos cada una. Cada pregunta empieza con 20 segundos al encontrar al personaje. Un acierto te devuelve al mismo lugar. Cuando te equivocas o vence el plazo, puedes leer la explicación y cerrar el diálogo. Las respuestas resueltas se guardan por estación. El enlace local `/?prueba=cuestionario` permite ensayar las quince preguntas sin sumar puntos, con la misma interacción en el mapa.
+El curso tiene **35 preguntas en cinco sets de siete** (`server/tuesdayQuestions.js`): el set 1 lo atiende el primer personaje, el 2 el segundo, etc. Los títulos de los sets y sus ubicaciones están en `src/modes/pilotSets.js`, y los puntos de los personajes y de los secretos en `src/assets/pilot/render.py` (`NPC_SPOTS`, `EGG_SPOTS`), que regenera `piso.webp` y `piso.json`. Dentro de un set las preguntas van en orden. Cada pregunta empieza con 20 segundos al encontrar al personaje. Un acierto te devuelve al mismo lugar y la siguiente se abre tras un momento. Cuando te equivocas o vence el plazo, ves la respuesta correcta y puedes cerrar el diálogo. El enlace local `/?prueba=cuestionario` permite ensayar las 35 preguntas sin sumar puntos, con la misma interacción en el mapa.
 
 Con `npm run dev` y el calendario vacío, **Agenda → Simulador de la semana** permite elegir un día y una hora de Ciudad de México. El lunes hay práctica de bienvenida. Los tres cursos cierran a las 22:00. Cada pregunta da 20 segundos. Un acierto suma 100 puntos más un bono lineal de hasta 100 por rapidez. A los 5, 10 y 15 segundos da 175, 150 y 125 puntos. Un error o una respuesta recibida a los 20 segundos da cero. La insignia requiere acertar todas a la primera.
 
@@ -200,7 +200,7 @@ ajustes. Las pruebas están en `tests/reto01.test.js`.
 
 ## Easter eggs · secretos de la planta
 
-Diecinueve secretos escondidos por los escenarios que ya existen. Nadie dice dónde están:
+Veintidós secretos escondidos por los escenarios que ya existen; tres de ellos (un patito de hule, un mini robot y una placa dorada) están en el Piso Pilot. Nadie dice dónde están:
 no hay marcador flotante ni pista en el mapa, sólo el aviso de interacción cuando se
 tienen delante. Se descubren explorando y no estorban a ninguna misión.
 
@@ -209,9 +209,9 @@ tienen delante. Se descubren explorando y no estorban a ninguna misión.
 | | |
 | --- | --- |
 | Recompensa | **5 puntos** si el hallazgo llega en los **dos primeros minutos** de juego de ese día y **3** después. Una sola vez por jugador en toda la semana |
-| Límite diario | **7** descubrimientos, los que abre el día 1 |
-| Límite de la semana | ninguno: los 19 se pueden llegar a encontrar |
-| Desbloqueo | 7 el día 1, 6 el día 2 y 2 cada día restante |
+| Límite diario | **9** descubrimientos, los que abre el día 2 (el más grande) |
+| Límite de la semana | ninguno: los 22 se pueden llegar a encontrar |
+| Desbloqueo | 7 el día 1, 9 el día 2 (6 en la planta y 3 en el Piso Pilot) y 2 cada día restante |
 | Lo no encontrado | sigue disponible los días siguientes |
 | Vidas | no se descuentan |
 
@@ -226,19 +226,19 @@ arranca en el **primer contacto del jugador con los secretos ese día** y se gua
 es la única lista. Al colocar un objeto, su base (`at`) tiene que quedar **por debajo** de
 la del mueble en el que se apoya: el escenario se pinta de norte a sur y uno con la base
 más alta que la mesa se dibuja antes que ella y queda tapado. `tests/eggs.test.js` lo
-comprueba para los quince. La comparten el Worker —para saber el día y los puntos— y el plano
+comprueba para los de la planta. Los tres del Piso Pilot (`floor: 'pilot'`) usan coordenadas de su propio mapa y los dibuja `PilotMode`. La comparten el Worker —para saber el día y los puntos— y el plano
 —para colocar los objetos y sus acciones—, así que mover un secreto ahí lo mueve en todas
 partes. Los sprites se dibujan por código en `eggSprites.js`, a tamaño real del plano.
 
 **Cuatro de ellos no añaden mobiliario:** el visitante del rincón del comedor (el mismo del
 Reto 01, no se duplica), la máquina de café, la barra de comida y el **ANDA team** —LEO,
 NOHEMI, SEBAS y JOSE, en el mezzanine—, que se descubre saludándolos. Son parte del escenario
-y se quedan donde están; simplemente dejan de dar puntos. Los otros quince son objetos que
+y se quedan donde están; simplemente dejan de dar puntos. Los otros dieciocho son objetos que
 **desaparecen sólo para quien los recoge**: los demás jugadores siguen viéndolos.
 
 **Dónde se ve el progreso.** Durante la partida **no hay contador**: lo único que aparece
 en pantalla es la tarjeta del hallazgo, en el momento de encontrarlo. Cuántos secretos
-llevas se ve sólo en el menú principal, sección *Easter Eggs*: los diecinueve huecos, los
+llevas se ve sólo en el menú principal, sección *Easter Eggs*: los veintidós huecos, los
 encontrados con su objeto y su mensaje, los pendientes como silueta y el día en que se
 desbloquean, nunca dónde están.
 
