@@ -3,6 +3,7 @@
 
 import { NO_INPUT } from '../config/gameConfig.js';
 import { ENTRANCE_LAYOUT as L } from '../scenes/entrance/layout.js';
+import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 
 export class InteriorMode {
   constructor(game) { this.game = game; this.leaving = false; }
@@ -33,6 +34,7 @@ export class InteriorMode {
   /* llega por el acceso principal, mirando al norte */
   enter() {
     const g = this.game;
+    g.interior.setFloor(GROUND_FLOOR);
     g.setMode('interior');
     g.interior.arrive(g.player);
     g.centerCamera();
@@ -68,7 +70,18 @@ export class InteriorMode {
     const sz = this.sceneSize();
     g.camera.update(dt, p, g.renderer.vw, g.renderer.vh, sz.w, sz.h);   // seguimiento suave
     g.fitCamera(sz);
-    sc.draw(g.renderer.ctx, g.camera, g);
+    if (!(g.touch && g.ui.board.millionShow && g.ui.board.root.open)) {
+      const idle = g.touch && !g.presence.peers.size && !sc.esd &&
+        (p.anim.name === 'idle' || p.anim.name === 'seated') &&
+        this.lastCameraX === g.camera.ox && this.lastCameraY === g.camera.oy &&
+        g.camera.zoom === g.zoomTarget && this.lastFloor === sc.map;
+      this.idleTime = idle ? (this.idleTime || 0) + dt : 0;
+      if (this.idleTime < 1 || g.time - this.lastPaint >= 1/20 || dt === 0) {
+        sc.draw(g.renderer.ctx, g.camera, g);
+        this.lastPaint = g.time;
+      }
+      this.lastCameraX = g.camera.ox; this.lastCameraY = g.camera.oy; this.lastFloor = sc.map;
+    }
     g.ui.updateHUD();
   }
 }

@@ -5,6 +5,8 @@
 import { registry, byId, ANIMS } from '../characters/index.js';
 import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
 import { MobileMenu } from './touch/MobileMenu.js';
+import { FlowFactoryGate } from '../levels/flowFactoryGate.js';
+import { playerName } from '../services/courseRules.js';
 import { EventBoard } from './EventBoard.js';
 import { eventApi } from '../services/eventApi.js';
 import { localStore } from '../services/storage/localStore.js';
@@ -14,16 +16,6 @@ export class UIManager {
     this.game = game;
     this.profile = game.profile;        // persistencia del jugador (local + nube)
     this.$ = id => document.getElementById(id);
-    this.worldLines = [
-      'Bienvenida a los <b>Terrenos de Entrenamiento</b>. Cada pixel de tu armadura fue reconstruido con codigo, sin una sola imagen externa.',
-      game.touch
-        ? 'Empuja el <b>joystick</b> hasta el borde para correr y mira como la capa reacciona al viento. Los botones pequenos saludan y celebran.'
-        : 'Prueba <b>Shift</b> para correr y mira como la capa reacciona al viento. El <b>1</b> saluda, el <b>2</b> celebra.',
-      game.touch
-        ? 'Si quieres estudiar tu propio diseno, abre el modo <b>Character Showcase</b> desde el menu.'
-        : 'Si quieres estudiar tu propio diseno, abre el modo <b>Character Showcase</b> desde el panel inferior.'
-    ];
-    this.dialogLines = this.worldLines;
     this.dialogIndex = 0;
     this.hintActive = false;            // hay un aviso de interaccion en pantalla?
     this.bind();
@@ -31,19 +23,19 @@ export class UIManager {
     this.bindPanel('controls', 'btnHelp', false);
     if (!game.touch) this.bindPanel('toolsDock', null, true);
     this.board = new EventBoard(this);
+    this.flowFactory = new FlowFactoryGate(this);
     if (game.touch) this.menu = new MobileMenu(game, this);   // telefono: los botones viven en el menu
   }
   bind() {
     const g = this.game;
     this.$('btnEntrance').onclick = () => g.setMode('entrance');
-    this.$('btnWorld').onclick = () => g.setMode('world');
     this.$('btnInterior').onclick = async () => {
       if (g.started && await g.loadInterior()) g.setMode('interior');
     };
     this.$('btnEvents').onclick = () => this.openChallenge();
     this.$('chBack').onclick = () => this.closeChallenge();
     this.$('regForm').onsubmit = ev => { ev.preventDefault(); this.submitName(); };
-    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante');
+    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante',false);
     this.$('btnName').onclick = () => this.askName(true);
     this.$('btnChar').onclick = () => this.openSelect();
     this.$('selStart').onclick = () => this.startAdventure();
@@ -69,7 +61,6 @@ export class UIManager {
     };
     this.$('dlgNext').onclick = () => this.nextDialog();
     this.$('dlgClose').onclick = () => this.closeDialog();
-    this.$('termClose').onclick = () => this.closeTerminal();
     // showcase
     document.querySelectorAll('#animList button').forEach(b => {
       b.onclick = () => {
@@ -122,14 +113,14 @@ export class UIManager {
     this.game.input.enabled = false;
     document.body.classList.add('registering');
     this.$('register').classList.add('show');
-    const input = this.$('regName');
-    if (!input.value) input.value = this.loadName() || '';
-    const initialName = input.value, initialEmail = this.$('regEmail').value;
+    const typed = () => ['regName', 'regEmail'].map(id => this.$(id).value).join('|');
+    if (!this.$('regName').value) this.fillName(this.loadName() || '');
+    const initial = typed();
     try {
       const {player} = await eventApi('profile');
       if (!player || this.saving || !this.$('register').classList.contains('show')) return;
-      if (input.value !== initialName || this.$('regEmail').value !== initialEmail) return;
-      input.value = player.name;
+      if (typed() !== initial) return;
+      this.fillName(player.name);
       this.$('regEmail').value = player.email;
       if (!force) this.finishRegistration(player.name);
     } catch {
@@ -137,20 +128,29 @@ export class UIManager {
       this.$('exploreOnly').hidden = false;
     }
   }
+  /* El servidor guarda nombre y apellido juntos. */
+  fillName(full) {
+    this.$('regName').value = full;
+  }
   async submitName() {
     if (this.saving || !this.$('regForm').reportValidity()) return;
     this.saving = true;
     this.$('regOk').disabled = true;
     try {
-      const {player} = await eventApi('profile','POST',{name:this.$('regName').value,email:this.$('regEmail').value});
+      const name = playerName(this.$('regName').value);
+      if (!name) { this.$('regStatus').textContent = 'Revisa el nombre y apellido.'; this.$('regName').focus(); return; }
+      const {player} = await eventApi('profile','POST',{name,email:this.$('regEmail').value});
       this.finishRegistration(player.name);
     } catch (err) {
       this.$('regStatus').textContent = err.message;
       this.$('exploreOnly').hidden = false;
     } finally { this.saving = false; this.$('regOk').disabled = false; }
   }
-  finishRegistration(name) {
+  finishRegistration(name,registered=true) {
+    this.game.presence.stop();
+    this.game.registered=registered;
     this.game.playerName = name;
+    localStore.set('alias', name);                     // lo usa el final. Solo vive en este navegador
     this.$('hudName').textContent = name;
     this.$('register').classList.remove('show');
     document.body.classList.remove('registering');
@@ -201,8 +201,10 @@ export class UIManager {
       '<ul>' + def.traits.map(t => '<li>' + t + '</li>').join('') + '</ul>';
   }
   openSelect() {
+    if (this.game.crossing) return;
     if (!this.selCanvases) this.buildSelect();
     this.pick(this.game.chars.charId);
+    this.lastSelectFrame = -1;
     this.selOpen = true;
     this.game.input.enabled = false;
     this.$('charSelect').classList.add('show');
@@ -211,23 +213,32 @@ export class UIManager {
     if (!this.selOpen) return;
     const a = ANIMS.idle;
     const f = Math.floor(time * a.fps) % a.frames;
+    if (this.lastSelectFrame === f) return;
+    this.lastSelectFrame = f;
     for (const s of this.selCanvases) {
       s.cx.clearRect(0, 0, CFG.SPR_W, CFG.SPR_H);
       s.cx.drawImage(this.game.chars.getFor(s.id, 0, 'idle', f), 0, 0);
     }
   }
   /* ----------------------- interior: desafio y rotulo de escenario ---- */
-  openChallenge(id) {
-    if (this.challengeOpen || !this.game.started || this.game.mode === 'cine' || this.selOpen) return;
+  openChallenge(id,stationQuestion=null) {
+    if (this.game.crossing || this.challengeOpen || !this.game.started || this.game.mode === 'cine' || this.selOpen) return;
     this.challengeOpen = true;
     this.game.input.enabled = false;
     this.game.input.keys = Object.create(null);
     this.hint('');
-    this.board.show(id);
+    if (stationQuestion!==null) {
+      const pilot=this.game.modes.pilot;
+      pilot.quiz.open(stationQuestion,pilot.activeStation);
+    } else this.board.show(id);
   }
   closeChallenge() {
     if (!this.challengeOpen) return;
+    this.board.leaveQuestion();
+    this.game.modes.pilot.quiz.leave();
     this.challengeOpen = false;
+    this.game.modes.pilot.activeStation = null;
+    if (this.game.modes.pilot.quiz.dialog.open) this.game.modes.pilot.quiz.dialog.close();
     if (this.board.root.open) this.board.root.close();
     this.game.input.enabled = true;
     if (this.game.interior?.challenge) this.game.interior.closeChallenge();
@@ -247,18 +258,29 @@ export class UIManager {
     if (!this.selOpen) return;
     const g = this.game;
     // la intro se muestra la primera vez (o si se pide desde el menu)
-    const intro = !!g.cine && (forceIntro === true || !this.introSeen());
+    const pilot = g.modes.pilot;
+    const first = !g.started;
+    const trial = new URLSearchParams(location.search).get('prueba');
+    const preview = first && import.meta.env.DEV && ['martes','cuestionario'].includes(trial);
+    const saved = first && pilot.savedPosition();
+    const intro = !!g.cine && (forceIntro === true || (!preview && !saved && !this.introSeen()));
     if (intro) g.cine.unlockAudio();          // el audio solo puede nacer dentro de un gesto del usuario
     this.selOpen = false;
     g.fade(true);
     this.$('charSelect').classList.remove('show');
-    setTimeout(() => {
+    setTimeout(async () => {
       const def = g.setCharacter(this.selId);
       this.saveChar(def.id);
       g.started = true;
       this.$('btnEvents').disabled = false;
       g.loadInterior();
       if (intro) g.playIntro();
+      else if (preview || saved) {
+        await pilot.toWarRoom(true);
+        g.fade(false);
+        g.input.enabled = true;
+        await pilot.enter(saved || null,preview ? trial==='cuestionario' : Boolean(saved?.practice));
+      }
       else {
         g.input.enabled = true;
         this.toast('<b>' + def.name + '</b> · ' + def.title);
@@ -268,7 +290,7 @@ export class UIManager {
   }
   replayIntro() {
     const g = this.game;
-    if (!g.cine || !g.started || g.mode === 'cine' || g.cut.phase !== 'none' || this.selOpen) return;
+    if (!g.cine || !g.started || g.mode === 'cine' || g.mode === 'pilot' || g.crossing || g.cut.phase !== 'none' || this.selOpen) return;
     g.cine.unlockAudio();
     g.input.enabled = false;
     g.fade(true);
@@ -319,13 +341,6 @@ export class UIManager {
     clearTimeout(this._tt);
     this._tt = setTimeout(() => t.classList.remove('show'), 2600);
   }
-  openDialog() {
-    this.$('dlgWho').textContent = 'Erudito de los terrenos';
-    this.dialogLines = this.worldLines;
-    this.dialogIndex = 0;
-    this.$('dlgText').innerHTML = this.dialogLines[0];
-    this.$('dialog').classList.add('show');
-  }
   nextDialog() {
     this.dialogIndex++;
     if (this.dialogIndex >= this.dialogLines.length) return this.closeDialog();
@@ -333,25 +348,13 @@ export class UIManager {
   }
   closeDialog() { this.$('dialog').classList.remove('show'); }
   dialogOpen() { return this.$('dialog').classList.contains('show'); }
-  openTerminal() {
-    const g = this.game;
-    this.$('termBody').innerHTML =
-      '<div class="row"><span>Resolucion del sprite</span><b>' + CFG.SPR_W + ' x ' + CFG.SPR_H + ' px</b></div>' +
-      '<div class="row"><span>Fotogramas en cache</span><b>' + g.chars.cache.size + '</b></div>' +
-      '<div class="row"><span>Direcciones</span><b>8 (frontal, 3/4, perfil, espalda)</b></div>' +
-      '<div class="row"><span>Animaciones</span><b>' + Object.keys(ANIMS).length + '</b></div>' +
-      '<div class="row"><span>Mapa</span><b>' + g.world.w + ' x ' + g.world.h + ' px</b></div>' +
-      '<div class="row"><span>Colisionadores</span><b>' + g.world.colliders.length + '</b></div>' +
-      '<div class="row"><span>Props en escena</span><b>' + g.world.props.length + '</b></div>' +
-      '<div class="row"><span>Escalado</span><b>nearest-neighbor x' + g.camera.zoom + '</b></div>';
-    this.$('terminalPanel').classList.add('show');
-  }
   updateHUD() {
     const g = this.game, p = g.player;
-    if (g.time < (this.nextHud || 0)) return;
+    if (!this.$('hud').open || g.time < (this.nextHud || 0)) return;
     this.nextHud = g.time + 0.2;
     this.$('hudZone').textContent = g.mode === 'interior' ? g.interior.zoneAt(p.x, p.y)
-      : g.mode === 'entrance' ? 'Exterior · Entrada' : g.mode === 'world' ? 'Jardín' : '—';
+      : g.mode === 'entrance' ? 'Exterior · Entrada' : '—';
+    if (g.mode === 'pilot') this.$('hudZone').textContent = g.modes.pilot.zone;
     this.$('hudState').textContent = p.state;
     this.$('hudDir').textContent = DIR_LABEL[DIRS[p.dir]] + ' (' + DIRS[p.dir] + ')';
     this.$('hudPos').textContent = Math.round(p.x) + ', ' + Math.round(p.y);
@@ -363,15 +366,14 @@ export class UIManager {
   /* ------------------- estado visual que el motor pide cambiar ------------------- */
   /* botones de modo y paneles propios de cada modo */
   showMode(m) {
+    if (m!=='pilot') this.game.modes.pilot.guide.hidden=true;
     this.$('btnInterior').classList.toggle('on', m === 'interior');
     this.$('btnEntrance').classList.toggle('on', m === 'entrance');
-    this.$('btnWorld').classList.toggle('on', m === 'world');
     this.$('btnShow').classList.toggle('on', m === 'showcase');
     this.$('showcaseUI').classList.toggle('show', m === 'showcase');
-    this.$('worldUI').classList.toggle('hide', m === 'showcase');
+    this.$('playUI').classList.toggle('hide', m === 'showcase');
   }
   fade(on) { this.$('fade').classList.toggle('on', on); }
-  closeTerminal() { this.$('terminalPanel').classList.remove('show'); }
   setHudCharacter(name) { this.$('hudChar').textContent = name; }
   updateShowcase(s, a) {
     this.$('showInfo').innerHTML =

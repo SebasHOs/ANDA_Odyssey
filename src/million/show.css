@@ -1,0 +1,59 @@
+#eventBoard.million-show {
+  width:min(880px,96vw); max-height:94dvh; padding:0; color:#f4eee7;
+  background:#19172a; border:2px solid #706785; box-shadow:0 10px 0 #080912,0 24px 90px #070617;
+}
+.million-show .boardTop {padding:8px 16px;background:#211c31;border-bottom:1px solid #5b536e}
+.million-show .boardTop h2 {font:700 clamp(14px,2.4vw,20px)/1.2 var(--mono);letter-spacing:.03em;color:#ffd68e}
+#eventBoard.million-show #chBack {min-width:44px;min-height:36px;padding:4px}
+.million-show #agendaDate {display:none}
+.million-show #agendaMessage:not(:empty){padding:0 16px}
+.million-show .ms-shell {display:grid;min-width:0}
+.million-show .ms-visual {position:relative;align-self:start;background:#161427;border-bottom:3px solid #49425c}
+.million-show canvas {display:block;width:100%;height:auto;image-rendering:pixelated}
+#eventBoard .ms-sound {position:absolute;right:6px;bottom:5px;min-height:32px;padding:3px 9px;
+  font:600 11px var(--mono);color:#f7e9ce;background:#141320e8;border:1px solid #766c82;clip-path:none}
+.million-show .ms-panel {display:grid;gap:11px;align-content:start;padding:clamp(14px,2.3vw,25px);min-width:0}
+.million-show .ms-panel p,.million-show .ms-panel h3 {margin:0}
+#agendaContent .ms-panel h3 {font:700 clamp(18px,2.3vw,24px)/1.25 var(--sans);letter-spacing:0;color:#fff3dd}
+#agendaContent .ms-panel p {font:400 15px/1.45 var(--sans);color:#dedbea}
+.ms-kicker,.ms-meta {font:700 12px/1.35 var(--mono);color:#ffd182;letter-spacing:.05em}
+.ms-meta {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ms-meta strong {color:#ffe8b1}.ms-clock{margin-left:auto;color:#b2e6e5;font-variant-numeric:tabular-nums}
+.ms-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#eventBoard .ms-panel button {min-height:44px;color:#eae6ef;clip-path:none;border:1px solid #5d566f;
+  background:#29263e;text-transform:none;letter-spacing:0;box-shadow:inset 0 -2px #171527}
+#eventBoard.million-show button:focus-visible,.ms-panel summary:focus-visible {outline:3px solid #bcebe6;outline-offset:-4px}
+#eventBoard .ms-panel button::before,#eventBoard .ms-panel button::after,#eventBoard .ms-sound::before,#eventBoard .ms-sound::after {display:none}
+#eventBoard .ms-panel button:hover:enabled {border-color:#e5c490}
+#eventBoard .ms-panel button:disabled {opacity:.58;cursor:default}
+#eventBoard .ms-panel .ms-primary {background:#ffd182;color:#241c2b;border-color:#ffdfa7;box-shadow:inset 0 -3px #dca559;text-align:center}
+#eventBoard .ms-option {display:flex;align-items:center;gap:12px;font:500 15px/1.32 var(--sans);padding:9px 12px}
+.ms-option b {color:#ffd182;font:700 17px var(--mono)}
+#eventBoard .ms-option[aria-pressed=true] {outline:0;border-color:#ffc76b;background:#654821;color:#fff7dd}
+.ms-tools {display:flex;gap:6px;flex-wrap:wrap}
+#eventBoard .ms-tools button {padding:5px 12px;color:#bedbdd;font-size:12px}
+#agendaContent .ms-panel details {font:500 13px/1.5 var(--mono);color:#c8c2d6;border:0;padding:0}
+.ms-panel summary {cursor:pointer;padding:5px 0}
+.ms-ticket {max-width:420px;width:100%;justify-self:center;padding:20px 23px;color:#2f2636;background:#fff0d1;
+  border-top:4px dashed #b9a48c;border-bottom:4px dashed #b9a48c;font:600 15px/1.7 var(--mono)}
+#agendaContent .ms-ticket h3,#agendaContent .ms-ticket p,.ms-ticket .ms-kicker {color:#423643}
+#agendaContent .ms-ticket strong {display:block;margin:8px 0;border-block:1px dashed #9e8c87;color:#292332;font:700 30px/1.6 var(--mono)}
+@media (max-width:580px){.ms-choices{grid-template-columns:1fr}.million-show .ms-panel{gap:9px}}
+@media (orientation:landscape) and (max-height:600px) and (min-width:590px) {
+  #eventBoard.million-show {width:96vw;max-height:96dvh}
+  .million-show .ms-shell {grid-template-columns:minmax(230px,.8fr) minmax(0,1.5fr)}
+  .million-show .ms-visual {position:sticky;top:0}
+  .million-show .ms-panel {padding:12px;gap:8px}
+  #agendaContent .ms-panel h3 {font-size:17px}
+  #eventBoard .ms-option {font-size:13px;padding:7px;gap:6px}
+}
+
+#agendaContent .ms-answer {padding:10px 13px;border-left:4px solid;font-weight:600}
+#agendaContent .ms-answer.locked {color:#ffe4a9;background:#4a3929;border-color:#efb84e}
+#agendaContent .ms-answer.right {color:#c0f9cd;background:#193b33;border-color:#70d5a1}
+#agendaContent .ms-answer.wrong {color:#ffc4bd;background:#4a2937;border-color:#e78a87}
+@media (orientation:landscape) and (max-height:600px) and (min-width:590px) {
+  .million-show .ms-visual {overflow:hidden}
+  .million-show .ms-visual canvas {width:150%;max-width:none;margin-inline:-25%}
+  #eventBoard .ms-sound {position:static;display:block;min-height:36px;margin:4px auto}
+}

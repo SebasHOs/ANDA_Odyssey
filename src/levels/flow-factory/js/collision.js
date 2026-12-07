@@ -1,10 +1,10 @@
-/* Colisiones por cajas (AABB) contra world.colliders. La usa el jardin. */
-
-import { CFG } from '../../config/gameConfig.js';
+// Huella a los pies del personaje en las coordenadas del mapa de Flow Factory.
+const PLAYER_FOOTPRINT = { w: 22, h: 12 };
 
 export class CollisionSystem {
   constructor(world) { this.world = world; }
-  hits(x, y, w, h) {
+  hits(x, y) {
+    const { w, h } = PLAYER_FOOTPRINT;
     const b = this.world.colliders;
     for (let i = 0; i < b.length; i++) {
       const c = b[i];
@@ -16,13 +16,13 @@ export class CollisionSystem {
   moveX(e, dx) {
     const nx = e.x + dx;
     if (e.z > 14) { e.x = nx; return false; }
-    if (this.hits(nx, e.y, CFG.BODY.w, CFG.BODY.h)) return true;
+    if (this.hits(nx, e.y)) return true;
     e.x = nx; return false;
   }
   moveY(e, dy) {
     const ny = e.y + dy;
     if (e.z > 14) { e.y = ny; return false; }
-    if (this.hits(e.x, ny, CFG.BODY.w, CFG.BODY.h)) return true;
+    if (this.hits(e.x, ny)) return true;
     e.y = ny; return false;
   }
 }

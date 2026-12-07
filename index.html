@@ -25,7 +25,7 @@
       <button id="btnEntrance" class="on">▣ Entrada</button>
       <button id="btnEvents" disabled>Agenda</button>
       <button id="btnInterior">▦ Interior</button>
-      <button id="btnWorld">◆ Mundo</button>
+
       <button id="btnShow">◈ Character Showcase</button>
       <button id="btnHelp" aria-controls="controls">? Controles</button>
     </div>
@@ -34,10 +34,11 @@
   <div id="stage">
     <canvas id="game"></canvas>
 
-    <div id="worldUI">
+    <div id="playUI">
       <details class="panel" id="hud">
         <summary>Panel informativo</summary>
-        <div class="row"><span>Operador</span><b id="hudName">—</b></div>
+        <div class="row"><span>Participante</span><b id="hudName">—</b></div>
+        <div class="row" id="plantPresence" hidden><span>Multijugador</span><b>Conectando…</b></div>
         <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
         <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
         <div class="row"><span>Estado</span><b id="hudState">IDLE</b></div>
@@ -67,10 +68,10 @@
           <kbd>E</kbd><span>Interactuar (con animacion)</span>
           <kbd>1</kbd><span>Saludar</span>
           <kbd>2</kbd><span>Celebrar</span>
-          <kbd>3</kbd><span>Ataque simulado</span>
-          <kbd>4</kbd><span>Animacion especial</span>
+
+
           <kbd>R</kbd><span>Restablecer posicion</span>
-          <kbd>C</kbd><span>Cambiar de modo</span>
+          <kbd>C</kbd><span>Abrir el visor de personaje o regresar</span>
           <kbd>H</kbd><span>Plegar o desplegar controles</span>
           <kbd>Rueda</kbd><span>Acercar o alejar el mapa</span>
         </div>
@@ -106,19 +107,11 @@
     <div id="showInfo"></div>
 
     <div class="panel" id="dialog">
-      <div class="who" id="dlgWho">Erudito de los terrenos</div>
+      <div class="who" id="dlgWho">Guardia de seguridad</div>
       <div id="dlgText"></div>
       <div class="acts">
         <button id="dlgClose" class="sm">Cerrar</button>
         <button id="dlgNext" class="sm on">Continuar ▸</button>
-      </div>
-    </div>
-
-    <div class="panel" id="terminalPanel">
-      <h3>Terminal de diagnostico</h3>
-      <div id="termBody"></div>
-      <div class="acts">
-        <button id="termClose" class="sm">Cerrar</button>
       </div>
     </div>
 
@@ -138,6 +131,9 @@
     </div>
 
     <div id="hint"></div>
+    <button id="pilotGuide" type="button" hidden><b aria-hidden="true">➜</b><span><strong></strong><small></small></span></button>
+    <aside id="mailNotice" hidden aria-label="Correo nuevo"><button id="mailRead"><span>Correo · AI Week</span><b>Nuevo Mensaje</b><span>Abrir transmisión →</span></button></aside>
+    <div id="mailGuide" hidden><b aria-hidden="true">➜</b><span></span></div>
     <aside id="eventNotice" hidden aria-label="Apertura de actividades">
       <strong id="noticeText" role="status"></strong>
       <button id="noticeView">Ver reto</button><button id="noticeDismiss" aria-label="Ocultar aviso">✕</button>
@@ -158,12 +154,6 @@
         </div>
         <div class="tb sm cheer" data-key="2">
           <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg><small>Celebrar</small>
-        </div>
-        <div class="tb sm atk world-only" data-key="3">
-          <svg viewBox="0 0 24 24"><path d="M4 20C7 12 12 7 20 4M20 4l-6.5.8M20 4l-.8 6.5M4 20l3.2-.6M4 20l.6-3.2"/></svg><small>Ataque</small>
-        </div>
-        <div class="tb sm spc world-only" data-key="4">
-          <svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.4 3.4M15.6 15.6L19 19M19 5l-3.4 3.4M8.4 15.6L5 19"/><circle cx="12" cy="12" r="2.2"/></svg><small>Especial</small>
         </div>
       </div>
     </div>
@@ -196,9 +186,23 @@
     <div id="sceneTitle"><div class="a"></div><div class="b"></div><div class="l"></div></div>
     <div id="fade"></div>
 
+    <dialog id="powerQuestion" aria-labelledby="powerName">
+      <div class="boardTop"><h2 id="powerName"></h2><button type="button" aria-label="Volver al piso">✕</button></div>
+      <section></section>
+    </dialog>
     <dialog id="eventBoard" aria-labelledby="agendaTitle">
       <div class="boardTop"><h2 id="agendaTitle">Agenda de la planta</h2><button id="chBack" aria-label="Cerrar agenda">✕</button></div>
       <p id="agendaDate"></p>
+      <form id="simClock" hidden>
+        <fieldset>
+          <legend>Simulador de la semana</legend>
+          <label>Día<select name="day"><option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option><option value="3">Jueves</option><option value="4">Viernes</option></select></label>
+          <label>Hora de la sede<input name="time" type="time" value="16:00" required></label>
+          <button>Probar horario</button>
+        </fieldset>
+        <small>El reloj se comparte entre los dispositivos de este ensayo.</small>
+      </form>
+      <p id="agendaStanding" hidden></p>
       <div id="agendaContent"></div>
       <p id="agendaMessage" role="status"></p>
       <div id="pushSettings"><p id="pushInfo"></p><button id="pushToggle" hidden>Activar avisos</button></div>
@@ -215,8 +219,8 @@
         <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
         <h2>HARMAN <span>AME B3</span></h2>
         <p>Tu nombre aparecerá en la planta. Usaremos tu correo solo para contactar al ganador.</p>
-        <label for="regName">Nombre del operador</label>
-        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="nickname" required>
+        <label for="regName">Nombre y apellido</label>
+        <input id="regName" type="text" maxlength="40" autocomplete="name" required>
         <label for="regEmail">Correo</label>
         <input id="regEmail" type="email" maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="email" required>
         <button id="regOk" type="submit" class="on">Guardar y continuar</button>
@@ -228,7 +232,7 @@
     <div id="charSelect">
       <div class="frame">
         <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
-        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de operador</div>
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de participante</div>
         <h2>ELIGE A TU <span>PERSONAJE</span></h2>
         <div id="selCards"></div>
         <div id="selInfo"></div>

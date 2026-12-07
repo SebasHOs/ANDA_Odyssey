@@ -36,7 +36,7 @@ kbd{background:rgba(20,44,84,.7);border:1px solid var(--line2);border-bottom-wid
 #toolsDock[open] #toolBar{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 @media(max-width:860px){#bottom{max-width:calc(100% - 28px)}#toolsDock[open] #toolBar{max-width:50vw}}
 
-/* ---------- dialogo y terminal ---------- */
+/* ---------- diálogo ---------- */
 #dialog{left:50%;transform:translateX(-50%) translateY(16px);bottom:84px;width:min(620px,88vw);
   opacity:0;pointer-events:none;transition:.2s}
 #dialog.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
@@ -44,8 +44,6 @@ kbd{background:rgba(20,44,84,.7);border:1px solid var(--line2);border-bottom-wid
 #dialog .who::before{content:'▸ ';color:var(--acc2)}
 #dlgText{line-height:1.65;color:#D6E3F8;min-height:52px;font-size:13px}
 #dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-#terminalPanel{left:50%;top:50%;transform:translate(-50%,-46%);width:min(430px,90vw);
-  opacity:0;pointer-events:none;transition:.2s}
-#terminalPanel.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
-#terminalPanel .row{padding:5px 0}
-#terminalPanel .acts{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* Una superficie opaca evita recomponer el mapa bajo el panel durante el paneo. */
+.touch .panel{background:#101e33;backdrop-filter:none}

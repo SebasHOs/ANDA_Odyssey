@@ -1,17 +1,6 @@
 import { InteriorArt } from './interiorArt.js';
-import {
-  ACTIONS,
-  AREAS,
-  ENTRY,
-  FOOTPRINT,
-  GATES,
-  OBSTACLES,
-  SCALE,
-  SEATS,
-  SIZE,
-  barrierBounds,
-  contains
-} from './interiorMap.js';
+import { GROUND_FLOOR, SCALE, barrierBounds, contains } from './interiorMap.js';
+import { MEZZANINE } from './mezzanineMap.js';
 
 const STAND = { id: 'stand', prompt: 'Levantarse' };
 const SCAN_SECONDS = 1.2;
@@ -22,23 +11,28 @@ function nearGate(gate, x, y) {
 }
 
 export class InteriorScene {
-  constructor() {
-    this.W = SIZE.w;
-    this.H = SIZE.h;
-    this.entry = { x: ENTRY[0] * SCALE, y: ENTRY[1] * SCALE };
-    this.doors = GATES.map((gate) => ({ ...gate, block: barrierBounds(gate), open: 0 }));
+  constructor(map = GROUND_FLOOR) {
     this.ready = false;
+    this.setFloor(map);
+  }
+  setFloor(map) {
+    this.map = map;
+    this.W = map.size.w;
+    this.H = map.size.h;
+    this.entry = { x: map.entry[0] * SCALE, y: map.entry[1] * SCALE };
+    this.doors = map.gates.map((gate) => ({ ...gate, block: barrierBounds(gate), open: 0 }));
     this.challenge = false;
     this.esd = null;
     this.active = null;
     this.seated = null;
     this.dust = [];
+    this.art?.setMap(map);
   }
   async load(url) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    this.art = new InteriorArt(img);
+    this.art = new InteriorArt(img, this.map);
     this.ready = true;
   }
   get locked() {
@@ -48,10 +42,11 @@ export class InteriorScene {
   zoneAt(x, y) {
     const px = x / SCALE,
       py = y / SCALE;
-    for (let i = AREAS.length - 1; i >= 0; i--) {
-      if (contains(AREAS[i].bounds, px, py)) return AREAS[i].name;
+    const areas = this.map.areas;
+    for (let i = areas.length - 1; i >= 0; i--) {
+      if (contains(areas[i].bounds, px, py)) return areas[i].name;
     }
-    return 'Pasillo de la planta';
+    return this.map.hall;
   }
 
   free(x, y) {
@@ -60,23 +55,25 @@ export class InteriorScene {
       right = (x + 8) / SCALE,
       top = (y - 4) / SCALE,
       bottom = (y + 2) / SCALE;
-    const inside = (a, b) => FOOTPRINT.some((rect) => contains(rect, a, b));
+    const inside = (a, b) => this.map.footprint.some((rect) => contains(rect, a, b));
     if (!inside(left, top) || !inside(right, top) || !inside(left, bottom) || !inside(right, bottom))
       return false;
     const intersects = ([l, t, r, b]) => left < r && right > l && top < b && bottom > t;
-    return !OBSTACLES.some(intersects) && !this.doors.some((d) => d.open < 0.92 && intersects(d.block));
+    return !this.map.obstacles.some(intersects) && !this.doors.some((d) => d.open < 0.92 && intersects(d.block));
   }
 
-  arrive(player) {
+  arrive(player, [x, y] = this.map.entry, dir = 4) {
     if (this.esd) this.esd.gate.open = 0;
     this.esd = null;
     this.seated = null;
-    player.x = this.entry.x;
-    player.y = this.entry.y;
-    player.dir = 4;
+    player.x = x * SCALE;
+    player.y = y * SCALE;
+    player.dir = dir;
     player.vx = player.vy = player.z = player.vz = 0;
     player.actionLock = false;
     player.state = 'IDLE';
+    player.speed = player.landT = 0;
+    player.anim?.play('idle', true);
     this.active = null;
   }
   closeChallenge() {
@@ -85,7 +82,7 @@ export class InteriorScene {
   nearbySeat(x, y) {
     let nearest = null,
       distanceSquared = 9 * 9;
-    for (const seat of SEATS) {
+    for (const seat of this.map.seats) {
       const [ax, ay] = seat.approach;
       const d = (x - ax) ** 2 + (y - ay) ** 2;
       if (d >= distanceSquared) continue;
@@ -146,7 +143,14 @@ export class InteriorScene {
       game.ui.hint(this.esd.progress < 1 ? 'Escaneando ESD…' : '✓ Descarga ESD correcta · Acceso autorizado', false);
       return;
     }
-    this.active = this.locked ? null : ACTIONS.find((a) => contains(a.bounds, x, y));
+    const previousAction = this.active?.id;
+    this.active = this.locked ? null : this.map.actions.find((a) => contains(a.bounds, x, y) && (a.id !== 'payroll-reader' || game.ui.board?.pendingMail()));
+    if (this.active?.id === 'pilot-door') {
+      const board = game.ui.board;
+      const event = board?.calendar?.events.find(e => e.id === 'vision');
+      if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Misión 1 · Consultar horario'};
+      else if (previousAction !== 'pilot-door') game.modes?.pilot?.preload().catch(() => {});
+    }
     if (this.seated) this.active = STAND;
     else if (reader && !this.locked && !game.player.z)
       this.active = { id: 'scan', gate: reader, prompt: 'Escanear ESD' };
@@ -159,6 +163,16 @@ export class InteriorScene {
   interact(game) {
     if (!this.active || this.locked) return;
     const p = game.player;
+    if (this.active.id === 'stairs') {
+      if (p.z || p.actionLock) return;
+      const next = this.map === GROUND_FLOOR ? MEZZANINE : GROUND_FLOOR;
+      this.setFloor(next);
+      this.arrive(p, next.landing, 2);
+      game.centerCamera();
+      game.ui.hint('');
+      game.ui.sceneTitle('HARMAN AME B3', next.title);
+      return;
+    }
     if (this.active.id === 'scan') {
       const gate = this.active.gate;
       if (p.z || p.actionLock || !nearGate(gate, p.x / SCALE, p.y / SCALE)) return;
@@ -184,20 +198,30 @@ export class InteriorScene {
       p.state = 'SENTADO';
       p.anim.play('seated', true);
       this.active = STAND;
+      if (seat.computer) game.ui.board?.readMail();
       return;
     }
     p.vx = p.vy = 0;
     p.startAction('interact');
     switch (this.active.id) {
+      case 'flow-factory':
+        game.ui.flowFactory.open(game);
+        break;
+      case 'mini-oxxo':
+        game.ui.openChallenge('datos');
+        break;
+      case 'pilot-door':
+        game.modes.pilot.enter();
+        break;
+      case 'payroll-reader':
+        game.ui.board?.readMail();
+        break;
       case 'exit':
         game.exitInterior();
         break;
       case 'd01':
         game.ui.openChallenge();
         this.challenge = Boolean(game.ui.challengeOpen);
-        break;
-      case 'stairs':
-        game.ui.toast('Escaleras al mezzanine · planta superior pendiente de apertura');
         break;
     }
   }

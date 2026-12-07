@@ -5,10 +5,12 @@
   "build": { "command": "npm run build:worker" },
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "vars": { "EVENT_MONDAY": "", "EVENT_OPENINGS": "15:00,15:00,15:00,15:00" },
+  "vars": { "EVENT_MONDAY": "", "EVENT_OPENINGS": "15:00,11:00,17:00" },
   "d1_databases": [
     { "binding": "DB", "database_name": "anda-eventos", "database_id": "00000000-0000-0000-0000-000000000001",
       "migrations_dir": "server/migrations" }
   ],
+  "durable_objects": { "bindings": [{ "name":"PLANT_ROOM", "class_name":"PlantRoom" }] },
+  "migrations": [{ "tag":"plant-presence-v1", "new_sqlite_classes":["PlantRoom"] }],
   "triggers": { "crons": ["* * * * *"] }
 }

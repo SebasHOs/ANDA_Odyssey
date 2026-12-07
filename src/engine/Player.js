@@ -65,7 +65,7 @@ export class Player {
       if (this.z <= 0) {
         this.z = 0; this.vz = 0;
         this.state = 'LAND'; this.landT = 0.14;
-        game.world.spawnParticles(this.x, this.y, 7, '#CFE0B4', 20, 0.4);
+        game[game.mode]?.spawnParticles?.(this.x, this.y, 7, '#CFE0B4', 20, 0.4);
       }
     }
 
@@ -102,11 +102,11 @@ export class Player {
     // indice de atan2 -> indice de DIRS (S,SE,E,NE,N,NW,W,SW)
     return [2, 3, 4, 5, 6, 7, 0, 1][i];
   }
-  jump(world) {
+  jump(scene) {
     if (this.z > 0 || this.actionLock) return;
     this.vz = CFG.JUMP_V;
     this.z = 0.01;
     this.anim.play('jump', true);
-    if (world && world.spawnParticles) world.spawnParticles(this.x, this.y, 6, '#D7E8BB', 16, 0.35);
+    scene?.spawnParticles?.(this.x, this.y, 6, '#D7E8BB', 16, 0.35);
   }
 }

@@ -153,6 +153,8 @@ export function addAmeWing({ H, V, place, zone, seats }) {
   for (const x of [900, 923]) place('fridge', x, 907, 22, 19, 8);
   for (const y of [853, 894]) place('lockerBank', 877.5, y, 115, 11, 5);
   place('desk', 864, 840, 31, 22, 11);
+  place('chair0', 864, 824, 9, 12, 4);
+  seats.push({id:'pc-nominas',table:'nominas',computer:true,x:864,y:822,dir:0,approach:[864,812]});
   place('cabinet', 878, 811, 12, 17, 7);
   place('plant', 826, 840, 10, 18, 5);
   place('kitchen', 894, 819, 12, 19, 10);
