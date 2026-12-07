@@ -19,6 +19,8 @@
 @import './screens/loader.css';
 @import './screens/intro.css';
 @import './screens/menu.css';
+@import './screens/reto01.css';
+@import './screens/eggs.css';
 @import './layout/footer.css';
 @import './responsive.css';
 
@@ -27,3 +29,9 @@
 @import './touch/menu.css';
 @import './touch/layout.css';
 @import './screens/events.css';
+
+/* ---------- herramientas de desarrollo ----------
+   Todo lo marcado con .dev (coordenadas, FPS, zoom, camara libre y el visor de
+   personajes) solo existe con el modo de desarrollo encendido: ?dev=1 o Ctrl+Shift+D.
+   El jugador final nunca los ve. */
+body:not(.dev) .dev { display: none !important; }

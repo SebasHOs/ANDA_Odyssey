@@ -1,5 +1,7 @@
 // Planta AME. Una unidad del plano equivale a tres píxeles de mundo.
 import { addAmeWing } from './ameWing.js';
+import { POSTS, SECRET, actionOf } from '../../challenges/reto01/layout.js';
+import { EGGS, PLACED, actionOf as eggAction } from '../../challenges/eggs/catalog.js';
 import { addProduction } from './productionMap.js';
 import { floorGeometry, obstaclesFor, SCALE, TILE } from './floorGeometry.js';
 
@@ -70,6 +72,10 @@ zone('Estación ESD de producción', [605, 758, 652, 946], 'hall');
 zone('Entrada', [781, 1046, 817, 1140], 'hall');
 addProduction({ H, V, place, zone });
 addAmeWing({ H, V, place, zone, seats: SEATS });
+/* EASTER EGGS · los objetos escondidos por la planta, con profundidad 0: decoran, se
+   pueden recoger y nunca cierran el paso. Los tres del comedor no añaden mobiliario:
+   se descubren con el visitante del rincón, la máquina de café y la barra. */
+for (const egg of PLACED) place('egg-' + egg.id, egg.at[0], egg.at[1], egg.at[2], egg.at[3], 0);
 
 export const ACTIONS = [
   { id: 'mini-oxxo', bounds: [818,913,859,932], prompt: 'Jugar El Millón de la IA' },
@@ -77,6 +83,12 @@ export const ACTIONS = [
   { id:'payroll-reader', bounds:[793,762,809,775], prompt:'Leer correo en el registrador de Nóminas' },
   { id: 'exit', bounds: [783, 1119, 815, 1140], prompt: 'Salir a la fachada' },
   { id: 'd01', bounds: [573, 398, 611, 419], prompt: 'Abrir Desafío 01' },
+  /* RETO 01 · las cinco estaciones del comedor y el rincón discreto. Cada estación
+     lleva su marcador de misión; el rincón no, para que haya que encontrarlo. */
+  ...POSTS.map((p) => ({ id: actionOf(p.id), bounds: p.bounds, prompt: 'Estación 0' + p.n + ' · ' + p.prompt })),
+  { id: 'r1-secret', bounds: SECRET.bounds, prompt: 'Saludar' },
+  /* Los secretos no llevan marcador: el aviso sólo aparece al tenerlos delante. */
+  ...EGGS.filter((e) => e.bounds).map((e) => ({ id: eggAction(e.id), bounds: e.bounds, prompt: e.prompt })),
   { id: 'stairs', bounds: [614, 1015, 628, 1042], prompt: 'Subir al mezzanine' }
 ];
 export const OBSTACLES = obstaclesFor(geometry);

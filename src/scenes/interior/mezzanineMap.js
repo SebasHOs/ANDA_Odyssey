@@ -138,5 +138,8 @@ const landing = [29, 202];
 export const MEZZANINE = {
   ...geometry, footprint, obstacles: obstaclesFor(geometry), size: { w: 516 * SCALE, h: 332 * SCALE },
   entry: landing, landing, title: 'MEZZANINE', hall: 'Pasillo del mezzanine',
-  actions: [{ id: 'flow-factory', bounds: [134,210,143,222], prompt: 'Jugar Flow Factory' }, { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' }]
+  actions: [
+    { id: 'touch-point', bounds: [134,210,143,222], prompt: 'Jugar Touch Point', beacon: true },
+    { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' }
+  ]
 };

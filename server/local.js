@@ -14,7 +14,10 @@ export function localDatabase(filename) {
     sqlite.exec(readFileSync(new URL('./migrations/0003_course_clock.sql',import.meta.url),'utf8'));
   if (!sqlite.prepare('PRAGMA table_info(attempts)').all().some(column => column.name === 'paused'))
     sqlite.exec(readFileSync(new URL('./migrations/0004_course_rounds.sql',import.meta.url),'utf8'));
-  sqlite.exec(readFileSync(new URL('./migrations/0005_flow_runs.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0007_touch_runs.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0008_reto01.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0009_eggs.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('./migrations/0010_egg_clock.sql',import.meta.url),'utf8'));
   sqlite.exec(readFileSync(new URL('./migrations/0006_menu.sql',import.meta.url),'utf8'));
   return { close: () => sqlite.close(), prepare(sql) {
     const query = sqlite.prepare(sql);

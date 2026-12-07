@@ -144,13 +144,17 @@ export class InteriorScene {
       return;
     }
     const previousAction = this.active?.id;
-    this.active = this.locked ? null : this.map.actions.find((a) => contains(a.bounds, x, y) && (a.id !== 'payroll-reader' || game.ui.board?.pendingMail()));
+    this.active = this.locked ? null : this.map.actions.find((a) => contains(a.bounds, x, y)
+      && (a.id !== 'payroll-reader' || game.ui.board?.pendingMail())
+      && (!a.id.startsWith('egg-') || game.ui.eggs?.offers(a.id)));
     if (this.active?.id === 'pilot-door') {
       const board = game.ui.board;
       const event = board?.calendar?.events.find(e => e.id === 'vision');
       if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Reto del martes · Consultar horario'};
       else if (previousAction !== 'pilot-door') game.modes?.pilot?.preload().catch(() => {});
     }
+    if (this.active?.id === 'touch-point' && game.ui.touchPoint)
+      this.active = { ...this.active, prompt: game.ui.touchPoint.label() };
     if (this.seated) this.active = STAND;
     else if (reader && !this.locked && !game.player.z)
       this.active = { id: 'scan', gate: reader, prompt: 'Escanear ESD' };
@@ -158,6 +162,8 @@ export class InteriorScene {
       const seat = this.nearbySeat(x, y);
       if (seat) this.active = { id: 'sit', seat, prompt: 'Sentarse' };
     }
+    game.ui.eggs?.ready();
+    game.ui.reto01?.tick(this.zoneAt(game.player.x, game.player.y), game, dt);
     game.ui.hint(this.active ? '<kbd>E</kbd> · ' + this.active.prompt : '');
   }
   interact(game) {
@@ -203,9 +209,17 @@ export class InteriorScene {
     }
     p.vx = p.vy = 0;
     p.startAction('interact');
+    if (this.active.id.startsWith('r1-')) {          // estaciones y rincón del Reto 01
+      game.ui.reto01?.open(game, this.active.id);
+      return;
+    }
+    if (this.active.id.startsWith('egg-')) {         // secretos escondidos por la planta
+      game.ui.eggs?.open(game, this.active.id);
+      return;
+    }
     switch (this.active.id) {
-      case 'flow-factory':
-        game.ui.flowFactory.open(game);
+      case 'touch-point':
+        game.ui.touchPoint?.open(game);
         break;
       case 'mini-oxxo':
         game.ui.openChallenge('datos');

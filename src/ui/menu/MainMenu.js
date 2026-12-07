@@ -20,8 +20,9 @@ import { charactersPanel } from './panels/charactersPanel.js';
 import { leaderboardPanel } from './panels/leaderboardPanel.js';
 import { settingsPanel } from './panels/settingsPanel.js';
 import { controlsPanel } from './panels/controlsPanel.js';
+import { eggsPanel } from './panels/eggsPanel.js';
 
-const PANELS = [charactersPanel, leaderboardPanel, settingsPanel, controlsPanel];
+const PANELS = [charactersPanel, leaderboardPanel, eggsPanel, settingsPanel, controlsPanel];
 const SCORE_REFRESH = 20_000;
 
 export class MainMenu {

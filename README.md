@@ -25,7 +25,7 @@ Con `npm run dev` y el calendario vacío, **Agenda → Simulador de la semana** 
 
 Si sales antes de consumir 10 segundos y aún no elegiste respuesta, se guarda el tiempo utilizado. Puedes volver a la misma pregunta durante el horario del curso. A partir de los 10 segundos el reloj sigue corriendo al salir. La clasificación conserva la primera partida por registro. El resumen muestra puntos y aciertos, permite repetir como práctica y ofrece **Salir a Planta**.
 
-El miércoles, **El Millón de la IA** está en el Mini Oxxo. Al escanear un producto y pagar, un vórtice lleva al jugador al foro del autocobro. Las partidas nuevas sortean dos preguntas fáciles, dos medias, dos difíciles y una última al azar sin repetir. El concurso ofrece 50:50, llamada y público. El premio se asegura en los peldaños dos y cuatro. El primer fallo, el vencimiento, el retiro o el séptimo acierto cierran la partida con un ticket. Los premios de la escalera son ficticios. El jueves, **Flow Factory** abre desde la pantalla de Pilot Room AME del mezzanine o desde la ficha del curso. Sus cinco retos ofrecen hasta 100 puntos en conjunto por precisión y tiempo. El cuestionario de diez preguntas ofrece hasta 2 000 puntos y activa la espera del final. Ambas actividades del jueves abren con el curso y cierran a las 22:00 de Ciudad de México.
+El miércoles, **El Millón de la IA** está en el Mini Oxxo. Al escanear un producto y pagar, un vórtice lleva al jugador al foro del autocobro. Las partidas nuevas sortean dos preguntas fáciles, dos medias, dos difíciles y una última al azar sin repetir. El concurso ofrece 50:50, llamada y público. El premio se asegura en los peldaños dos y cuatro. El primer fallo, el vencimiento, el retiro o el séptimo acierto cierran la partida con un ticket. Los premios de la escalera son ficticios. El jueves, **Touch Point** abre desde la consola de Pilot Room AME del mezzanine o desde la ficha del curso. Reparte hasta 100 puntos entre trivia, flujo y velocidad. El cuestionario de diez preguntas ofrece hasta 2 000 puntos y activa la espera del final. Ambas actividades del jueves abren con el curso y cierran a las 22:00 de Ciudad de México.
 
 El jueves, el correo del final llega a cada participante 15 minutos reales después de terminar el curso. Cada acierto recibido hasta las 23:59 de ese día aporta 1 punto de desempate. El viernes todos pueden empezar o continuar hasta las 23:59. La clasificación compara primero puntos de cursos y después puntos de desempate. Quienes igualen ambos valores comparten puesto.
 
@@ -43,7 +43,7 @@ la AI Week. Sus cuatro secciones viven en `src/ui/menu/panels/`:
 | **Elegir personaje** | Los seis del registro, con descripción y rasgos. Guarda en el perfil y replica en `POST /api/character` |
 | **Tablero de posiciones** | `GET /api/leaderboard`: podio, clasificación y tu fila resaltada. Sin datos de ejemplo |
 | **Ajustes** | Volumen general, música, efectos, silencio, pantalla completa y reducir animaciones (`src/services/settings.js`) |
-| **Controles** | Teclado, táctil y Flow Factory, tomados del código real |
+| **Controles** | Teclado, táctil y Touch Point, tomados del código real |
 
 El **día** sale de la fecha civil de Ciudad de México comparada con el lunes de la edición
 (`src/services/eventWeek.js`); con el calendario vacío usa la AI WEEK 2026 (7–11 de diciembre).
@@ -115,14 +115,140 @@ El anfitrión es un ojo sin nombre que se dibuja por código en `eye.js`.
 
 **Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
 
-## Flow Factory
+## Reto 01 · La primera conexión
 
-Nivel independiente del curso *Intelligent Workflow* (`src/levels/flow-factory`, con su propio README). Se entra desde la pantalla de la pared este de la Pilot Room del mezzanine y abre el jueves a las 00:00 de la sede (`levels` en `server/calendar.js`); con el calendario vacío está siempre disponible. Mientras dura, el juego queda detenido como durante el final. El nivel no guarda nada en el servidor: su resultado se conserva en el navegador (`anda.flowFactory.<edición>`). Su puntuación se prueba en `tests/flowFactory.test.js`.
+Primera misión del día 1, en el **comedor** de la planta baja, convertido en la sede de la AI
+Week: pantalla con el rótulo **AI WEEK 2026** en el muro norte, asistentes sentados que
+conversan y beben, luz de las lámparas sobre el suelo y un rótulo pintado en el pasillo.
+
+Al entrar, una breve cinemática recorre la sala, muestra el rótulo de la misión y deja al
+jugador frente a la anfitriona; se puede saltar con el botón, con `Enter` o con `Escape`, y si
+algo la atascara se salta sola a los siete segundos. Luego hay que recorrer el comedor y
+completar **cinco estaciones**, en el orden que se quiera. Dura dos o tres minutos.
+
+**Cinco interacciones distintas**, no cinco terminales iguales:
+
+| Estación | Qué es | Tema |
+| --- | --- | --- |
+| 01 | Ana, la anfitriona, junto a la puerta | Herramienta aprobada |
+| 02 | Marco, un asistente con su café | Criterio ante la IA |
+| 03 | Computadora de práctica de prompts | Prompt Master |
+| 04 | Diego, seguridad de la información | Seguridad digital |
+| 05 | Terminal central, bajo la pantalla grande | Propósito |
+
+**Marcadores de misión.** Sobre cada estación flota un rombo: **azul** mientras está
+pendiente, **dorado** cuando el jugador la tiene al alcance de la mano y **visto verde** al
+resolverla. Nunca se pinta en verde antes de responder: el estado viene del servidor.
+
+**Diálogo de RPG.** Retrato pixel art del personaje —o de la pantalla, en las estaciones que no
+son personas—, nombre, texto que se escribe letra a letra, respuestas con teclado (`↑` `↓`,
+`Enter`, `1`–`3`), con ratón o con el dedo, y animación de los puntos ganados. Mientras el
+panel está abierto el jugador no se mueve.
+
+**HUD de misión:** nombre del reto, progreso de las cinco estaciones, puntuación sobre 100,
+objetivo actual y botón de pausa. Las indicaciones de interacción son las del propio juego.
+
+**Puntuación:** 20 puntos por acierto, 100 como máximo. Fallar no resta ni quita vidas, pero
+cada estación **sólo cuenta la primera vez**. Las preguntas y sus respuestas viven en
+`server/reto01.js`: al cliente le llegan los enunciados con las opciones ya barajadas y nunca
+cuál es la correcta. El orden de las opciones es estable por participante, así que recargar no
+las cambia de sitio. Todo se guarda en `reto01_runs` y lo suma `/standing` y el tablero, así
+que recargar, salir del comedor o volver a entrar no duplica nada.
+
+**Final.** Al completar las cinco, la cámara sube a la pantalla principal, que se enciende,
+las estaciones sueltan chispas y aparecen los resultados: puntuación con contador ascendente,
+estrellas de desempeño, aciertos, tiempo y el botón para continuar.
+
+**Dónde está cada cosa:** `src/challenges/reto01/layout.js` tiene las coordenadas de las cinco
+estaciones, del rincón secreto y de la pantalla principal; lo importan el plano, la capa de
+dibujo y el propio reto. `portraits.js` dibuja los retratos y `retoAudio.js` sintetiza los
+efectos.
+
+**Logro secreto:** hay un personaje sin marcador en una esquina del comedor. Hablarle
+desbloquea *La curiosidad es un superpoder*, que se guarda en el perfil y **no cambia** el
+máximo de 100.
+
+**Sonido.** No hay archivos de audio, ni voces, ni servicios externos: los efectos —inicio de
+misión, diálogo, letras, selección, acierto, fallo, puntos, estación activada, logro y
+fanfarria final— se sintetizan en `src/challenges/reto01/retoAudio.js` y salen por el bus de
+audio del juego, así que respetan el volumen general, el de efectos y el silencio de los
+ajustes. Las pruebas están en `tests/reto01.test.js`.
+
+## Easter eggs · secretos de la planta
+
+Dieciocho objetos escondidos por los escenarios que ya existen. Nadie dice dónde están:
+no hay marcador flotante ni pista en el mapa, sólo el aviso de interacción cuando se
+tienen delante. Se descubren explorando y no estorban a ninguna misión.
+
+**Reglas**, todas decididas en el servidor:
+
+| | |
+| --- | --- |
+| Recompensa | **5 puntos** si el hallazgo llega en los **dos primeros minutos** de juego de ese día y **3** después. Una sola vez por jugador en toda la semana |
+| Límite diario | **6** descubrimientos |
+| Límite de la semana | ninguno: los 18 se pueden llegar a encontrar |
+| Desbloqueo | 6 el día 1, 6 el día 2 y 2 cada día restante |
+| Lo no encontrado | sigue disponible los días siguientes |
+| Vidas | no se descuentan |
+
+Al llegar a 15 se desbloquea el logro honorífico **Explorador Legendario**, sin puntos
+adicionales. El día del evento, la fecha con la que se cuenta el límite diario y el
+cronómetro de los dos minutos salen del reloj de la sede (`eventDay` y `sedeDate` en
+`server/calendar.js`): cambiar la hora del navegador no sirve de nada. La ventana rápida
+arranca en el **primer contacto del jugador con los secretos ese día** y se guarda en
+`egg_days`, así que recargar la página no la reinicia.
+
+**Dónde está todo:** [`src/challenges/eggs/catalog.js`](src/challenges/eggs/catalog.js)
+es la única lista. Al colocar un objeto, su base (`at`) tiene que quedar **por debajo** de
+la del mueble en el que se apoya: el escenario se pinta de norte a sur y uno con la base
+más alta que la mesa se dibuja antes que ella y queda tapado. `tests/eggs.test.js` lo
+comprueba para los quince. La comparten el Worker —para saber el día y los puntos— y el plano
+—para colocar los objetos y sus acciones—, así que mover un secreto ahí lo mueve en todas
+partes. Los sprites se dibujan por código en `eggSprites.js`, a tamaño real del plano.
+
+**Tres de ellos no añaden mobiliario:** el visitante del rincón del comedor (el mismo del
+Reto 01, no se duplica), la máquina de café y la barra de comida. Son parte del escenario
+y se quedan donde están; simplemente dejan de dar puntos. Los otros quince son objetos que
+**desaparecen sólo para quien los recoge**: los demás jugadores siguen viéndolos.
+
+**Dónde se ve el progreso.** Durante la partida **no hay contador**: lo único que aparece
+en pantalla es la tarjeta del hallazgo, en el momento de encontrarlo. Cuántos secretos
+llevas se ve sólo en el menú principal, sección *Easter Eggs*: los dieciocho huecos, los
+encontrados con su objeto y su mensaje, los pendientes como silueta y el día en que se
+desbloquean, nunca dónde están.
+
+**Puntos infinitos, no.** Cada hallazgo es un renglón de `egg_finds` con clave primaria
+`(token, egg)`, y el alta es **una sola sentencia** que comprueba dentro de sí misma que el
+secreto no esté ya reclamado y que queden huecos del día. Por eso recargar, abrir dos
+pestañas, cambiar de dispositivo, repetir la
+interacción o tocar el almacenamiento local no duplica nada; `tests/eggs.test.js` lanza
+diez peticiones simultáneas del mismo secreto y comprueba que sólo se paga una vez, y que
+los puntos son 5 o 3 según el cronómetro del servidor. Si el
+jugador ya llegó a su límite, el secreto **no** queda reclamado ni se retira del escenario:
+podrá encontrarlo otro día.
+
+**Sonido:** el mismo banco sintetizado del juego (`src/services/sfxBank.js`), sin archivos
+ni voces.
+
+## Herramientas de desarrollo
+
+Coordenadas, FPS, zoom, estado, dirección, cámara libre y el visor de personajes (`C`) son
+herramientas de trabajo y **no se ven durante la partida normal**. Se encienden abriendo el
+juego con `?dev=1` o pulsando `Ctrl+Shift+D`, y la elección se recuerda en ese navegador;
+`?dev=0` vuelve a ocultarlas.
+
+## Touch Point
+
+Minijuego del curso *Intelligent Workflow* (`src/levels/touch-point`, con su propio README). Sustituye a Flow Factory. Se entra desde la consola de la Pilot Room del mezzanine, o desde la ficha del curso en la agenda, durante la ventana del jueves: abre a las **15:00** de Ciudad de México y cierra a las 22:00, la misma que el curso `modelos`. Mientras dura, el juego queda detenido como durante el final.
+
+**Cuenta para la clasificación.** Reparte 100 puntos entre trivia (25), flujo (50) y velocidad (25), y sólo se acredita la primera partida; las siguientes son práctica. El servidor **recalcula la nota** a partir de los datos crudos (aciertos, errores, pistas y tiempos) en `touchScore()` de `server/worker.js`, así que el cliente no decide sus puntos, y rechaza un tiempo de juego mayor que lo que lleva abierta la partida. Se guarda en la tabla `touch_runs` y lo suman `/standing` y `/leaderboard`. Endpoints: `POST /api/touch/start` y `POST /api/touch/finish`. Las pruebas están en `tests/pilot.test.js`.
+
+Las dos imágenes que carga en ejecución viven en `public/touch-point/assets/`; el resto del nivel se dibuja por código.
 
 ## Publicar el piloto con avisos
 
 1. Sustituye las preguntas de muestra en `server/courses.js`. En `wrangler.jsonc`, pon la fecha real del lunes inaugural en `EVENT_MONDAY` con formato `AAAA-MM-DD`. Configura las tres horas de los cursos en `EVENT_OPENINGS`, en el orden martes, miércoles y jueves. Las configuraciones anteriores de cuatro horas siguen siendo válidas. Cada valor admite desde `15:00` hasta `16:00`.
-2. En la cuenta que alojará el evento, autentícate con `npx wrangler login` y crea la base con `npx wrangler d1 create anda-eventos`. Sustituye el identificador de ejemplo en `database_id` y aplica las migraciones, hasta `0005_flow_runs.sql`, antes de publicar el Worker. Aplica el esquema con `npx wrangler d1 migrations apply anda-eventos --remote`. [Comandos de D1 · Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/)
+2. En la cuenta que alojará el evento, autentícate con `npx wrangler login` y crea la base con `npx wrangler d1 create anda-eventos`. Sustituye el identificador de ejemplo en `database_id` y aplica las migraciones, hasta `0010_egg_clock.sql`, antes de publicar el Worker. Aplica el esquema con `npx wrangler d1 migrations apply anda-eventos --remote`. [Comandos de D1 · Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/)
 3. Ejecuta `npm run test:pilot`, `npm run lint` y `npm run deploy:pilot`. Este último comando publica el cliente y el Worker. El aviso dentro del juego funciona en cuanto hay un calendario activo. La cookie contiene un identificador opaco. El correo queda en la base privada.
 4. Para habilitar avisos con la app cerrada, ejecuta `npm run push:keys`. Conserva el par de claves que se guarda en `.anda-local/vapid.json`. Configura `npx wrangler secret put VAPID_PUBLIC_KEY` y `npx wrangler secret put VAPID_PRIVATE_KEY` introduciendo cada valor cuando la herramienta lo pida. Usa `npx wrangler secret put VAPID_SUBJECT` para el contacto técnico real con prefijo `mailto:`. Para usar las claves en el ensayo local, basta con configurar ese contacto en `.env.local` y reiniciar Vite.
 5. En la URL HTTPS, comprueba el registro, la recuperación al recargar y los puntos desde dos redes. En Android, activa los avisos desde la agenda. En iPhone con iOS 16.4 o posterior, añade el juego a la pantalla de inicio, ábrelo desde su icono y activa los avisos. Cierra el juego antes de la apertura programada y verifica recepción, destino del toque y baja en ambos dispositivos. [Web Push en iOS · WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
@@ -167,6 +293,8 @@ anda-ai-odyssey/
    ├─ config/                 Parámetros del juego, recursos y configuración de Firebase
    ├─ engine/                 Motor: Game, bucle, cámara, entrada, jugador, colisiones
    ├─ modes/                  Lógica de cada modo: entrada, interior y visor de personajes
+   ├─ challenges/reto01/      Reto 01: distribución, retratos, efectos y orquestación
+   ├─ challenges/eggs/        Easter eggs: catálogo, sprites, colección y contador
    ├─ scenes/                 Escenarios y su arte
    │  ├─ entrance/            Fachada HARMAN AME B3, puertas y guardia
    │  ├─ interior/            Interior de la planta (mapa, puertas, desafío)

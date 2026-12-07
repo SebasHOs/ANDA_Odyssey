@@ -50,6 +50,264 @@ function brushes(ctx) {
   return { box, oval, poly, panel, counter, bottle };
 }
 
+/* Personas de pie del Reto 01. Cada una lleva algo que la identifica a primera vista:
+   la anfitriona su tablilla, el asistente su café, el de seguridad su chaleco y su visor,
+   y el visitante del rincón su gorra. Mismo trazo que cook/nurse. */
+const WALKERS = {
+  r1Host:   { top:'#2f6fae', shade:'#1f4e7d', hair:'#3a2a20', skin:'#c98f63', lit:'#e8b488', badge:'#F7C13B', long:true, clip:true },
+  r1Guest:  { top:'#c8762f', shade:'#9c5820', hair:'#241a18', skin:'#c08354', lit:'#e3a977', badge:'#7fd3c9', cup:'#e8e4d8' },
+  r1Guard:  { top:'#27384f', shade:'#1a2537', hair:'#1f1a1d', skin:'#b57a4e', lit:'#dca87a', badge:'#5FD2FF', vest:true, visor:true },
+  r1Secret: { top:'#4a4654', shade:'#332f3c', hair:'#1f1a1d', skin:'#b57a4e', lit:'#dca87a', badge:'#7fd3c9', cap:true }
+};
+function walker(kind) {
+  const p = WALKERS[kind];
+  const { c, x } = makeCanvas(48, 96);
+  const { box, oval, poly } = brushes(x);
+  oval('rgba(14,28,40,.25)', 24, 91, 16, 4);
+  for (const a of [15, 26]) {                       // piernas y zapatos
+    box(INK, a, 62, 8, 24);
+    box(p.shade, a + 1, 64, 5, 21);
+    box(INK, a - 2, 85, 11, 6);
+    box('#2a2f39', a - 1, 86, 8, 2);
+  }
+  poly(INK, [[11, 34], [19, 31], [30, 31], [38, 35], [41, 52], [34, 56], [33, 66], [13, 66], [10, 55], [6, 52]]);
+  poly(p.top, [[12, 36], [20, 32], [29, 32], [35, 36], [37, 49], [32, 50], [31, 62], [14, 62], [14, 50], [8, 49]]);
+  box(p.shade, 29, 42, 5, 19);
+  for (const [a, b] of [[9, 50], [34, 49]]) { box(INK, a - 1, b - 1, 7, 11); box(p.skin, a, b, 5, 9); box(p.lit, a, b, 3, 6); }
+  box(p.badge, 17, 44, 8, 6);                        // gafete
+  box('#f2f4f7', 18, 45, 6, 2);
+  oval(INK, 24, 23, 12, 13);                         // cabeza
+  oval(p.skin, 24, 24, 10, 12);
+  oval(p.lit, 23, 23, 8, 10);
+  for (const a of [19, 27]) { box('#2c2a31', a, 22, 3, 2); box('#ffffff', a, 22, 1, 1); }
+  box('#a8614c', 22, 29, 5, 1);
+  oval(p.hair, 24, 14, 12, 8);
+  poly(p.hair, [[12, 15], [36, 15], [35, 9], [13, 9]]);
+  if (p.vest) {                                      // chaleco de seguridad sobre la camisa
+    poly(p.shade, [[14, 36], [20, 33], [29, 33], [34, 37], [33, 61], [14, 61]]);
+    box('#5FD2FF', 14, 46, 20, 2);
+    poly('#CFE9FF', [[24, 38], [29, 41], [29, 46], [24, 50], [19, 46], [19, 41]]);
+    poly(p.shade, [[24, 41], [27, 43], [24, 47], [21, 43]]);
+  }
+  if (p.visor) {                                     // visor de seguridad
+    box('#101c2b', 15, 20, 18, 5);
+    box('#5FD2FF', 16, 21, 16, 2);
+    box('#bdeeff', 17, 21, 5, 1);
+  }
+  if (p.cap) { box('#2a2f39', 12, 17, 24, 3); box('#4a4654', 13, 18, 22, 1); }
+  if (p.long) {                                      // media melena: se repinta la cabeza encima
+    oval(p.hair, 24, 20, 13, 13);
+    poly(p.hair, [[11, 18], [12, 40], [17, 41], [18, 22]]);
+    poly(p.hair, [[37, 18], [36, 40], [31, 41], [30, 22]]);
+    oval(INK, 24, 23, 12, 13);
+    oval(p.skin, 24, 24, 10, 12);
+    oval(p.lit, 23, 23, 8, 10);
+    for (const a of [19, 27]) { box('#2c2a31', a, 22, 3, 2); box('#ffffff', a, 22, 1, 1); }
+    box('#a8614c', 22, 29, 5, 1);
+    oval(p.hair, 24, 14, 12, 8);
+    poly(p.hair, [[12, 15], [36, 15], [35, 9], [13, 9]]);
+    box('#F7C13B', 13, 25, 1, 2);                    // pendiente
+  }
+  if (p.clip) {                                      // tablilla de recepción
+    box(INK, 30, 44, 13, 17);
+    box('#e9eef2', 31, 45, 11, 15);
+    box('#2f6fae', 32, 46, 9, 3);
+    for (const y of [51, 54, 57]) box('#97a9b8', 32, y, 8, 1);
+  }
+  if (p.cup) {                                       // vaso de café
+    box(INK, 31, 46, 9, 12);
+    box(p.cup, 32, 47, 7, 10);
+    box('#5b3a22', 32, 47, 7, 3);
+    box('#ffffff', 33, 51, 2, 4);
+  }
+  return c;
+}
+
+/* ---------------------------------------------------------------------------------
+   Asistentes sentados a las mesas del comedor. Dan vida al escenario: conversan,
+   gesticulan y de vez en cuando beben. No tienen interacción ni huella. */
+const DINERS = {
+  dinerA: { face: 1, skin: '#c98f63', lit: '#e8b488', hair: '#2b1d21', top: '#2f6fae', shade: '#1f4e7d', long: true, cup: '#e8e4d8' },
+  dinerB: { face: -1, skin: '#b9794a', lit: '#dda572', hair: '#3b2a1c', top: '#3f7f6d', shade: '#2c5f52', beard: '#46301f' },
+  dinerC: { face: 1, skin: '#c08354', lit: '#e3a977', hair: '#241a18', top: '#c8762f', shade: '#9c5820' },
+  dinerD: { face: -1, skin: '#b57a4e', lit: '#dca87a', hair: '#1f1a1d', top: '#4a4654', shade: '#332f3c', glasses: true, cup: '#d9e7f2' },
+  dinerE: { face: -1, skin: '#d3a079', lit: '#eec29a', hair: '#4a3526', top: '#8a5fa8', shade: '#64407c', long: true },
+  dinerF: { face: 1, skin: '#9c6239', lit: '#c08a5c', hair: '#17120f', top: '#2f6fae', shade: '#1f4e7d', cup: '#e8e4d8' },
+  dinerG: { face: -1, skin: '#c98f63', lit: '#e8b488', hair: '#6b4a2a', top: '#3f7f6d', shade: '#2c5f52' }
+};
+/** 'dinerA' si es un asistente sentado; null para el resto del mobiliario. */
+export function dinerKind(kind) {
+  return DINERS[kind] ? { base: kind, face: DINERS[kind].face } : null;
+}
+
+/* Lienzo de 48x72 que se coloca en 14x21: tres cuartos hacia la mesa, con la silla detrás. */
+function diner(p, pose) {
+  const { c, x } = makeCanvas(48, 72);
+  const { box } = brushes(x);
+  const { rect, dot, shape } = mirrored(x, p.face, 24);
+  const lean = pose.talk ? 1 : 0;        // al hablar se echa un poco adelante
+  box('rgba(14,28,40,.22)', 10, 66, 28, 5);
+  // Respaldo de la silla, detrás del cuerpo.
+  rect('#3c5061', -14, 34, 7, 26);
+  rect('#6d8696', -13, 35, 4, 24);
+  // Cadera y piernas bajo la mesa.
+  shape(INK, [[-12, 52], [12, 52], [13, 68], [-13, 68]]);
+  shape(p.shade, [[-11, 53], [11, 53], [12, 67], [-12, 67]]);
+  rect('#2b3a49', -4, 56, 8, 11);
+  // Melena por detrás del torso.
+  if (p.long) {
+    dot(p.hair, -1, 24, 14, 15);
+    shape(p.hair, [[-13, 18], [-9, 44], [8, 44], [12, 18]]);
+  }
+  // Torso.
+  shape(INK, [[-12, 30 + lean], [12, 30 + lean], [13, 56], [-13, 56]]);
+  shape(p.top, [[-11, 31 + lean], [11, 31 + lean], [12, 55], [-12, 55]]);
+  shape(p.shade, [[4, 31 + lean], [11, 31 + lean], [12, 55], [5, 55]]);
+  rect(p.top === '#2f6fae' ? '#9ec8e8' : '#f1f4f7', -5, 31 + lean, 10, 7);   // cuello de la camisa
+  rect('#F7C13B', -4, 40, 7, 5);                                             // gafete
+  rect('#f2f4f7', -3, 41, 5, 2);
+  // Brazos: apoyados en la mesa, o uno alzado al hablar.
+  const high = pose.talk === 2;
+  for (const [dx, y, up] of [[-6, 44, high ? 9 : 0], [7, 45, 0]]) {
+    rect(INK, dx - 1, y - 1 - up, 10, 9);
+    rect(p.top, dx, y - up, 8, 7);
+    dot(INK, dx + 9, y + 3 - up, 4, 4);
+    dot(p.skin, dx + 9, y + 3 - up, 3, 3);
+  }
+  // Vaso en la mano, o pegado a la boca cuando bebe.
+  if (p.cup) {
+    const [cx, cy] = pose.sip ? [9, 24] : [15, 44];
+    dot(INK, cx, cy + 4, 5, 6);
+    dot(p.cup, cx, cy + 4, 4, 5);
+    rect('#5b3a22', cx - 3, cy + 1, 7, 2);
+  }
+  // Cabeza y rasgos.
+  const hy = 18 + lean + (pose.sip ? 1 : 0);
+  dot(INK, 1, hy, 12, 13);
+  dot(p.skin, 1, hy + 1, 10, 12);
+  dot(p.lit, 3, hy, 8, 10);
+  dot(p.skin, -9, hy + 1, 2, 3);
+  for (const dx of [-1, 4]) {
+    if (pose.blink) rect(EYE, dx, hy, 3, 1);
+    else { rect(EYE, dx, hy - 2, 3, 2); rect('#ffffff', dx, hy - 2, 1, 1); }
+  }
+  if (p.glasses) for (const dx of [-2, 3]) {
+    rect(EYE, dx, hy - 3, 6, 1); rect(EYE, dx, hy + 2, 6, 1);
+    rect(EYE, dx, hy - 3, 1, 6); rect(EYE, dx + 5, hy - 3, 1, 6);
+  }
+  if (p.beard) shape(p.beard, [[-4, hy + 3], [9, hy + 3], [9, hy + 9], [3, hy + 12], [-3, hy + 10]]);
+  if (pose.talk) { rect('#5e2f2c', 2, hy + 5, 4, 3); rect('#c07b70', 3, hy + 6, 2, 1); }
+  else rect(p.beard ? '#7a4f32' : '#a8614c', 2, hy + 6, 4, 1);
+  dot(p.hair, 0, hy - 9, 12, 8);
+  shape(p.hair, [[-11, hy - 8], [-10, hy + 5], [-6, hy + 6], [-5, hy - 7]]);
+  if (p.long) shape(p.hair, [[-11, hy - 7], [-3, hy - 10], [10, hy - 5], [7, hy - 11], [-4, hy - 13]]);
+  return c;
+}
+
+const DINER_FRAMES = {};
+/** Cuadros de un asistente, memorizados: idle, blink, talk[2] y sip. */
+export function dinerFrames(base) {
+  const p = DINERS[base];
+  return (DINER_FRAMES[base] ??= {
+    idle: diner(p, {}),
+    blink: diner(p, { blink: true }),
+    talk: [diner(p, { talk: 1 }), diner(p, { talk: 2 })],
+    sip: diner(p, { sip: true })
+  });
+}
+
+/* ---------------------------------------------------------------------------------
+   Mobiliario propio de la sede de la AI Week. */
+
+/** Pantalla principal del comedor. Dibujada 1:1 con el plano para que el título se lea. */
+function aiScreen(on) {
+  const { c, x } = makeCanvas(68, 26);
+  const { box } = brushes(x);
+  box('#0b1626', 0, 0, 68, 26);
+  box(on ? '#2a7f6a' : '#2b4765', 0, 0, 68, 2);
+  box('#07101d', 2, 2, 64, 22);
+  box(on ? 'rgba(95,255,200,.14)' : 'rgba(95,210,255,.09)', 3, 3, 62, 20);
+  for (let y = 4; y < 23; y += 4) box(on ? 'rgba(120,255,214,.1)' : 'rgba(95,210,255,.07)', 3, y, 62, 1);
+  drawText(x, 'AI WEEK', 13, 4, 1, on ? '#ffffff' : '#CFE9FF');
+  drawText(x, '2026', 22, 13, 1, on ? '#9CFFDC' : '#F7C13B');
+  for (let i = 0; i < 6; i++) {                      // ecualizador: apagado salvo dos barras
+    const lit = on || i < 2;
+    box(lit ? (on ? '#7CFFD2' : '#5FD2FF') : '#27405a', 46 + i * 3, 20 - (i % 3), 2, 2 + (i % 3));
+  }
+  box('#1b2d44', 2, 24, 64, 2);                      // sombra inferior del marco
+  return c;
+}
+
+/** Estación 03: computadora de práctica de prompts sobre su mesa. */
+function labStation() {
+  const { c, x } = makeCanvas(52, 60);
+  const { box, panel, oval } = brushes(x);
+  oval('rgba(14,28,40,.25)', 26, 57, 22, 4);
+  box(INK, 6, 44, 5, 13);                            // patas
+  box(INK, 41, 44, 5, 13);
+  panel(1, 32, 50, 14, '#5d7183', '#cfdde6');        // tablero
+  // Monitor: brazo, marco y pantalla con un prompt escribiéndose.
+  box(INK, 24, 26, 4, 8);
+  box('#6d8696', 25, 27, 2, 7);
+  panel(10, 2, 32, 26, '#2d4a6b', '#9fd3f0');
+  box('#09182b', 13, 5, 26, 19);
+  box('#5FD2FF', 15, 7, 13, 2);
+  for (const [i, y] of [11, 14, 17].entries()) box('#3f7ba6', 15, y, 22 - i * 4, 2);
+  box('#F7C13B', 15, 20, 9, 2);
+  box('#eaf6ff', 25, 20, 1, 2);                      // cursor
+  box('#101d2e', 14, 36, 24, 7);                     // teclado
+  for (let i = 15; i < 37; i += 3) box('#aebfcb', i, 37, 2, 2);
+  box('#101d2e', 41, 37, 6, 5);                      // ratón
+  box('#aebfcb', 42, 38, 4, 2);
+  box('#F7C13B', 3, 35, 7, 3);                       // calcomanía AI WEEK
+  box('#09182b', 4, 36, 5, 1);
+  return c;
+}
+
+/** Estación 05: terminal central, el único mueble alto del comedor. */
+function coreTerminal(on) {
+  const { c, x } = makeCanvas(44, 80);
+  const { box, panel, oval, poly } = brushes(x);
+  const light = on ? '#7CFFD2' : '#5FD2FF';
+  oval('rgba(14,28,40,.3)', 22, 77, 19, 5);
+  box(INK, 18, 2, 8, 9);                             // antena
+  oval(light, 22, 3, 5, 4);
+  panel(4, 70, 36, 8, '#2b3a49', '#7a8e9d');         // zócalo
+  panel(6, 10, 32, 62, on ? '#235c4c' : '#223a56', light);
+  box(on ? '#0c2b22' : '#0a1b2e', 10, 14, 24, 40);   // pantalla
+  if (on) {
+    poly(light, [[14, 32], [19, 39], [30, 22], [33, 26], [19, 46], [11, 35]]);
+  } else {
+    box(light, 13, 17, 12, 3);
+    for (const y of [24, 29, 34, 39]) box('#3f7ba6', 13, y, 18, 2);
+    box('#F7C13B', 13, 44, 8, 2);
+    box('#eaf6ff', 22, 44, 1, 2);
+  }
+  box(on ? 'rgba(124,255,210,.18)' : 'rgba(95,210,255,.12)', 10, 14, 24, 10);
+  for (const y of [58, 63]) {                        // rejilla inferior
+    box('#16263c', 10, y, 24, 3);
+    for (let i = 11; i < 33; i += 4) box('#4e657a', i, y, 2, 3);
+  }
+  box(light, 8, 56, 28, 1);
+  return c;
+}
+
+/** Tótem con el logotipo de la semana. Decora los rincones sin robar protagonismo. */
+function aiTotem() {
+  const { c, x } = makeCanvas(20, 56);
+  const { box, oval, poly } = brushes(x);
+  oval('rgba(14,28,40,.28)', 10, 53, 9, 3);
+  box(INK, 3, 46, 14, 8);
+  box('#2b3a49', 4, 47, 12, 6);
+  box(INK, 6, 8, 8, 39);
+  box('#16304a', 7, 9, 6, 37);
+  box('rgba(95,210,255,.5)', 8, 10, 2, 35);
+  poly('#5FD2FF', [[10, 0], [17, 7], [10, 14], [3, 7]]);
+  poly('#CFE9FF', [[10, 3], [14, 7], [10, 11], [6, 7]]);
+  box('#F7C13B', 9, 6, 2, 2);
+  return c;
+}
+
 function staff(kind) {
   const { c, x } = makeCanvas(48, 96),
     { box, oval, poly } = brushes(x);
@@ -315,6 +573,12 @@ export function npcFrames(base) {
 
 export function ameSprite(kind) {
   if (kind === 'cook' || kind === 'nurse') return staff(kind);
+  if (WALKERS[kind]) return walker(kind);
+  if (DINERS[kind]) return dinerFrames(kind).idle;
+  if (kind === 'aiScreen' || kind === 'aiScreenOn') return aiScreen(kind.endsWith('On'));
+  if (kind === 'r1Core' || kind === 'r1CoreOn') return coreTerminal(kind.endsWith('On'));
+  if (kind === 'r1Lab') return labStation();
+  if (kind === 'aiTotem') return aiTotem();
   const npc = npcKind(kind);
   if (npc) return npcFrames(npc.base)[npc.hands ? 'hands' : 'body'].type[0];
   const { c, x } = makeCanvas(64, 48);

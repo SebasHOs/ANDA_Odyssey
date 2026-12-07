@@ -1,3 +1,4 @@
+import { POSTS, SECRET, GUESTS, DECOR } from '../../challenges/reto01/layout.js';
 // Norte arriba. Los huecos sin id son accesos libres, los demás tienen puerta automática.
 export function addAmeWing({ H, V, place, zone, seats }) {
   zone('Laboratorio', [652, 758, 1015, 794], 'lab');
@@ -135,6 +136,15 @@ export function addAmeWing({ H, V, place, zone, seats }) {
       seat(id, x, firstY + direction * 51, 0, direction);
     }
   }
+  /* RETO 01 · "La primera conexión". El comedor es la sede de la AI Week: pantalla
+     principal en el muro norte, asistentes sentados conversando y cinco estaciones que
+     no se parecen entre sí. Todas con profundidad 0 salvo el tótem del rincón: decoran
+     y se interactúa con ellas, pero no cierran el paso ni el pasillo central. */
+  for (const d of DECOR) place(d.kind, d.x, d.y, d.w, d.h, d.depth);
+  for (const post of POSTS) place(post.kind, post.x, post.y, post.w, post.h, 0);
+  place('r1Secret', SECRET.x, SECRET.y, SECRET.w, SECRET.h, 0);
+  for (const guest of GUESTS) place(guest.kind, guest.x, guest.y, 14, 21, 0);
+
   place('water', 827, 1090, 12, 20, 7);
   place('coffee', 829, 1111, 16, 18, 8);
   place('recycling', 830, 1135, 21, 17, 8);

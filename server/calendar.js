@@ -44,6 +44,21 @@ export function calendar(env) {
   return { edition: monday, demo: false, expiresAt, events };
 }
 
+/** Fecha civil de la sede (AAAA-MM-DD) para un instante. La decide el servidor. */
+export function sedeDate(now) {
+  const p = Object.fromEntries(clock.formatToParts(now).map((x) => [x.type, x.value]));
+  return p.year + '-' + p.month + '-' + p.day;
+}
+
+/* Día del evento según el reloj de la sede: 1 el lunes de la inauguración … 5 el viernes.
+   Devuelve 0 antes de empezar y se queda en 5 los días posteriores, para que lo que no se
+   encontró siga disponible. En la edición de práctica todo está desbloqueado. */
+export function eventDay(schedule, now) {
+  if (schedule.demo || !schedule.edition) return 5;
+  for (let day = 5; day >= 1; day--) if (now >= instant(schedule.edition, day - 1, 0)) return day;
+  return 0;
+}
+
 export function isOpen(event, now) {
   return now >= event.opens && (event.closes === null || now < event.closes);
 }

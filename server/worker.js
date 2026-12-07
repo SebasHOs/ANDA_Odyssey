@@ -1,11 +1,13 @@
 import { accessStatus, finalRun } from './finalAccess.js';
 import { FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
-import { calendar, isOpen, timeZone } from './calendar.js';
+import { calendar, eventDay, isOpen, sedeDate, timeZone } from './calendar.js';
 import { courses } from './courses.js';
 import { dispatchOpenings, pushReady, validSubscription } from './push.js';
 
-import { SCORING } from '../src/levels/flow-factory/js/config.js';
-import { precisionPoints, timeBonus } from '../src/levels/flow-factory/js/scoring.js';
+import { RETO01, STATIONS, byStation, publicStation, realChoice, scoreOf } from './reto01.js';
+import { DAILY_MAX, EGG_FAST, EGG_SLOW, FAST_MS, TOTAL_MAX, eggById } from '../src/challenges/eggs/catalog.js';
+import { SCORING as TOUCH } from '../src/levels/touch-point/js/config.js';
+import { speedFactor } from '../src/levels/touch-point/js/scoring.js';
 import { millionRound, practiceDeck } from './millionGame.js';
 import { aidFor } from '../src/services/millionRules.js';
 import { COURSE_MS, GRACE_MS, coursePoints, playerName } from '../src/services/courseRules.js';
@@ -27,7 +29,9 @@ function sessionToken(request, name) {
 const STANDINGS = `WITH scores AS (
   SELECT p.token, p.name,
     COALESCE(SUM(CASE WHEN a.event NOT IN ('final','final-agi','apertura','pilot-practice') THEN a.points END),0)
-      + COALESCE((SELECT points FROM flow_runs WHERE token=p.token),0) AS points,
+      + COALESCE((SELECT points FROM touch_runs WHERE token=p.token),0)
+      + COALESCE((SELECT points FROM reto01_runs WHERE token=p.token),0)
+      + COALESCE((SELECT SUM(points) FROM egg_finds WHERE token=p.token),0) AS points,
     MAX(COALESCE(SUM(CASE WHEN a.event='final' THEN a.points END),0),
       COALESCE(SUM(CASE WHEN a.event='final-agi' THEN a.points END),0)) AS tiebreak
   FROM participants p LEFT JOIN attempts a ON a.token=p.token
@@ -35,6 +39,30 @@ const STANDINGS = `WITH scores AS (
 ), ranked AS (
   SELECT *, RANK() OVER (ORDER BY points DESC,tiebreak DESC) AS position FROM scores
 )`;
+
+/* Rehace la puntuación de Touch Point a partir de los datos crudos de la partida, con las
+   mismas fórmulas que el nivel (trivia 25 + flujo 50 + velocidad 25). El cliente nunca
+   decide su nota: aquí sólo se aceptan aciertos, errores, pistas y tiempos, y se recalcula.
+   Devuelve el entero que se guarda, igual escala que tenía Flow Factory. */
+function touchScore(data) {
+  const t=TOUCH.trivia, f=TOUCH.flow, v=TOUCH.speed;
+  const answers=data?.trivia?.answers, flow=data?.flow;
+  if(!Array.isArray(answers) || answers.length!==t.questions) throw new ApiError(400,'Faltan respuestas de la trivia.');
+  let trivia=0, correct=0;
+  for(const a of answers) {
+    if(a===null || a===undefined) continue;                       // pregunta sin responder
+    if(typeof a.correct!=='boolean' || !Number.isFinite(a.seconds) || a.seconds<0) throw new ApiError(400,'Respuesta inválida.');
+    if(a.correct) { correct++; trivia+=t.correct+t.speed*speedFactor(a.seconds,t.fastS,t.slowS); }
+  }
+  if(!flow || !Array.isArray(flow.slots) || flow.slots.length!==f.steps) throw new ApiError(400,'Faltan los peldaños del flujo.');
+  const placed=flow.slots.filter(s=>s && s.placed===true).length;
+  if(!Number.isInteger(flow.errors) || flow.errors<0 || !Number.isInteger(flow.hints) || flow.hints<0 ||
+    !Number.isSafeInteger(flow.timeMs) || flow.timeMs<0) throw new ApiError(400,'Resultado del flujo inválido.');
+  const done=placed===f.steps && flow.completed===true;
+  const points=Math.max(0,f.max*placed/f.steps-f.errorPenalty*flow.errors-f.hintPenalty*flow.hints);
+  const speed=done ? v.max*speedFactor(flow.timeMs/1000,v.fastS,v.slowS) : 0;
+  return { points: Math.round(trivia+points+speed), hits: correct+placed, elapsed: flow.timeMs };
+}
 
 async function progress(db, token, event, now, questions = courses[event.id].questions, requestedIndex) {
   await db.prepare('UPDATE attempts SET points=0,choice=-1 WHERE token=? AND event=? AND points IS NULL AND deadline<=? AND NOT EXISTS (SELECT 1 FROM course_rounds r WHERE r.token=attempts.token AND r.event=attempts.event AND r.retired=1)')
@@ -111,28 +139,107 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
         '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor((expires-now)/1000) + secure });
     }
     if (!player) throw new ApiError(401, 'Completa el registro para participar.');
-    if (path==='/flow/start' || path==='/flow/finish') {
+    /* ---------------------------------------------------- Easter eggs ----------
+       Los puntos de cada secreto los decide el servidor, igual que el día del evento, la
+       fecha con la que se cuenta el límite diario y el cronómetro de la ventana rápida:
+       el navegador no participa en ninguna de las cuatro cosas. El alta es una sola
+       sentencia con todas las condiciones dentro, así que repetirla —por recarga, por dos
+       pestañas o por dos dispositivos— no inserta un segundo renglón ni vuelve a pagar. */
+    if (path === '/eggs' || path === '/eggs/claim') {
+      const today = sedeDate(now);
+      const day = eventDay(schedule, now);
+      /* Primer contacto del jugador con los secretos ese día: arranca la ventana de dos
+         minutos. Sólo cuenta la primera vez; recargar no la reinicia. */
+      await db.prepare('INSERT OR IGNORE INTO egg_days(token,day,started_at) VALUES(?,?,?)').bind(token, today, now).run();
+      const opened = (await db.prepare('SELECT started_at FROM egg_days WHERE token=? AND day=?').bind(token, today).first())?.started_at ?? now;
+      const fast = now - opened <= FAST_MS;
+      const state = async (extra = {}) => {
+        const { results } = await db.prepare('SELECT egg,day,found_at,points FROM egg_finds WHERE token=? ORDER BY found_at').bind(token).all();
+        const daily = results.filter((r) => r.day === today).length;
+        return json({
+          day, today, dailyMax: DAILY_MAX, totalMax: TOTAL_MAX,
+          fast, fastPoints: EGG_FAST, slowPoints: EGG_SLOW, fastLeft: Math.max(0, opened + FAST_MS - now),
+          daily, total: results.length, points: results.reduce((n, r) => n + r.points, 0),
+          found: results.map((r) => ({ id: r.egg, day: r.day, at: r.found_at, points: r.points })),
+          ...extra
+        });
+      };
+      if (path === '/eggs') {
+        if (method !== 'GET') throw new ApiError(405, 'Método no permitido.');
+        return state();
+      }
+      if (method !== 'POST') throw new ApiError(405, 'Método no permitido.');
+      const egg = eggById(String(data.id || ''));
+      if (!egg) throw new ApiError(400, 'Ese secreto no existe.');
+      if (egg.day > day) return state({ ok: false, reason: 'locked', id: egg.id });
+      const inserted = await db.prepare(`INSERT INTO egg_finds(token,egg,day,found_at,points)
+        SELECT ?1,?2,?3,?4,?5
+        WHERE NOT EXISTS (SELECT 1 FROM egg_finds WHERE token=?1 AND egg=?2)
+          AND (SELECT COUNT(*) FROM egg_finds WHERE token=?1 AND day=?3) < ?6
+          AND (SELECT COUNT(*) FROM egg_finds WHERE token=?1) < ?7`)
+        .bind(token, egg.id, today, now, fast ? EGG_FAST : EGG_SLOW, DAILY_MAX, TOTAL_MAX).run();
+      const added = Number(inserted.meta?.changes ?? inserted.changes ?? 0) > 0;
+      // `awarded` es lo que pagó este hallazgo; `points` sigue siendo el total del jugador.
+      if (added) return state({ ok: true, id: egg.id, awarded: fast ? EGG_FAST : EGG_SLOW, fast });
+      const mine = await db.prepare('SELECT 1 FROM egg_finds WHERE token=? AND egg=?').bind(token, egg.id).first();
+      return state({ ok: false, id: egg.id, reason: mine ? 'already' : 'limit' });
+    }
+    if (path.startsWith('/reto01/')) {
+      if (method!=='POST') throw new ApiError(405,'Método no permitido.');
+      const run=async()=>{
+        await db.prepare('INSERT OR IGNORE INTO reto01_runs(token,started_at) VALUES(?,?)').bind(token,now).run();
+        return db.prepare('SELECT started_at,answers,points,badge,finished_at FROM reto01_runs WHERE token=?').bind(token).first();
+      };
+      const state=(row)=>{
+        const answers=JSON.parse(row.answers);
+        const {hits}=scoreOf(answers);
+        return { startedAt:row.started_at, points:row.points, hits, badge:Boolean(row.badge),
+          finishedAt:row.finished_at, total:RETO01.maxTotal, perStation:RETO01.perStation,
+          // Sólo se devuelve si acertó, nunca cuál era la correcta de las no respondidas.
+          done:Object.fromEntries(STATIONS.filter(s=>s.id in answers).map(s=>[s.id,answers[s.id]===s.answer])),
+          stations:STATIONS.map(s=>publicStation(token,s)) };
+      };
+      if (path==='/reto01/start') return json(state(await run()));
+      if (path==='/reto01/badge') {
+        const row=await run();
+        if(!row.badge) await db.prepare('UPDATE reto01_runs SET badge=1 WHERE token=?').bind(token).run();
+        return json({ badge:true, first:!row.badge });
+      }
+      if (path==='/reto01/answer') {
+        const station=byStation(String(data.station||''));
+        if(!station || !Number.isInteger(data.choice) || data.choice<0 || data.choice>=station.options.length)
+          throw new ApiError(400,'Respuesta inválida.');
+        const row=await run();
+        const answers=JSON.parse(row.answers);
+        // Sólo cuenta la primera respuesta: repetir la estación no vuelve a sumar.
+        const already=station.id in answers;
+        if(!already) {
+          answers[station.id]=realChoice(token,station,data.choice);
+          const {points}=scoreOf(answers);
+          const complete=STATIONS.every(s=>s.id in answers);
+          await db.prepare('UPDATE reto01_runs SET answers=?,points=?,finished_at=COALESCE(finished_at,?) WHERE token=?')
+            .bind(JSON.stringify(answers),points,complete?now:null,token).run();
+        }
+        const fresh=await db.prepare('SELECT started_at,answers,points,badge,finished_at FROM reto01_runs WHERE token=?').bind(token).first();
+        return json({ ...state(fresh), already, correct:JSON.parse(fresh.answers)[station.id]===station.answer,
+          why:station.why, answer:station.options[station.answer] });
+      }
+      throw new ApiError(404,'Acción desconocida del reto.');
+    }
+    if (path==='/touch/start' || path==='/touch/finish') {
       const thursday=schedule.events.find(e=>e.id==='modelos');
-      if(method!=='POST' || data.edition!==schedule.edition || !thursday || !isOpen(thursday,now)) throw new ApiError(409,'Flow Factory está cerrado.');
-      const get=()=>db.prepare('SELECT started_at,points,hits FROM flow_runs WHERE token=?').bind(token).first();
-      if(path==='/flow/start') {
-        await db.prepare('INSERT OR IGNORE INTO flow_runs(token,started_at) VALUES(?,?)').bind(token,now).run();
+      if(method!=='POST' || data.edition!==schedule.edition || !thursday || !isOpen(thursday,now)) throw new ApiError(409,'Touch Point está cerrado.');
+      const get=()=>db.prepare('SELECT started_at,points,hits FROM touch_runs WHERE token=?').bind(token).first();
+      if(path==='/touch/start') {
+        await db.prepare('INSERT OR IGNORE INTO touch_runs(token,started_at) VALUES(?,?)').bind(token,now).run();
         return json({official:(await get()).points});
       }
       const saved=await get();
-      if(!saved) throw new ApiError(409,'Entra a Flow Factory desde la planta.');
+      if(!saved) throw new ApiError(409,'Entra a Touch Point desde la planta.');
       if(saved.points!==null) return json({official:saved.points,hits:saved.hits});
-      if(!Array.isArray(data.challenges) || data.challenges.length!==5) throw new ApiError(400,'Faltan retos.');
-      let raw=0,hits=0,elapsed=0;
-      for(const [i,def] of SCORING.challenges.entries()) {
-        const c=data.challenges[i];
-        if(!c || c.id!==def.id || !c.completed || !Number.isInteger(c.hits) || c.hits<0 || c.hits>def.evaluations ||
-          !Number.isSafeInteger(c.timeMs) || c.timeMs<1) throw new ApiError(400,'Resultado de reto inválido.');
-        hits+=c.hits;elapsed+=c.timeMs;
-        raw+=precisionPoints(def,c.hits)+timeBonus(def,c.timeMs/1000,c.hits);
-      }
-      if(elapsed>now-saved.started_at+2000) throw new ApiError(400,'Tiempo de reto inválido.');
-      await db.prepare('UPDATE flow_runs SET points=?,hits=? WHERE token=? AND points IS NULL').bind(Math.round(raw),hits,token).run();
+      const {points,hits,elapsed}=touchScore(data);
+      if(elapsed>now-saved.started_at+2000) throw new ApiError(400,'Tiempo de partida inválido.');
+      await db.prepare('UPDATE touch_runs SET points=?,hits=? WHERE token=? AND points IS NULL').bind(points,hits,token).run();
       const first=await get();
       return json({official:first.points,hits:first.hits});
     }

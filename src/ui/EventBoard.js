@@ -94,6 +94,8 @@ export class EventBoard {
       this.syncedNow = data.now;
       this.syncedAt = performance.now();
       if (clockChanged) {
+        // Otro día del evento: los secretos que abre hoy tienen que salir sin recargar.
+        this.ui.eggs?.sync(true);
         $('simClock').elements.day.value = String(Math.floor((data.now-data.events[0].opens)/86400000));
         this.considered = null;
         $('eventNotice').hidden = true;
@@ -349,7 +351,7 @@ export class EventBoard {
       return;
     } else if (e.id === 'apertura') this.content.append(element('p','Práctica de apertura · El puntaje se muestra solo en esta actividad.'));
     if(e.id==='modelos' && this.openEvent(e)) {
-      this.content.append(button('Jugar Flow Factory · 5 retos',()=>{this.ui.closeChallenge();this.ui.flowFactory.open(this.ui.game);}));
+      this.content.append(button('Jugar Touch Point',()=>{this.ui.closeChallenge();this.ui.touchPoint.open(this.ui.game);}));
     }
     if(s?.finished) {
       const host=element('section','');

@@ -10,7 +10,8 @@ export const CFG = {
   ACCEL: 620, FRICTION: 760,
   JUMP_V: 190, GRAVITY: 560,
   ZOOM_MIN: 1, ZOOM_MAX: 4, ZOOM_DEF: 2,
-  CAM_LERP: 7.2
+  CAM_LERP: 7.2,
+  BODY: { w: 22, h: 12 }   // caja de colision a los pies; la usan los minijuegos (Touch Point)
 };
 export const NO_INPUT = { down: () => false };   // el jugador no responde mientras hay una secuencia en curso
 export const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];

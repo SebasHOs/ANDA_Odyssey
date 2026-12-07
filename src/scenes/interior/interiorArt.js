@@ -1,7 +1,9 @@
 // Atlas recortado del interior original y equipo industrial dibujado a su misma escala.
 import { makeCanvas } from '../../graphics/canvas.js';
 import { drawPilotDoor } from '../../graphics/pilotDoor.js';
-import { ameSprite, npcKind, npcFrames } from './ameFurniture.js';
+import { POSTS } from '../../challenges/reto01/layout.js';
+import { eggSprite } from '../../challenges/eggs/eggSprites.js';
+import { ameSprite, npcKind, npcFrames, dinerKind, dinerFrames } from './ameFurniture.js';
 import { drawText, textW, F57 } from '../../graphics/pixelFont.js';
 import { productionSprite, drawRobots } from './productionArt.js';
 import { drawEsdReader, drawEsdScan } from './esdArt.js';
@@ -80,7 +82,49 @@ function makeFloor(map) {
   }
   ctx.fillStyle = '#e1bf74';
   for (const y of [1024, 1060]) for (let x = 829; x < 1030; x += 15) ctx.fillRect(x, y, 8, 1);
+  comedorLight(ctx);
   return c;
+}
+
+/* Comedor convertido en sede de la AI Week: charcos de luz de las lámparas, sombra
+   junto a los muros y un rótulo pintado en el suelo del pasillo central. Todo entra en
+   el mosaico pre-rasterizado, así que no cuesta nada por fotograma. */
+function comedorLight(ctx) {
+  const [left, top, right, bottom] = [818, 947, 1099, 1139];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, right - left, bottom - top);
+  ctx.clip();
+  for (const [lx, ly] of [[860, 988], [931, 988], [1002, 988], [880, 1046], [960, 1046], [860, 1104], [931, 1104], [1002, 1104]]) {
+    const pool = ctx.createRadialGradient(lx, ly, 2, lx, ly, 40);
+    pool.addColorStop(0, 'rgba(255,246,216,.16)');
+    pool.addColorStop(0.5, 'rgba(255,240,198,.07)');
+    pool.addColorStop(1, 'rgba(255,240,198,0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 40, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /* Rodapié en sombra: el suelo gana fondo sin oscurecer el centro de la sala.
+     La franja se pinta en el primer rectángulo y el degradado va del punto oscuro,
+     junto al muro, al punto transparente, hacia el centro de la sala. */
+  const band = ([rx, ry, rw, rh], from, to) => {
+    const fade = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
+    fade.addColorStop(0, 'rgba(6,14,28,.42)');
+    fade.addColorStop(1, 'rgba(6,14,28,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(rx, ry, rw, rh);
+  };
+  band([left, top, right - left, 24], [left, top], [left, top + 24]);
+  band([left, bottom - 18, right - left, 18], [left, bottom], [left, bottom - 18]);
+  band([left, top, 20, bottom - top], [left, top], [left + 20, top]);
+  band([right - 16, top, 16, bottom - top], [right, top], [right - 16, top]);
+  // Franja y rótulo frente a las estaciones: orienta al jugador recién llegado.
+  ctx.fillStyle = 'rgba(95,210,255,.22)';
+  ctx.fillRect(832, 1057, 196, 1);
+  ctx.fillRect(832, 1060, 196, 1);
+  drawText(ctx, 'AI WEEK 2026', 890, 1064, 1, 'rgba(207,233,255,.5)', F57);
+  ctx.restore();
 }
 
 // Equipo con contorno oscuro, cara frontal sombreada, remaches y luces de estado.
@@ -227,7 +271,8 @@ export class InteriorArt {
     ]);
     for (const kind of new Set(map.fixtures.map((f) => f.kind))) {
       if (ATLAS[kind] || this.equipment[kind]) continue;
-      if (production.has(kind)) this.equipment[kind] = productionSprite(kind);
+      if (kind.startsWith('egg-')) this.equipment[kind] = eggSprite(kind.slice(4));
+      else if (production.has(kind)) this.equipment[kind] = productionSprite(kind);
       else this.equipment[kind] = industrial.has(kind) ? equipment(kind) : ameSprite(kind);
     }
     return { ground: makeFloor(map), props: [...map.fixtures].sort((a, b) => a.y - b.y) };
@@ -391,12 +436,30 @@ export class InteriorArt {
     ctx.restore();
     if (d.access === 'esd') drawEsdReader(ctx, d, scanProgress);
   }
-  furniture(ctx, f, view, time = 0, hero = null) {
+  furniture(ctx, f, view, time = 0, hero = null, game = null) {
     const x = f.x - f.w / 2,
       y = f.y - f.h;
     if (!visible(x, y, x + f.w, f.y + 1, view)) return;
+    // Un secreto sólo está a la vista si ya se desbloqueó y su dueño no lo ha recogido.
+    if (f.kind.startsWith('egg-')) {
+      if (!game?.ui?.eggs?.shown(f.kind.slice(4))) return;
+      ctx.drawImage(this.equipment[f.kind], x, y, f.w, f.h);
+      this.eggShine(ctx, f, x, y, time);
+      return;
+    }
+    // La pantalla principal y la terminal central se encienden al completar el reto.
+    if (f.kind === 'aiScreen' || f.kind === 'r1Core') {
+      if (game?.ui?.reto01?.lit(f.kind === 'r1Core' ? 'core' : 'screen')) {
+        const key = f.kind + 'On';
+        this.equipment[key] ??= ameSprite(key);
+        ctx.drawImage(this.equipment[key], x, y, f.w, f.h);
+        return;
+      }
+    }
     const npc = npcKind(f.kind);
     if (npc) return this.npc(ctx, f, npc, x, y, time, hero);
+    const seated = dinerKind(f.kind);
+    if (seated) return this.diner(ctx, f, seated.base, x, y, time);
     const crop = ATLAS[f.kind];
     if (f.depth > 0) ctx.drawImage(this.shadow, x - 1, f.y - 2, f.w + 3, 6);
     if (crop) ctx.drawImage(this.atlas, ...crop, x, y, f.w, f.h);
@@ -426,6 +489,39 @@ export class InteriorArt {
     else frame = frames.type[Math.floor(t * 6) % 3];
     ctx.drawImage(frame, x, y, f.w, f.h);
   }
+  /* Destello breve sobre un secreto: una chispa de cuatro brazos que aparece medio
+     segundo cada tres, con la fase repartida por su posición. No es un marcador de mapa
+     —sólo se ve si el objeto está en pantalla—, pero evita que pase desapercibido. */
+  eggShine(ctx, f, x, y, time) {
+    if (this.reducedMotion.matches) return;
+    const beat = (time + (f.x % 7) * 0.43) % 3;
+    if (beat > 0.6) return;
+    const k = Math.sin((beat / 0.6) * Math.PI);
+    const cx = x + f.w * 0.74, cy = y + f.h * 0.22;
+    const arm = 1.4 + k * 2.2;
+    ctx.save();
+    ctx.globalAlpha = 0.95 * k;
+    ctx.fillStyle = '#FFF6D8';
+    ctx.fillRect(cx - 0.4, cy - arm, 0.8, arm * 2);
+    ctx.fillRect(cx - arm, cy - 0.4, arm * 2, 0.8);
+    ctx.globalAlpha = 0.5 * k;
+    ctx.fillStyle = '#F7C13B';
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
+    ctx.restore();
+  }
+  /* Asistentes de las mesas del comedor. Cada uno lleva su propio compás: conversa por
+     turnos, parpadea y de vez en cuando bebe. Con "reducir animaciones" se quedan quietos. */
+  diner(ctx, f, base, x, y, time) {
+    const frames = dinerFrames(base);
+    if (this.reducedMotion.matches) { ctx.drawImage(frames.idle, x, y, f.w, f.h); return; }
+    const t = time + (base.charCodeAt(base.length - 1) % 7) * 1.9;
+    const cycle = t % 11;
+    let frame = frames.idle;
+    if (cycle < 3.4) frame = frames.talk[Math.floor(t * 2.6) % 2];
+    else if (cycle < 4.6) frame = frames.sip;
+    else if (cycle % 3.3 < 0.16) frame = frames.blink;
+    ctx.drawImage(frame, x, y, f.w, f.h);
+  }
   /* Rótulo fijo sobre cada compañero, en píxeles de pantalla como el aviso de interacción. */
   nameplates(ctx, ox, oy, view) {
     for (const f of this.props) {
@@ -439,6 +535,102 @@ export class InteriorArt {
       ctx.fillStyle = '#F7E08A';
       ctx.fillRect(x - 3, y + 9, w + 6, 1);
       drawText(ctx, npc.name, x, y, 1, '#FFF4C2', F57);
+    }
+  }
+/* Marcador de misión de una estación del Reto 01: un rombo que flota sobre ella.
+     azul = pendiente · dorado = al alcance de la mano · visto verde = resuelta.
+     Nunca se pinta en verde antes de que el jugador responda: el estado viene del servidor. */
+  marker(ctx, x, y, state, time, still) {
+    const done = state === 'done', near = state === 'near';
+    const top = y + (still ? 0 : Math.sin(time * 2.6 + x * 0.12) * 1.7);
+    const color = done ? '120,255,190' : near ? '255,214,98' : '95,210,255';
+    const beat = still ? 0.5 : 0.5 + 0.5 * Math.sin(time * (near ? 5 : 3));
+    ctx.save();
+    const halo = ctx.createRadialGradient(x, top, 0, x, top, 8 + beat * 3);
+    halo.addColorStop(0, 'rgba(' + color + ',' + (done ? 0.26 : 0.4 + beat * 0.25) + ')');
+    halo.addColorStop(1, 'rgba(' + color + ',0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, top, 8 + beat * 3, 0, Math.PI * 2);
+    ctx.fill();
+    if (done) {
+      ctx.strokeStyle = 'rgba(' + color + ',.95)';
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 2.8, top + 0.2);
+      ctx.lineTo(x - 0.7, top + 2.4);
+      ctx.lineTo(x + 3.1, top - 2.6);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const r = (near ? 4.4 : 3.5) + beat * 0.5;
+    ctx.fillStyle = 'rgba(' + color + ',.95)';
+    ctx.beginPath();
+    ctx.moveTo(x, top - r);
+    ctx.lineTo(x + r * 0.7, top);
+    ctx.lineTo(x, top + r);
+    ctx.lineTo(x - r * 0.7, top);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillRect(x - 0.5, top - r + 1.1, 1, 1.2);
+    ctx.strokeStyle = 'rgba(' + color + ',' + (0.2 + beat * 0.4) + ')';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(x, top + r + 1.2);
+    ctx.lineTo(x, top + r + 3.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* Los cinco marcadores, con el estado que mande el reto. */
+  markers(ctx, game, scene, view, time) {
+    const reto = game.ui.reto01;
+    if (!reto || this.map !== GROUND_FLOOR) return;
+    const still = this.reducedMotion.matches;
+    for (const post of POSTS) {
+      const [mx, my] = post.mark;
+      if (!visible(mx - 12, my - 14, mx + 12, my + 12, view)) continue;
+      const state = reto.markerState(post.id, scene?.active?.id);
+      if (state) this.marker(ctx, mx, my, state, time, still);
+    }
+  }
+/* Baliza de un acceso a minijuego. (x,y) en píxeles del plano; `on` lo pinta en dorado. */
+  beacon(ctx, x, y, time, on, still, hue) {
+    const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(time * 2.4);
+    const color = hue || (on ? '247,193,59' : '96,170,220');
+    ctx.save();
+    // halo en el suelo
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 13 + pulse * 4);
+    halo.addColorStop(0, 'rgba(' + color + ',' + (on ? 0.5 : 0.26) * (0.6 + pulse * 0.4) + ')');
+    halo.addColorStop(1, 'rgba(' + color + ',0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 13 + pulse * 4, 6 + pulse * 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Dos anillos que laten desfasados. No se dibuja flecha: entre la consola y el suelo
+    // sólo hay ocho píxeles y se pisaría con la pantalla.
+    ctx.strokeStyle = 'rgba(' + color + ',' + (on ? 0.9 : 0.45) + ')';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 7 + pulse * 2.5, 3.2 + pulse * 1.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = (1 - pulse) * (on ? 0.7 : 0.35);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 4 + pulse * 7, 1.8 + pulse * 3.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* Todas las balizas del plano. El estado sale de la puerta del minijuego. */
+  beacons(ctx, game, view, time) {
+    const still = this.reducedMotion.matches;
+    for (const a of this.map.actions) {
+      if (!a.beacon) continue;
+      const x = (a.bounds[0] + a.bounds[2]) / 2, y = a.bounds[3];
+      if (!visible(x - 16, y - 24, x + 16, y + 10, view)) continue;
+      const on = a.id === 'touch-point' ? Boolean(game.ui.touchPoint?.ready()) : true;
+      this.beacon(ctx, x, y, time, on, still);
     }
   }
   paint(ctx, cam, game, scene) {
@@ -457,10 +649,11 @@ export class InteriorArt {
       drawPilotDoor(ctx,600*SCALE,724*SCALE,1);
       ctx.restore();
     }
+    this.beacons(ctx, game, view, game.time);
     for (const d of scene.doors) this.door(ctx, d, scene.esd?.gate === d ? scene.esd.progress : null);
     const foot = game.player.y / SCALE,
       hero = [game.player.x / SCALE, foot];
-    for (const f of this.props) if (f.y <= foot) this.furniture(ctx, f, view, game.time, hero);
+    for (const f of this.props) if (f.y <= foot) this.furniture(ctx, f, view, game.time, hero, game);
     ctx.restore();
     game.drawPlayerSprite(ctx, ox, oy);
     ctx.save();
@@ -468,7 +661,8 @@ export class InteriorArt {
     ctx.scale(SCALE, SCALE);
     if (scene.esd && scene.esd.progress < 1)
       drawEsdScan(ctx, game.player.x / SCALE, foot, scene.esd.progress, this.reducedMotion.matches);
-    for (const f of this.props) if (f.y > foot) this.furniture(ctx, f, view, game.time, hero);
+    for (const f of this.props) if (f.y > foot) this.furniture(ctx, f, view, game.time, hero, game);
+    this.markers(ctx, game, scene, view, game.time);
     ctx.restore();
     this.nameplates(ctx, ox, oy, view);
     if (scene.active)

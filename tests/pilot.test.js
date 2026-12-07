@@ -377,18 +377,49 @@ test('el miércoles conserva mazo y comodines; el retiro o el primer error cierr
   }
 });
 
-test('el jueves Flow Factory acepta cinco retos, conserva el primer resultado y cierra a las 22 h',async t=>{
-  const {call,register}=fixture(t),user=await register('Flujo',thursday-86400000);
-  const post=(action,time,data={})=>call('flow/'+action,time,user,'POST',{edition:monday,...data});
-  assert.equal((await post('start',thursday-1)).status,409);
+test('el jueves Touch Point acredita la primera partida, la recalcula en el servidor y cierra a las 22 h',async t=>{
+  const {call,register}=fixture(t),user=await register('Tactil',thursday-86400000);
+  const post=(action,time,data={})=>call('touch/'+action,time,user,'POST',{edition:monday,...data});
+  // Partida perfecta: cinco aciertos al instante, siete peldaños sin errores ni pistas.
+  const perfecta=()=>({
+    trivia:{answers:Array.from({length:5},()=>({correct:true,seconds:1}))},
+    flow:{slots:Array.from({length:7},(_,i)=>({slot:'s'+i,placed:true,errors:0})),
+      errors:0,hints:0,timeMs:9000,completed:true}
+  });
+  assert.equal((await post('start',thursday-1)).status,409);          // antes de las 15:00
   assert.equal((await post('start',thursday)).status,200);
-  const challenges=[5,4,6,4,10].map((hits,i)=>({id:i+1,hits,timeMs:1000,completed:true}));
-  assert.equal((await post('finish',thursday+9000,{challenges:challenges.slice(1)})).status,400);
-  assert.equal((await (await post('finish',thursday+9000,{challenges})).json()).official,100);
-  for(const c of challenges)c.hits=0;
-  assert.equal((await (await post('finish',thursday+10000,{challenges})).json()).official,100);
+  // Faltan preguntas o peldaños: el servidor no acepta el resultado.
+  assert.equal((await post('finish',thursday+9000,{trivia:{answers:[]},flow:perfecta().flow})).status,400);
+  assert.equal((await post('finish',thursday+9000,{...perfecta(),flow:{...perfecta().flow,slots:[]}})).status,400);
+  // La nota la calcula el servidor: trivia 25 + flujo 50 + velocidad 25 = 100.
+  const fin=await (await post('finish',thursday+9000,perfecta())).json();
+  assert.equal(fin.official,100);
+  assert.equal(fin.hits,12);                                           // 5 de trivia + 7 peldaños
+  // Una segunda partida, peor, no toca la acreditada.
+  const floja=perfecta();
+  floja.trivia.answers=floja.trivia.answers.map(()=>({correct:false,seconds:30}));
+  floja.flow.errors=3;
+  assert.equal((await (await post('finish',thursday+10000,floja)).json()).official,100);
   assert.equal((await (await call('standing',thursday+10000,user)).json()).points,100);
-  assert.equal((await post('start',close)).status,409);
+  assert.equal((await post('start',close)).status,409);                // después de las 22:00
+});
+
+test('Touch Point ignora la puntuación que mande el cliente y la rehace con los datos crudos',async t=>{
+  const {call,register}=fixture(t),user=await register('Tramposo',thursday-86400000);
+  const post=(action,time,data={})=>call('touch/'+action,time,user,'POST',{edition:monday,...data});
+  await post('start',thursday);
+  // Falla todo, pero se declara un 100: el servidor sólo mira aciertos, errores y tiempos.
+  const mentira={
+    score:100,maxScore:100,rank:'S',
+    trivia:{answers:Array.from({length:5},()=>({correct:false,seconds:30}))},
+    flow:{slots:Array.from({length:7},(_,i)=>({slot:'s'+i,placed:false,errors:2})),
+      errors:9,hints:4,timeMs:8000,completed:false}
+  };
+  // Un tiempo de juego mayor que lo que lleva abierta la partida se rechaza antes de nada.
+  assert.equal((await post('finish',thursday+9000,{...mentira,flow:{...mentira.flow,timeMs:600000}})).status,400);
+  // Con datos coherentes pero todo fallado, la nota recalculada es cero pese al score enviado.
+  assert.equal((await (await post('finish',thursday+9000,mentira)).json()).official,0);
+  assert.equal((await (await call('standing',thursday+9000,user)).json()).points,0);
 });
 
 test('el miércoles confirma la selección, completa siete peldaños y solo acredita la primera partida', async t=>{

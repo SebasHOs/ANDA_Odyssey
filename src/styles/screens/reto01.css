@@ -1,0 +1,251 @@
+/* ---------- RETO 01 · "La primera conexión" ----------
+   HUD de misión, cuadro de diálogo con retrato, rótulo de entrada, pausa, logro y
+   resultados. Misma paleta, misma tipografía y mismos cortes de esquina que el resto del
+   juego: la trivia tiene que verse como una conversación de RPG, no como un formulario.
+   Todo respeta "reducir animaciones", tanto del sistema como de los ajustes del juego. */
+
+#r1{--r1-ink:#061225;--r1-line:rgba(96,196,255,.42);--r1-cy:#5FD2FF;--r1-gold:#F7C13B;
+  --r1-ok:#5FE3B0;--r1-ko:#FF7A7A;--r1-txt:#EAF4FF;--r1-dim:#93B2D6;
+  font-family:var(--mono);color:var(--r1-txt)}
+#r1 [hidden]{display:none!important}
+
+/* =========================== HUD de misión =========================== */
+#r1Hud{position:fixed;left:calc(10px + env(safe-area-inset-left));top:84px;z-index:28;
+  display:grid;gap:6px;width:218px;padding:10px 12px;
+  background:linear-gradient(180deg,rgba(9,28,56,.93),rgba(5,14,32,.93));border:1px solid var(--r1-line);
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+  box-shadow:0 0 28px -10px rgba(95,210,255,.75);animation:r1In .3s ease-out}
+@keyframes r1In{from{opacity:0;transform:translateX(-12px)}}
+#r1Hud .r1-head{display:flex;align-items:flex-start;gap:8px}
+#r1Hud .r1-head span{flex:1;min-width:0}
+#r1Hud .r1-head small{display:block;font:700 8px/1 var(--mono);letter-spacing:.3em;color:var(--r1-gold);text-transform:uppercase}
+#r1Hud .r1-head b{display:block;margin-top:3px;font:700 11.5px/1.2 var(--mono);letter-spacing:.08em;color:#fff;text-transform:uppercase}
+#r1Pause{--c:4px;--bd:var(--r1-line);flex:none;padding:5px 7px;font-size:8px;letter-spacing:.08em;line-height:1}
+#r1Pause:hover{--bd:var(--r1-gold);color:#fff}
+
+/* Cinco segmentos, uno por estación. Se encienden sólo al resolverlas. */
+#r1Track{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+#r1Track i{height:4px;background:rgba(95,210,255,.16);box-shadow:inset 0 0 0 1px rgba(96,196,255,.3)}
+#r1Track i.on{background:linear-gradient(90deg,var(--r1-cy),var(--r1-ok));box-shadow:0 0 8px rgba(95,227,176,.8)}
+
+#r1Hud .r1-rows{display:grid;grid-template-columns:auto auto;gap:1px 10px;align-items:baseline}
+#r1Hud .r1-rows span{font:600 8px/1.5 var(--mono);letter-spacing:.17em;color:var(--r1-dim);text-transform:uppercase}
+#r1Hud .r1-rows b{font:700 13px/1.1 var(--mono);color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+#r1Hud .r1-rows b em{font-style:normal}
+#r1Hud .r1-rows b i{font:600 9px/1 var(--mono);font-style:normal;color:var(--r1-dim)}
+#r1Hud.done .r1-rows b em{color:var(--r1-ok)}
+#r1Goal{margin:0;padding-top:6px;border-top:1px solid var(--r1-line);
+  font:500 9px/1.4 var(--mono);letter-spacing:.05em;color:var(--r1-cy)}
+#r1Hud.done #r1Goal{color:var(--r1-ok)}
+.r1-float{position:absolute;right:12px;top:30px;font:700 18px/1 var(--mono);color:var(--r1-gold);
+  text-shadow:0 0 12px rgba(247,193,59,.9);animation:r1Float 1.4s ease-out forwards;pointer-events:none}
+@keyframes r1Float{0%{opacity:0;transform:translateY(8px) scale(.8)}18%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-30px)}}
+
+/* El HUD de misión no se ve sobre el menú principal ni durante el registro. */
+body.menu-open #r1Hud,body.registering #r1Hud,
+body.menu-open #r1Badge,body.registering #r1Badge{display:none!important}
+
+/* ====================== rótulo de entrada a la misión ====================== */
+#r1Title{position:fixed;inset:0;z-index:32;display:grid;align-content:center;justify-items:center;gap:6px;
+  padding:0 20px;pointer-events:none;text-align:center;
+  background:linear-gradient(180deg,rgba(3,9,20,0) 26%,rgba(3,9,20,.58) 50%,rgba(3,9,20,0) 74%)}
+#r1Title span{font:700 clamp(9px,1.6vw,12px)/1 var(--mono);letter-spacing:.5em;color:var(--r1-gold);text-transform:uppercase}
+#r1Title b{font:700 clamp(22px,5.4vw,52px)/1.05 var(--mono);letter-spacing:.14em;color:#fff;text-transform:uppercase;
+  text-shadow:0 0 30px rgba(95,210,255,.85),0 4px 0 rgba(4,14,30,.9)}
+#r1Title i{font:500 clamp(8px,1.3vw,11px)/1 var(--mono);letter-spacing:.34em;color:var(--r1-cy);font-style:normal;text-transform:uppercase}
+#r1Title #r1Skip{pointer-events:auto;margin-top:16px;--c:7px;--bd:var(--r1-line);padding:8px 14px;font-size:9px}
+#r1Title.show span{animation:r1TitleIn .5s ease-out both}
+#r1Title.show b{animation:r1TitleIn .6s .08s ease-out both}
+#r1Title.show i{animation:r1TitleIn .6s .18s ease-out both}
+#r1Title.show #r1Skip{animation:r1TitleIn .5s .5s ease-out both}
+@keyframes r1TitleIn{from{opacity:0;letter-spacing:.9em;transform:translateY(10px)}}
+
+/* ===================== cuadro de diálogo con retrato ===================== */
+#r1Panel{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));translate:-50% 0;z-index:30;
+  display:flex;gap:14px;align-items:flex-start;
+  width:min(760px,calc(100vw - 20px));max-height:min(72vh,540px);overflow:auto;overscroll-behavior:contain;
+  padding:14px 16px 15px;background:linear-gradient(180deg,rgba(8,26,52,.97),rgba(4,12,26,.985));
+  border:1px solid var(--r1-line);border-top:2px solid var(--r1-cy);
+  clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
+  box-shadow:0 20px 60px rgba(0,0,0,.65)}
+#r1Panel.show{animation:r1Up .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes r1Up{from{opacity:0;transform:translate(-50%,18px)}}
+
+.r1-face{flex:none;display:grid;gap:6px;justify-items:center;width:92px}
+#r1Portrait{width:92px;height:92px;image-rendering:pixelated;background:#04101f;border:1px solid var(--r1-line);
+  box-shadow:inset 0 0 22px rgba(95,210,255,.2),0 0 18px -8px rgba(95,210,255,.7)}
+#r1Tag{display:block;font:600 7.5px/1.35 var(--mono);letter-spacing:.14em;color:var(--r1-gold);
+  text-transform:uppercase;text-align:center}
+
+.r1-talk{flex:1;min-width:0}
+#r1Who{display:inline-block;padding:3px 9px;font:700 10px/1.3 var(--mono);letter-spacing:.16em;color:#04101F;
+  text-transform:uppercase;background:linear-gradient(180deg,#9ED8F5,#4F9CC6);
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+#r1Text{margin:9px 0 0;min-height:2.6em;font:400 13.5px/1.65 var(--sans,inherit);color:var(--r1-txt);cursor:pointer}
+#r1Text.typing::after{content:'▌';margin-left:1px;color:var(--r1-cy);animation:r1Caret .7s steps(1) infinite}
+@keyframes r1Caret{50%{opacity:0}}
+#r1Text kbd{display:inline-grid;place-items:center;min-width:20px;padding:2px 5px;margin:0 1px;
+  font:700 9px/1 var(--mono);color:#04101F;background:linear-gradient(180deg,#DCEBF7,#9FBDD6);box-shadow:0 2px 0 #4C6A85}
+#r1Question{margin:13px 0 9px;padding-top:11px;border-top:1px solid var(--r1-line);
+  font:700 14px/1.45 var(--sans,inherit);color:#fff}
+
+/* ---------------------------- respuestas ---------------------------- */
+#r1Options{display:grid;gap:7px}
+.r1-opt{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:10px 12px;cursor:pointer;
+  --c:8px;--bd:var(--r1-line);--fill:linear-gradient(180deg,rgba(13,38,72,.92),rgba(7,20,40,.92));
+  font:500 12.5px/1.4 var(--sans,inherit);letter-spacing:normal;text-transform:none;color:var(--r1-txt);
+  transition:transform .13s ease,color .13s}
+.r1-opt i{flex:none;display:grid;place-items:center;width:23px;height:23px;font:700 11px/1 var(--mono);
+  font-style:normal;color:#04101F;background:linear-gradient(180deg,#9ED8F5,#5FA8D0);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.r1-opt span{flex:1;min-width:0}
+.r1-opt.on:not(:disabled){--bd:var(--r1-gold);--fill:linear-gradient(180deg,rgba(60,46,10,.92),rgba(24,18,4,.94));
+  color:#fff;transform:translateX(5px)}
+.r1-opt.on:not(:disabled) i{background:linear-gradient(180deg,#FFE49B,#E3A91F)}
+.r1-opt:disabled{cursor:default;opacity:.65}
+.r1-opt.pick{animation:r1Pick .26s ease-out}
+@keyframes r1Pick{40%{transform:translateX(12px) scale(.985)}}
+.r1-opt.ok{--bd:var(--r1-ok);--fill:linear-gradient(180deg,rgba(18,70,56,.96),rgba(8,36,30,.96));opacity:1;
+  animation:r1Good .5s ease-out}
+.r1-opt.ok i{background:linear-gradient(180deg,#9FF5D2,#38B98C)}
+.r1-opt.ko{--bd:var(--r1-ko);--fill:linear-gradient(180deg,rgba(74,22,26,.96),rgba(38,10,12,.96));opacity:1;
+  animation:r1Bad .34s ease-out}
+.r1-opt.ko i{background:linear-gradient(180deg,#FFB3B3,#C45A5A)}
+@keyframes r1Good{from{box-shadow:0 0 0 0 rgba(95,227,176,.85)}to{box-shadow:0 0 0 15px rgba(95,227,176,0)}}
+@keyframes r1Bad{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+
+#r1Feedback{margin-top:11px}
+#r1Feedback p{margin:0}
+.r1-good{font:700 12px/1.4 var(--mono);letter-spacing:.1em;color:var(--r1-ok)}
+.r1-bad{font:700 12px/1.4 var(--mono);letter-spacing:.1em;color:var(--r1-ko)}
+.r1-gain{font-size:15px;color:var(--r1-gold)}
+.r1-zero{color:var(--r1-dim)}
+.r1-why{margin-top:6px!important;font:400 11.5px/1.55 var(--sans,inherit);color:var(--r1-dim)}
+
+.r1-acts{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:13px}
+.r1-acts.c{justify-content:center;flex-wrap:wrap}
+.r1-acts button{--c:8px;padding:9px 16px;font:700 10px/1 var(--mono);letter-spacing:.16em;white-space:nowrap}
+#r1Keys{flex:1;font:500 8.5px/1.5 var(--mono);letter-spacing:.1em;color:var(--r1-dim);text-transform:uppercase}
+#r1Keys kbd{display:inline-block;min-width:15px;padding:1px 4px;margin:0 1px;font:700 8px/1.3 var(--mono);
+  color:#CFE9FF;background:rgba(95,210,255,.14);border:1px solid var(--r1-line)}
+#r1Next{--bd:var(--r1-cy)}
+#r1Close,#r1Resume,#r1EndNext{--bd:#8A5A05;--fill:linear-gradient(180deg,#FFD871,#E39F18);color:#2B1C00}
+#r1Close:hover,#r1Resume:hover,#r1EndNext:hover{--fill:linear-gradient(180deg,#FFE9A8,#F0B52C);color:#2B1C00}
+
+/* ============================== logro ============================== */
+#r1Badge{position:fixed;right:calc(12px + env(safe-area-inset-right));top:84px;z-index:31;display:flex;gap:11px;
+  align-items:center;max-width:min(330px,calc(100vw - 24px));padding:11px 15px;
+  background:linear-gradient(180deg,rgba(62,44,8,.96),rgba(28,18,2,.96));border:1px solid var(--r1-gold);
+  clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px);
+  box-shadow:0 0 34px -8px var(--r1-gold)}
+#r1Badge.show{animation:r1BadgeIn .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes r1BadgeIn{from{opacity:0;transform:translateX(26px)}}
+#r1Badge .r1-medal{flex:none;width:34px;height:34px;display:grid;place-items:center;font-size:17px;color:#2B1C00;
+  background:linear-gradient(180deg,#FFD871,#E39F18);clip-path:polygon(50% 0,100% 34%,82% 100%,18% 100%,0 34%)}
+#r1Badge small{display:block;font:700 8px/1 var(--mono);letter-spacing:.24em;color:var(--r1-gold);text-transform:uppercase}
+#r1Badge b{display:block;margin-top:3px;font:700 11.5px/1.3 var(--mono);letter-spacing:.05em;color:#fff}
+
+/* ==================== rótulo de misión completada ==================== */
+#r1Flash{position:fixed;inset:0;z-index:32;display:grid;align-content:center;justify-items:center;gap:7px;
+  padding:0 20px;pointer-events:none;text-align:center}
+#r1Flash b{font:700 clamp(20px,5vw,48px)/1.05 var(--mono);letter-spacing:.12em;color:#fff;text-transform:uppercase;
+  text-shadow:0 0 34px rgba(124,255,210,.95),0 4px 0 rgba(4,14,30,.9)}
+#r1Flash i{font:600 clamp(8px,1.3vw,12px)/1 var(--mono);letter-spacing:.34em;color:var(--r1-ok);
+  font-style:normal;text-transform:uppercase}
+#r1Flash.show{animation:r1FlashIn .6s ease-out both}
+@keyframes r1FlashIn{0%{opacity:0;transform:scale(.82)}55%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+
+/* ===================== pausa y resultados (tarjetas) ===================== */
+#r1Pausa,#r1End{position:fixed;inset:0;display:grid;place-items:center;padding:18px;
+  background:rgba(3,9,20,.9);animation:r1Fade .3s ease-out}
+#r1Pausa{z-index:33}
+#r1End{z-index:34}
+@keyframes r1Fade{from{opacity:0}}
+#r1 .r1-card{width:min(520px,100%);padding:20px 22px;text-align:center;
+  background:linear-gradient(180deg,rgba(9,30,60,.98),rgba(4,12,28,.99));border:1px solid var(--r1-cy);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
+  box-shadow:0 24px 70px rgba(0,0,0,.72);animation:r1CardIn .34s cubic-bezier(.2,.9,.3,1)}
+@keyframes r1CardIn{from{opacity:0;transform:translateY(16px)}}
+#r1 .r1-eyebrow{font:700 9px/1 var(--mono);letter-spacing:.3em;color:var(--r1-cy);text-transform:uppercase}
+#r1 .r1-card h3{margin-top:7px;font:700 clamp(17px,3.4vw,27px)/1.1 var(--mono);letter-spacing:.15em;
+  color:var(--r1-gold);text-transform:uppercase;text-shadow:0 0 24px rgba(247,193,59,.5)}
+#r1 .r1-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+#r1 .r1-stats div{padding:9px;background:rgba(7,20,42,.82);border:1px solid var(--r1-line)}
+#r1 .r1-stats small{display:block;font:600 8px/1.3 var(--mono);letter-spacing:.2em;color:var(--r1-dim);text-transform:uppercase}
+#r1 .r1-stats b{display:block;margin-top:4px;font:700 14px/1.25 var(--mono);color:#fff}
+
+#r1EndStars{display:flex;justify-content:center;gap:9px;margin-top:13px}
+#r1EndStars i{font-size:clamp(22px,5vw,34px);line-height:1;font-style:normal;color:rgba(147,178,214,.26)}
+#r1EndStars i.on{color:var(--r1-gold);text-shadow:0 0 18px rgba(247,193,59,.9);
+  animation:r1Star .5s cubic-bezier(.2,1.5,.4,1) both}
+#r1EndStars i.on:nth-child(2){animation-delay:.16s}
+#r1EndStars i.on:nth-child(3){animation-delay:.32s}
+@keyframes r1Star{from{opacity:0;transform:scale(.3) rotate(-35deg)}}
+#r1EndRank{margin:7px 0 0;font:600 9.5px/1 var(--mono);letter-spacing:.26em;color:var(--r1-cy);text-transform:uppercase}
+#r1 .r1-score{margin:12px 0 2px;font:700 clamp(38px,9vw,62px)/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums}
+#r1 .r1-score small{margin-left:4px;font:600 12px/1 var(--mono);color:var(--r1-dim)}
+#r1EndBadges{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:14px;padding:9px;
+  background:rgba(62,44,8,.5);border:1px solid var(--r1-gold)}
+#r1EndBadges small{font:600 8px/1 var(--mono);letter-spacing:.2em;color:var(--r1-gold);text-transform:uppercase}
+#r1EndBadges b{font:700 11px/1.3 var(--mono);color:#fff}
+#r1EndNext{--c:11px;padding:13px 26px;font:700 12px/1 var(--mono);letter-spacing:.18em}
+
+/* ======================= pantallas estrechas ======================= */
+@media (max-width:760px){
+  #r1Panel{gap:10px;padding:11px 12px 12px}
+  .r1-face{width:56px}
+  #r1Portrait{width:56px;height:56px}
+  #r1Tag{font-size:6.5px;letter-spacing:.1em}
+  #r1Text{font-size:12.5px;line-height:1.55}
+  #r1Question{font-size:12.5px}
+  .r1-opt{gap:8px;padding:9px 10px;font-size:12px}
+  #r1Keys{display:none}
+  .r1-acts{justify-content:space-between}
+}
+@media (max-width:640px){
+  #r1Hud{width:176px;padding:7px 9px;gap:4px}
+  #r1Hud .r1-head b{font-size:10px}
+  #r1Hud .r1-rows b{font-size:11.5px}
+  #r1 .r1-stats{grid-template-columns:1fr}
+  #r1Panel{max-height:62vh}
+}
+
+/* ---------- teléfono: los mandos mandan ----------
+   Con body.touch el juego pierde cabecera y pie, el joystick ocupa la parte baja y el
+   botón de menú la esquina superior derecha. El diálogo sube arriba, como el resto de
+   los diálogos del juego, y el HUD de misión se convierte en una barra fina encima del
+   aviso de interacción: ni tapa el escenario ni estorba a los pulgares. */
+body.touch #r1Hud{top:auto;left:50%;right:auto;translate:-50% 0;
+  bottom:calc(232px + env(safe-area-inset-bottom));width:auto;max-width:calc(100vw - 20px);padding:6px 11px;gap:4px}
+body.touch #r1Hud .r1-head small{letter-spacing:.2em}
+body.touch #r1Goal{font-size:8.5px}
+body.touch #r1Panel{top:calc(8px + env(safe-area-inset-top));bottom:auto;
+  width:min(620px,calc(100vw - 112px));max-height:min(58vh,430px)}
+body.touch #r1Panel.show{animation:r1Down .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes r1Down{from{opacity:0;transform:translate(-50%,-18px)}}
+body.touch #r1Badge{top:calc(60px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));
+  left:auto;bottom:auto;max-width:min(300px,calc(100vw - 20px))}
+@media (orientation:landscape){
+  body.touch #r1Hud{bottom:calc(54px + env(safe-area-inset-bottom))}
+  body.touch #r1Panel{max-height:min(68vh,320px)}
+}
+@media (max-height:520px){
+  #r1Panel{max-height:76vh;padding:9px 12px 10px}
+  #r1Text{min-height:0}
+}
+
+/* ==================== reducir animaciones ==================== */
+@media (prefers-reduced-motion:reduce){
+  #r1Hud,#r1Panel.show,#r1Title.show span,#r1Title.show b,#r1Title.show i,#r1Title.show #r1Skip,
+  #r1Flash.show,#r1Badge.show,#r1Pausa,#r1End,#r1 .r1-card,#r1EndStars i.on,
+  .r1-opt.ok,.r1-opt.ko,.r1-opt.pick{animation:none}
+  #r1Text.typing::after{animation:none}
+  .r1-opt{transition:none}
+  .r1-float{animation-duration:.01s}
+}
+body.mm-still #r1Hud,body.mm-still #r1Panel.show,body.mm-still #r1Title.show span,
+body.mm-still #r1Title.show b,body.mm-still #r1Title.show i,body.mm-still #r1Title.show #r1Skip,
+body.mm-still #r1Flash.show,body.mm-still #r1Badge.show,body.mm-still #r1Pausa,body.mm-still #r1End,
+body.mm-still #r1 .r1-card,body.mm-still #r1EndStars i.on,body.mm-still .r1-opt.ok,
+body.mm-still .r1-opt.ko,body.mm-still .r1-opt.pick{animation:none}
+body.mm-still #r1Text.typing::after{animation:none}

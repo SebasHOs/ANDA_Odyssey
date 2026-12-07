@@ -128,9 +128,14 @@ test('desde el descanso del mezzanine se llega a cada oficina, sala, servicio y 
   for (const screen of dashboards) {
     assert.ok(screen.x > pilot[0] && screen.x < pilot[2] && screen.y < pilot[1]);
   }
-  // La entrada a Flow Factory está dentro de Pilot Room.
-  const entry = MEZZANINE.actions.find((a) => a.id === 'flow-factory');
-  assert.ok(entry && contains(pilot, entry.bounds[0], entry.bounds[1]) && contains(pilot, entry.bounds[2], entry.bounds[3]));
+  // La entrada a Touch Point está dentro de Pilot Room, junto a su consola.
+  const touch = MEZZANINE.actions.find((a) => a.id === 'touch-point');
+  assert.ok(touch && contains(pilot, touch.bounds[0], touch.bounds[1]) && contains(pilot, touch.bounds[2], touch.bounds[3]));
+  const screen = MEZZANINE.fixtures.find((f) => f.kind === 'screenWest' && contains(pilot, f.x, f.y));
+  assert.ok(screen && screen.depth === 0, 'falta la consola de Pilot Room');
+  assert.ok(screen.x >= touch.bounds[0] - 4 && screen.x <= touch.bounds[2] + 4);
+  // Flow Factory ya no existe: no debe quedar ninguna entrada suya.
+  assert.equal(MEZZANINE.actions.filter((a) => a.id === 'flow-factory').length, 0);
 });
 test('el descanso abre al oeste de la tarja y las salas del mezzanine conservan su distribución', () => {
   const scene = new InteriorScene(MEZZANINE);
@@ -464,8 +469,10 @@ test('la continuación oriental y las tres áreas de Manufactura permanecen fuer
 });
 test('cristales de ingeniería, mesa única en War Room y equipos por zona', () => {
   const sc = new InteriorScene();
+  // Los objetos de los Easter eggs decoran sin huella: aquí se comprueban los equipos.
   const kinds = (name) =>
-    FIXTURES.filter((f) => sc.zoneAt(f.x * SCALE, (f.y - 1) * SCALE) === name).map((f) => f.kind);
+    FIXTURES.filter((f) => sc.zoneAt(f.x * SCALE, (f.y - 1) * SCALE) === name)
+      .map((f) => f.kind).filter((kind) => !kind.startsWith('egg-'));
   assert.deepEqual(kinds('War Room'), ['meetingTable']);
   for (const name of ['SMT Ingeniería', 'R&D']) {
     assert.ok(kinds(name).includes('inspection') && kinds(name).includes('workbench'));

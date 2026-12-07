@@ -144,7 +144,8 @@ export class Game {
       if (this.mode === 'cine' || this.levelOpen) return;   // Flow Factory usa Esc, Enter y E
       if (k === 'e') this.ui.board.resetWalk();
       if (k === 'h') this.ui.toggleHelp();
-      if (k === 'c') this.setMode(this.mode === 'showcase' ? this.playMode : 'showcase');
+      // El visor de personajes es una herramienta de trabajo: solo en modo de desarrollo.
+      if (k === 'c' && this.ui.devMode) this.setMode(this.mode === 'showcase' ? this.playMode : 'showcase');
       if (k === 'Escape') this.ui.closeDialog();
       const mode = this.modes[this.mode];
       if (mode && mode.onKey) mode.onKey(k);

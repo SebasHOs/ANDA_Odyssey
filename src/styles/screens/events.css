@@ -80,8 +80,9 @@ body.registering #app header,body.registering #app footer,body.registering #play
 #agendaContent .millionTools button {width:auto;flex:1}
 #agendaContent button[aria-pressed="true"] {outline:2px solid #71efc9;background:#214451}
 #agendaContent section {display:grid;gap:.5rem}
-.flowLevel {position:fixed;inset:0;z-index:900;background:#061b35;color:white}
-.flowResult {margin:12vh auto;padding:1.5rem;max-width:32rem;background:#132f46;display:grid;gap:.75rem}
+/* Contenedor de los minijuegos que se abren desde la planta (hoy, Touch Point). */
+.miniLevel {position:fixed;inset:0;z-index:900;background:#061b35;color:white}
+.miniResult {margin:12vh auto;padding:1.5rem;max-width:32rem;background:#132f46;display:grid;gap:.75rem}
 #agendaContent details {padding:.45rem .7rem;border:1px solid #456077}
 #agendaContent details ol {margin:.65rem 0;padding-left:2.5rem;columns:2}
 #agendaContent [aria-current="step"] {font-weight:bold;color:#91f4c7}

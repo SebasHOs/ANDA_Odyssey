@@ -5,7 +5,9 @@
 import { registry, byId, ANIMS } from '../characters/index.js';
 import { CFG, DIRS, DIR_LABEL } from '../config/gameConfig.js';
 import { MobileMenu } from './touch/MobileMenu.js';
-import { FlowFactoryGate } from '../levels/flowFactoryGate.js';
+import { TouchPointGate } from '../levels/touchPointGate.js';
+import { Reto01 } from '../challenges/reto01/Reto01.js';
+import { Eggs } from '../challenges/eggs/Eggs.js';
 import { playerName } from '../services/courseRules.js';
 import { EventBoard } from './EventBoard.js';
 import { eventApi } from '../services/eventApi.js';
@@ -20,12 +22,16 @@ export class UIManager {
     this.$ = id => document.getElementById(id);
     this.dialogIndex = 0;
     this.hintActive = false;            // hay un aviso de interaccion en pantalla?
+    this.devMode = this.readDev();      // herramientas de trabajo: fuera de la partida normal
+    this.applyDev();
     this.bind();
     this.bindPanel('hud', 'mInfo', !game.touch);
     this.bindPanel('controls', 'btnHelp', false);
     if (!game.touch) this.bindPanel('toolsDock', null, true);
     this.board = new EventBoard(this);
-    this.flowFactory = new FlowFactoryGate(this);
+    this.touchPoint = new TouchPointGate(this);
+    this.reto01 = new Reto01(this);
+    this.eggs = new Eggs(this);
     this.mainMenu = new MainMenu(this);
     // El ajuste "reducir animaciones" se refleja en el CSS de todo el juego.
     settings.subscribe(() => document.body.classList.toggle('mm-still', settings.reduceMotion));
@@ -99,6 +105,35 @@ export class UIManager {
     };
     this.$('showScale').oninput = e => { g.show.scale = parseInt(e.target.value, 10); };
     this.$('showGrid').onchange = e => { g.show.grid = e.target.checked; };
+    window.addEventListener('keydown', ev => {
+      if (ev.key !== 'D' || !ev.ctrlKey || !ev.shiftKey) return;
+      ev.preventDefault();
+      this.toggleDev();
+    });
+  }
+  /* ---------------------------- modo de desarrollo -------------------------------
+     Coordenadas, FPS, zoom, estado, direccion y el visor de personajes son
+     herramientas de trabajo: durante la experiencia normal no se ven. Se encienden
+     con ?dev=1 en la direccion o con Ctrl+Shift+D, y la eleccion se recuerda en
+     este navegador. El resto del juego solo consulta `devMode`. */
+  readDev() {
+    try {
+      const flag = new URLSearchParams(location.search).get('dev');
+      if (flag === '1' || flag === '0') {
+        localStore.set('devTools', flag);
+        return flag === '1';
+      }
+    } catch { /* sin direccion utilizable: manda lo guardado */ }
+    return localStore.get('devTools') === '1';
+  }
+  applyDev() { document.body.classList.toggle('dev', this.devMode); }
+  toggleDev() {
+    this.devMode = !this.devMode;
+    localStore.set('devTools', this.devMode ? '1' : '0');
+    this.applyDev();
+    this.game.input.keys = Object.create(null);
+    if (!this.devMode && this.game.mode === 'showcase') this.game.setMode(this.game.playMode);
+    this.toast('Herramientas de desarrollo: <b>' + (this.devMode ? 'visibles' : 'ocultas') + '</b>');
   }
   /* ------------------------- registro del jugador ------------------- */
   loadName() { return this.profile.getName(); }
@@ -160,6 +195,7 @@ export class UIManager {
     document.body.classList.remove('registering');
     this.$('regStatus').textContent = '';
     this.$('exploreOnly').hidden = true;
+    this.eggs.sync();                                  // contador de secretos del jugador
     if (this.registrationDone) { this.registrationDone(); this.registrationDone = null; }
     else this.game.input.enabled = true;
   }

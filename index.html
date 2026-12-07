@@ -26,7 +26,7 @@
       <button id="btnEvents" disabled>Agenda</button>
       <button id="btnInterior">▦ Interior</button>
 
-      <button id="btnShow">◈ Character Showcase</button>
+      <button id="btnShow" class="dev">◈ Character Showcase</button>
       <button id="btnHelp" aria-controls="controls">? Controles</button>
     </div>
   </header>
@@ -40,12 +40,12 @@
         <div class="row"><span>Participante</span><b id="hudName">—</b></div>
         <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
         <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
-        <div class="row"><span>Estado</span><b id="hudState">IDLE</b></div>
-        <div class="row"><span>Direccion</span><b id="hudDir">Sur</b></div>
-        <div class="row"><span>Coordenadas</span><b id="hudPos">0, 0</b></div>
-        <div class="row"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
-        <div class="row"><span>FPS</span><b id="hudFps">60</b></div>
-        <div class="row"><span>Zoom</span><b id="hudZoom">x2</b></div>
+        <div class="row dev"><span>Estado</span><b id="hudState">IDLE</b></div>
+        <div class="row dev"><span>Direccion</span><b id="hudDir">Sur</b></div>
+        <div class="row dev"><span>Coordenadas</span><b id="hudPos">0, 0</b></div>
+        <div class="row dev"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
+        <div class="row dev"><span>FPS</span><b id="hudFps">60</b></div>
+        <div class="row dev"><span>Zoom</span><b id="hudZoom">x2</b></div>
       </details>
 
       <details class="panel" id="controls">
@@ -118,10 +118,10 @@
       <details class="panel" id="toolsDock" open>
         <summary>Herramientas</summary>
         <div id="toolBar">
-        <button id="btnZoomOut" class="sm">−</button>
-        <button id="btnZoomReset" class="sm">Restablecer zoom</button>
-        <button id="btnZoomIn" class="sm">+</button>
-        <button id="btnFollow" class="sm on">⦿ Seguir</button>
+        <button id="btnZoomOut" class="sm dev">−</button>
+        <button id="btnZoomReset" class="sm dev">Restablecer zoom</button>
+        <button id="btnZoomIn" class="sm dev">+</button>
+        <button id="btnFollow" class="sm on dev">⦿ Seguir</button>
         <button id="btnName" class="sm">▤ Nombre</button>
         <button id="btnChar" class="sm">✦ Personaje</button>
         <button id="btnIntro" class="sm">▶ Intro</button>
@@ -305,6 +305,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM10.6 2h2.8l.4 2.3 1.7.7 2-1.2 2 2-1.2 2 .7 1.7 2.3.4v2.8l-2.3.4-.7 1.7 1.2 2-2 2-2-1.2-1.7.7-.4 2.3h-2.8l-.4-2.3-1.7-.7-2 1.2-2-2 1.2-2-.7-1.7L2 13.4v-2.8l2.3-.4.7-1.7-1.2-2 2-2 2 1.2 1.7-.7z"/></svg>
           <span>Ajustes</span>
         </button>
+        <button class="mm-tile wide" type="button" data-panel="eggs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.3 0 7 5.6 7 10.3A7 7 0 0 1 12 22a7 7 0 0 1-7-9.7C5 7.6 8.7 2 12 2zm-4.6 9.8 1.9 1.5 2.3-1.6 2.3 1.6 2.4-1.7-.4-1.5-2 1.4-2.3-1.6-2.3 1.6-1.6-1.3z"/></svg>
+          <span>Easter Eggs</span>
+        </button>
         <button class="mm-tile" type="button" data-panel="controls">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-2a5 5 0 0 1 5-5zm-1 3v1.5H4.5v2H6V15h2v-1.5h1.5v-2H8V10zm9.5.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm2.5 2.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z"/></svg>
           <span>Controles</span>
@@ -321,6 +325,111 @@
     <div class="mm-panel-body" id="mmPanelBody"></div>
   </section>
 </div>
+
+
+<!-- ======================= RETO 01 · La primera conexión ======================= -->
+<div id="r1">
+  <!-- HUD de misión: nombre, progreso, puntuación, objetivo y pausa -->
+  <aside id="r1Hud" hidden aria-live="polite">
+    <div class="r1-head">
+      <span><small>Reto 01</small><b>La primera conexión</b></span>
+      <button id="r1Pause" type="button" title="Pausar el reto" aria-label="Pausar el reto">❚❚</button>
+    </div>
+    <div class="r1-track" id="r1Track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="r1-rows">
+      <span>Estaciones</span><b id="r1Count">0 / 5</b>
+      <span>Puntos</span><b><em id="r1Points">0</em> <i id="r1Max">/ 100</i></b>
+    </div>
+    <p id="r1Goal"></p>
+  </aside>
+
+  <!-- rótulo animado de la misión, al entrar al comedor -->
+  <div id="r1Title" hidden>
+    <span>Reto 01</span>
+    <b>La primera conexión</b>
+    <i>Comedor · Sede AI WEEK 2026</i>
+    <button id="r1Skip" type="button">Saltar ▸▸</button>
+  </div>
+
+  <div id="r1Flash" hidden aria-hidden="true"><b>¡Reto completado!</b><i>Red de conocimiento activa</i></div>
+
+  <div id="r1Badge" hidden role="status">
+    <span class="r1-medal" aria-hidden="true">★</span>
+    <span><small>Logro desbloqueado</small><b></b></span>
+  </div>
+
+  <!-- cuadro de diálogo con retrato, texto progresivo y respuestas -->
+  <section id="r1Panel" hidden aria-live="polite">
+    <div class="r1-face">
+      <canvas id="r1Portrait" width="64" height="64" aria-hidden="true"></canvas>
+      <small id="r1Tag" hidden></small>
+    </div>
+    <div class="r1-talk">
+      <span id="r1Who"></span>
+      <p id="r1Text"></p>
+      <p id="r1Question" hidden></p>
+      <div id="r1Options" role="group" aria-label="Respuestas"></div>
+      <div id="r1Feedback"></div>
+      <div class="r1-acts">
+        <small id="r1Keys"></small>
+        <button id="r1Next" type="button">Continuar ▸</button>
+        <button id="r1Close" type="button">Continuar ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="r1Pausa" hidden>
+    <div class="r1-card">
+      <span class="r1-eyebrow">Reto 01 · en pausa</span>
+      <h3>La primera conexión</h3>
+      <div class="r1-stats">
+        <div><small>Objetivo actual</small><b id="r1PausaGoal">—</b></div>
+        <div><small>Puntuación</small><b id="r1PausaScore">0 / 100</b></div>
+      </div>
+      <div class="r1-acts c">
+        <button id="r1Resume" type="button" class="go">Continuar ▸</button>
+        <button id="r1Help" type="button">Controles</button>
+        <button id="r1Menu" type="button">Menú principal</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="r1End" hidden>
+    <div class="r1-card">
+      <span class="r1-eyebrow">ANDA AI Odyssey · Reto 01</span>
+      <h3>Reto completado</h3>
+      <div id="r1EndStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+      <p id="r1EndRank"></p>
+      <div class="r1-score"><span id="r1EndScore">0</span><small id="r1EndTotal">/ 100</small></div>
+      <div class="r1-stats">
+        <div><small>Respuestas correctas</small><b id="r1EndHits">0 de 5</b></div>
+        <div><small>Tiempo empleado</small><b id="r1EndTime">0:00</b></div>
+      </div>
+      <div id="r1EndBadges" hidden><small>Logro</small><b></b></div>
+      <button id="r1EndNext" type="button">Continuar la aventura ▸</button>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= Easter eggs · secretos de la planta ======================= -->
+<div id="egg">
+  <!-- Durante la partida no hay contador: cuántos secretos llevas sólo se ve en el
+       menú principal, en la sección Easter Eggs. Aquí sólo aparece el hallazgo. -->
+  <section id="eggCard" hidden role="status">
+    <canvas id="eggSparks" hidden aria-hidden="true"></canvas>
+    <div class="egg-card">
+      <span class="egg-eyebrow">Secreto descubierto</span>
+      <canvas id="eggCardArt" width="72" height="72" aria-hidden="true"></canvas>
+      <h3 id="eggCardName"></h3>
+      <p id="eggCardMsg"></p>
+      <div class="egg-reward"><b id="eggCardPts">+25</b><small>pts</small></div>
+      <p id="eggCardPace"></p>
+      <p id="eggCardFoot" hidden></p>
+      <button id="eggCardOk" type="button">Continuar ▸</button>
+    </div>
+  </section>
+</div>
+
 
 <div id="loader">
   <div class="t"><span>ANDA</span> AI ODYSSEY</div>
