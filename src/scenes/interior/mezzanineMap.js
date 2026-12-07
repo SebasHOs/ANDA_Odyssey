@@ -1,4 +1,5 @@
 import { floorGeometry, obstaclesFor, SCALE } from './floorGeometry.js';
+import { EGGS, actionOf as eggAction } from '../../challenges/eggs/catalog.js';
 
 // Recorte del croquis numerado, con el norte arriba. La franja central tiene tres mosaicos.
 const geometry = floorGeometry();
@@ -140,6 +141,9 @@ export const MEZZANINE = {
   entry: landing, landing, title: 'MEZZANINE', hall: 'Pasillo del mezzanine',
   actions: [
     { id: 'touch-point', bounds: [134,210,143,222], prompt: 'Jugar Touch Point', beacon: true },
-    { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' }
+    { id: 'stairs', bounds: [23, 188, 32, 217], prompt: 'Bajar a la planta baja' },
+    // Secretos escondidos en esta planta. Sin marcador: hay que dar con ellos.
+    ...EGGS.filter((e) => e.floor === 'mezzanine' && e.bounds)
+      .map((e) => ({ id: eggAction(e.id), bounds: e.bounds, prompt: e.prompt }))
   ]
 };

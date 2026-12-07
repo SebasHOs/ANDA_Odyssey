@@ -176,7 +176,7 @@ ajustes. Las pruebas están en `tests/reto01.test.js`.
 
 ## Easter eggs · secretos de la planta
 
-Dieciocho objetos escondidos por los escenarios que ya existen. Nadie dice dónde están:
+Diecinueve secretos escondidos por los escenarios que ya existen. Nadie dice dónde están:
 no hay marcador flotante ni pista en el mapa, sólo el aviso de interacción cuando se
 tienen delante. Se descubren explorando y no estorban a ninguna misión.
 
@@ -185,9 +185,9 @@ tienen delante. Se descubren explorando y no estorban a ninguna misión.
 | | |
 | --- | --- |
 | Recompensa | **5 puntos** si el hallazgo llega en los **dos primeros minutos** de juego de ese día y **3** después. Una sola vez por jugador en toda la semana |
-| Límite diario | **6** descubrimientos |
-| Límite de la semana | ninguno: los 18 se pueden llegar a encontrar |
-| Desbloqueo | 6 el día 1, 6 el día 2 y 2 cada día restante |
+| Límite diario | **7** descubrimientos, los que abre el día 1 |
+| Límite de la semana | ninguno: los 19 se pueden llegar a encontrar |
+| Desbloqueo | 7 el día 1, 6 el día 2 y 2 cada día restante |
 | Lo no encontrado | sigue disponible los días siguientes |
 | Vidas | no se descuentan |
 
@@ -206,14 +206,15 @@ comprueba para los quince. La comparten el Worker —para saber el día y los pu
 —para colocar los objetos y sus acciones—, así que mover un secreto ahí lo mueve en todas
 partes. Los sprites se dibujan por código en `eggSprites.js`, a tamaño real del plano.
 
-**Tres de ellos no añaden mobiliario:** el visitante del rincón del comedor (el mismo del
-Reto 01, no se duplica), la máquina de café y la barra de comida. Son parte del escenario
+**Cuatro de ellos no añaden mobiliario:** el visitante del rincón del comedor (el mismo del
+Reto 01, no se duplica), la máquina de café, la barra de comida y el **ANDA team** —LEO,
+NOHEMI, SEBAS y JOSE, en el mezzanine—, que se descubre saludándolos. Son parte del escenario
 y se quedan donde están; simplemente dejan de dar puntos. Los otros quince son objetos que
 **desaparecen sólo para quien los recoge**: los demás jugadores siguen viéndolos.
 
 **Dónde se ve el progreso.** Durante la partida **no hay contador**: lo único que aparece
 en pantalla es la tarjeta del hallazgo, en el momento de encontrarlo. Cuántos secretos
-llevas se ve sólo en el menú principal, sección *Easter Eggs*: los dieciocho huecos, los
+llevas se ve sólo en el menú principal, sección *Easter Eggs*: los diecinueve huecos, los
 encontrados con su objeto y su mensaje, los pendientes como silueta y el día en que se
 desbloquean, nunca dónde están.
 

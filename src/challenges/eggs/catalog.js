@@ -24,10 +24,8 @@
 export const EGG_FAST = 5;
 export const EGG_SLOW = 3;
 export const FAST_MS = 120_000;
-/** Tantos como secretos nuevos abre cada día: el día 1 se pueden reclamar los seis. */
-export const DAILY_MAX = 6;
-/** No hay cupo artificial: los dieciocho se pueden llegar a encontrar. */
-export const TOTAL_MAX = 18;
+/** Tantos como secretos nuevos abre cada día: el día 1 se pueden reclamar los siete. */
+export const DAILY_MAX = 7;
 /** Logro honorífico. No da puntos. */
 export const LEGEND = { at: 15, name: 'Explorador Legendario' };
 
@@ -55,6 +53,15 @@ export const EGGS = [
     name: 'Charola del comedor', object: 'Charola servida',
     message: '¡Misión secundaria: sobrevivir hasta la hora de la comida!',
     note: 'La barra caliente del comedor, servida por el cocinero de la planta.'
+  },
+  {
+    /* El único del mezzanine: los cuatro compañeros frente a frente entre la tercera y
+       la cuarta columna de escritorios. Se descubre saludándolos; ellos se quedan. */
+    id: 'anda-team', day: 1, zone: 'Oficinas AME · cuatro columnas', floor: 'mezzanine',
+    keep: true, at: null, bounds: [175, 64, 187, 76], prompt: 'Saludar al equipo',
+    name: 'El ANDA team', object: 'Saludo al ANDA team',
+    message: '¡Encontraste al ANDA team!',
+    note: 'LEO, NOHEMI, SEBAS y JOSE, trabajando frente a frente en el mezzanine.'
   },
   {
     id: 'cubrebocas', day: 1, zone: 'Enfermería', at: [698, 826, 15, 9],
@@ -170,6 +177,10 @@ export const EGGS = [
     note: 'En el suelo de Casilleros, entre las dos bancadas.'
   }
 ];
+
+/** No hay cupo artificial: todos se pueden llegar a encontrar. Sale de la lista para
+    que añadir un secreto no deje el tope corto. */
+export const TOTAL_MAX = EGGS.length;
 
 /** Secreto por identificador, o null. */
 export const eggById = (id) => EGGS.find((e) => e.id === id) || null;

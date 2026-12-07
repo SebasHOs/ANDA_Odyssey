@@ -88,7 +88,7 @@ export const ACTIONS = [
   ...POSTS.map((p) => ({ id: actionOf(p.id), bounds: p.bounds, prompt: 'Estación 0' + p.n + ' · ' + p.prompt })),
   { id: 'r1-secret', bounds: SECRET.bounds, prompt: 'Saludar' },
   /* Los secretos no llevan marcador: el aviso sólo aparece al tenerlos delante. */
-  ...EGGS.filter((e) => e.bounds).map((e) => ({ id: eggAction(e.id), bounds: e.bounds, prompt: e.prompt })),
+  ...EGGS.filter((e) => e.bounds && !e.floor).map((e) => ({ id: eggAction(e.id), bounds: e.bounds, prompt: e.prompt })),
   { id: 'stairs', bounds: [614, 1015, 628, 1042], prompt: 'Subir al mezzanine' }
 ];
 export const OBSTACLES = obstaclesFor(geometry);

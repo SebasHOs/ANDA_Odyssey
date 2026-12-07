@@ -22,6 +22,24 @@ function sprite(w, h, draw) {
 }
 
 const DRAW = {
+  /* ---------------------------------- mezzanine y comedor (sólo la colección) */
+  'anda-team': () => sprite(15, 15, (box) => {
+    box(DROP, 2, 14, 11, 1);
+    for (const [a, b, hair, skin, shirt] of [
+      [1, 1, '#2b1d21', '#c98f63', '#2f3f63'],   // NOHEMI
+      [8, 1, '#3b2a1c', '#b9794a', '#3f7f6d'],   // LEO
+      [1, 8, '#241a18', '#c08354', '#c8762f'],   // SEBAS
+      [8, 8, '#1f1a1d', '#b57a4e', '#22304a']    // JOSE
+    ]) {
+      box(INK, a, b, 6, 6);
+      box(shirt, a + 1, b + 4, 4, 1);
+      box(skin, a + 1, b + 2, 4, 2);
+      box(hair, a + 1, b + 1, 4, 1);
+      box('#1a1a22', a + 1, b + 2, 1, 1);
+      box('#1a1a22', a + 4, b + 2, 1, 1);
+    }
+  }),
+
   /* --------------------------------------------- comedor (sólo la colección) */
   curiosidad: () => sprite(14, 17, (box) => {
     box(DROP, 3, 16, 8, 1);

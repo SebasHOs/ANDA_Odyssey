@@ -502,7 +502,8 @@ function npcBody(p, pose) {
     shape(p.top, [[-10, 31], [-7, 32], [tx + 2, ty + 4], [tx - 2, ty + 3]]);
     dot(INK, tx, ty, 4, 4);
     dot(p.skin, tx, ty, 3, 3);
-    for (const k of [-2, 0, 2]) rect(p.lit, tx + k, ty - 5, 1, 3);
+    rect(p.lit, tx - 2, ty - 5, 5, 3);
+    for (const k of [-1, 1]) rect(p.skin, tx + k, ty - 4, 1, 2);
   }
   // Cabeza y rasgos. Mira de tres cuartos hacia el escritorio.
   dot(INK, 1, 14 + by, 11, 12);
@@ -552,7 +553,8 @@ function npcHands(p, pose) {
     rect(p.shade, -16, row + 4, 17, 1);
     dot(INK, 1, row + 2 - up, 4, 4);
     dot(p.skin, 1, row + 2 - up, 3, 3);
-    for (const k of [-2, 0, 2]) rect(p.lit, k, row - up + (k ? 3 : 2), 1, 2);
+    rect(p.lit, -2, row - up + 2, 5, 3);
+    for (const k of [-1, 1]) rect(p.skin, k, row - up + 3, 1, 2);
   }
   return c;
 }
