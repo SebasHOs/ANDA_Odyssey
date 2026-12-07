@@ -97,7 +97,9 @@ Los sprites son provisionales. Para cambiar uno, sustituye el archivo con el mis
 
 El anfitrión es un ojo sin nombre que se dibuja por código en `eye.js`.
 
-**Voces.** `voces/guia-*.mp3` usa la voz Piper es_MX-ald-medium. En `guia-inicio` la entonación se reconstruyó como maestro de ceremonias (más aguda, con más rango y sílabas alargadas) y el efecto disminuye frase por frase hasta desaparecer al final de `guia-aprendi`. La fanfarria, el aplauso y el eco se sintetizan. `voces/coro-*.mp3` usa es_MX-claude-high. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD). Si grabas a un locutor, conserva los nombres y actualiza los textos de `hack.js`. El resto del sonido se sintetiza en `audio.js`.
+**Voces.** Miguel, la voz de ElevenLabs de la introducción del curso, interpreta la primera felicitación de JARVIS (`guia-inicio.mp3`) y las tres intervenciones del robot naranja en el epílogo (`guia-quien.mp3`, `guia-ahi.mp3` y `guia-veo.mp3`). Los cuatro cortes se sirven desde `public/assets/final/voces/`. Cada intervención del robot tiene su propio archivo para sincronizarla con su mirada y su subtítulo.
+
+Desde «¡Estoy muy orgulloso de ti!», JARVIS usa la voz Piper es_MX-ald-medium. El coro de la fábrica usa es_MX-claude-high. La fanfarria, el aplauso y el eco se sintetizan en `audio.js`. [Ficha de ald](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/ald/medium/MODEL_CARD) · [Ficha de claude](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD).
 
 **Fuentes.** VT323 y Jersey 15, con licencia SIL OFL incluida en `fuentes/`.
 

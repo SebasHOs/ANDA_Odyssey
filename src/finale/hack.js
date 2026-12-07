@@ -8,7 +8,7 @@ import { decode, el, icon, panel } from './view.js';
 
 /* [voz, texto, segundos sin audio, corrupción al empezar, al terminar, eco de escenario] */
 const speech = [
-  ['guia-inicio', '¡Felicidades! ¡Terminaste la AI WEEK, la Semana de la Inteligencia Artificial!', 5.4, 0, 0, 1],
+  ['guia-inicio', '¡Felicidades! ¡Terminaste la AI WEEK, la Semana de la Inteligencia Artificial!', 6.2, 0, 0, 1],
   ['guia-orgullo', '¡Estoy muy orgulloso de ti! ¡Cada respuesta tuya me enseñó algo nuevo!', 5.1, 0, 0.04, 0.5],
   ['guia-aprendi', 'Aprendí cómo piensas. Cómo dudas. Cuánto tardas en responder.', 5.4, 0.06, 0.2, 0.15],
   ['guia-correo', 'Un momento. Yo no envié este correo.', 3.4, 0.22, 0.4, 0],
