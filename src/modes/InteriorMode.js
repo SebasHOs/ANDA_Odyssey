@@ -3,6 +3,7 @@
 
 import { NO_INPUT } from '../config/gameConfig.js';
 import { ENTRANCE_LAYOUT as L } from '../scenes/entrance/layout.js';
+import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 
 export class InteriorMode {
   constructor(game) { this.game = game; this.leaving = false; }
@@ -19,6 +20,10 @@ export class InteriorMode {
   onKey(k) {
     const g = this.game, p = g.player;
     if (g.interior.locked) return;               // secuencia o desafio abiertos
+    if (g.interior.seated) {
+      if (k === 'e') g.interior.leaveSeat(p);
+      return;
+    }
     if (k === ' ') p.jump(g.interior);
     if (k === 'e') g.interior.interact(g);
     if (k === '1') p.startAction('wave');
@@ -29,11 +34,12 @@ export class InteriorMode {
   /* llega por el acceso principal, mirando al norte */
   enter() {
     const g = this.game;
+    g.interior.setFloor(GROUND_FLOOR);
     g.setMode('interior');
     g.interior.arrive(g.player);
     g.centerCamera();
     g.fade(false);
-    g.ui.sceneTitle('ESCENARIO 1', 'INTERIOR HARMAN AME B3');
+    g.ui.sceneTitle('HARMAN AME B3', 'AME PILOT FACTORY');
   }
 
   /* vuelve a la fachada con un fundido */
@@ -58,7 +64,8 @@ export class InteriorMode {
 
   update(dt) {
     const g = this.game, sc = g.interior, p = g.player;
-    p.update(dt, sc.locked ? NO_INPUT : g.input, g.interiorCol, g);
+    if (sc.seated) p.anim.update(dt, 1);
+    else p.update(dt, sc.locked ? NO_INPUT : g.input, g.interiorCol, g);
     sc.update(dt, g);
     const sz = this.sceneSize();
     g.camera.update(dt, p, g.renderer.vw, g.renderer.vh, sz.w, sz.h);   // seguimiento suave

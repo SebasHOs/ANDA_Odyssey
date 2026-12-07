@@ -1,0 +1,10 @@
+ALTER TABLE attempts ADD COLUMN elapsed_ms INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE attempts ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE course_rounds (
+  token TEXT NOT NULL REFERENCES participants(token) ON DELETE CASCADE,
+  event TEXT NOT NULL,
+  deck TEXT NOT NULL,
+  aids TEXT NOT NULL DEFAULT '{}',
+  retired INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(token,event)
+);

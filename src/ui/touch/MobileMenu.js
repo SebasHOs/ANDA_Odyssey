@@ -4,7 +4,7 @@
 
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../device.js';
 
-const KEEP_OPEN = ['btnZoomIn', 'btnZoomOut', 'btnFollow', 'mInfo'];   // ajustes que se tocan varias veces
+const KEEP_OPEN = ['btnZoomIn', 'btnZoomOut', 'btnFollow', 'mInfo', 'mPad'];   // ajustes que se tocan varias veces
 
 export class MobileMenu {
   constructor(game, ui) {
@@ -26,8 +26,12 @@ export class MobileMenu {
     });
 
     $('mReset').onclick = () => game.input.press('r');
-    $('mInfo').onclick = () => {
-      $('mInfo').classList.toggle('on', document.body.classList.toggle('show-info'));
+    $('mInfo').onclick = () => { $('hud').open = !$('hud').open; };
+    $('mPad').onclick = () => {
+      const folded = $('touch').classList.toggle('folded');
+      game.touchControls.joystick.reset();
+      $('mPad').setAttribute('aria-expanded', String(!folded));
+      $('mPad').textContent = folded ? 'Mostrar mandos' : 'Ocultar mandos';
     };
     const full = $('mFull');
     if (canFullscreen()) {
@@ -38,7 +42,6 @@ export class MobileMenu {
     }
 
     // la tarjeta de ayuda y los dialogos se cierran o avanzan con un toque
-    $('controls').addEventListener('click', () => ui.hideHelp());
     $('dlgText').addEventListener('click', () => ui.nextDialog());
   }
   toggle() { this.root.classList.toggle('show'); }

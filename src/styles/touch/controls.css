@@ -53,10 +53,6 @@ body.touch #touch.off{opacity:0;visibility:hidden}
 .tb.sm small{font-size:5.5px;letter-spacing:.06em}
 .tb.wave{right:104px;bottom:78px}
 .tb.cheer{right:42px;bottom:118px}
-.tb.atk{right:163px;bottom:58px}
-.tb.spc{right:104px;bottom:136px}
-.tb.world-only{display:none}
-#touch[data-mode="world"] .tb.world-only{display:flex}
 /* hay algo con lo que interactuar: el boton E late */
 #touch.can .tb.act{animation:actPulse 1s ease-in-out infinite}
 @keyframes actPulse{50%{box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 0 5px rgba(242,193,78,.22),0 0 26px rgba(242,193,78,.75),inset 0 0 18px rgba(242,193,78,.4);

@@ -506,8 +506,8 @@ function draw(r, view, turn, p, flip) {
 
 export default {
   id: 'nova',
-  name: 'NOVA',
-  title: 'Vanguardia Solar',
+  name: 'COLLABORATION CRUSADER',
+  title: 'Move as one with the impact of thousands',
   blurb: 'Combatiente de primera linea. Armadura ligera, punos firmes y mirada que no cede.',
   traits: ['Hombrera de placas', 'Botas doradas', 'Emblema solar'],
   accent: '#E0A224',

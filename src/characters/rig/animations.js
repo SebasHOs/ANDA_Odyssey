@@ -13,6 +13,7 @@ export const ANIMS = {
   attack:    { frames: 8,  fps: 15, loop: false },
   special:   { frames: 16, fps: 12, loop: false },
   interact:  { frames: 6,  fps: 12, loop: false },
+  seated:    { frames: 2,  fps: 1,  loop: true },
   // poses de la cinematica (rig compartido: valen para todos los personajes)
   desk:      { frames: 4,  fps: 9,  loop: true },
   alert:     { frames: 2,  fps: 3,  loop: true },
@@ -169,6 +170,15 @@ export function getPose(anim, f) {
       p.legL = { sw: 0.10 + k * 0.12, lift: 0, bend: 0.1 };
       p.legR = { sw: -0.14, lift: 0, bend: 0.12 };
       p.capeAmp = 1.2;
+      break;
+    }
+    case 'seated': {
+      p.crouch = 22; p.lean = 1; p.bob = f * 0.4;
+      p.legL = { sw: 0.78, lift: 0.3, bend: 2.6 };
+      p.legR = { sw: 0.62, lift: 0.25, bend: 2.4 };
+      p.armL = { a: 0.65, b: 1.0, mode: 'free' };
+      p.armR = { a: 0.55, b: 1.05, mode: 'free' };
+      p.capeAmp = 0.25;
       break;
     }
     /* ------------------------------------------------ CINEMATICA --- */

@@ -1,0 +1,88 @@
+body.registering #loader{visibility:hidden}
+#orientationNotice{margin:auto;width:min(88vw,30rem);padding:20px;
+  background:#000;color:#fff;border:0;text-align:center}
+#orientationNotice::backdrop{background:#000}
+#orientationNotice h2{font:700 24px var(--mono)}
+#orientationNotice p{margin:16px 0 24px;line-height:1.5}
+#orientationNotice button{min-height:44px;border:1px solid #fff;background:#000;color:#fff}
+body.registering #app header,body.registering #app footer,body.registering #playUI,body.registering #bottom{visibility:hidden}
+#register:not(.show){visibility:hidden}
+#register .card{max-height:100%;overflow-y:auto}
+#register input + label{margin-top:12px}
+#regStatus:empty{display:none}
+#register #regStatus{margin:10px 0 0;color:#ffe39c}
+#eventBoard,#powerQuestion{position:fixed;inset:0;margin:auto;width:min(560px,94vw);max-height:88dvh;overflow:auto;
+  padding:clamp(16px,3vw,28px);border:1px solid var(--line2);background:var(--brk),#0a162a;color:var(--txt);
+  overscroll-behavior:contain;touch-action:pan-y}
+#eventBoard::backdrop{background:rgba(2,6,14,.85)}
+#powerQuestion::backdrop{background:rgba(2,6,14,.22)}
+#powerQuestion{inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) auto;
+  width:min(460px,47vw);max-height:88vh;margin:0;padding:12px 16px;border:2px solid #78d4b2;
+  box-shadow:0 5px 20px #04131edb;background:#0b1c2bf7}
+#powerQuestion h2{font-size:16px;color:#a1f5cc}
+#powerQuestion h3{font:600 16px/1.3 var(--sans)}
+#powerQuestion button{min-height:44px;padding:7px 10px}
+#powerQuestion small{font:600 13px var(--mono);color:var(--hi)}
+#powerQuestion section{display:grid;gap:6px;margin-top:5px}
+@media (orientation:portrait){#powerQuestion{width:calc(100% - 16px);max-height:62vh}}
+.boardTop{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.boardTop h2{font:700 clamp(20px,4vw,28px) var(--mono)}
+#eventBoard button,#eventNotice button{min-height:44px;padding:8px 14px;font-size:14px}
+#agendaDate,#pushInfo,#agendaMessage{font-size:14px;color:var(--hi);line-height:1.45;margin:12px 0}
+#agendaMessage:empty{display:none}
+#agendaContent{display:grid;gap:9px}
+.quizAnswers{display:grid;gap:6px}
+.quizAnswers button{display:flex;align-items:center;gap:10px;text-align:left;font:500 14px/1.35 var(--sans);text-transform:none}
+.quizAnswers kbd{flex:none;min-width:22px;text-align:center;color:var(--cy);border:1px solid var(--line2)}
+.quizTime{width:100%;height:9px;accent-color:var(--cy)}
+@media (min-width:560px) and (max-height:500px){.quizAnswers{grid-template-columns:1fr 1fr}}
+#simClock{margin-bottom:14px}
+#simClock fieldset{display:flex;align-items:end;flex-wrap:wrap;gap:10px;border:1px solid var(--line);padding:10px}
+#simClock legend{padding:0 5px;color:var(--hi);font-weight:700}
+#simClock label{display:grid;gap:4px;font-size:13px}
+#simClock select,#simClock input{min-height:44px;padding:4px 8px;color:var(--txt);background:#142238;border:1px solid var(--line2);color-scheme:dark}
+#simClock small{display:block;margin-top:5px}
+#agendaStanding{margin:10px 0;font-size:14px}
+#agendaContent h3{font-size:18px;line-height:1.4}
+#agendaContent p{line-height:1.5}
+#agendaContent button{text-align:left;letter-spacing:.03em}
+#agendaContent small{display:block;font:normal 13px var(--sans);margin-top:3px;letter-spacing:0}
+#pushSettings{margin-top:15px;border-top:1px solid var(--line)}
+#eventNotice{position:absolute;z-index:8;top:16px;left:50%;transform:translateX(-50%);max-width:min(92%,540px);
+  width:max-content;display:flex;gap:10px;align-items:center;padding:9px 12px;background:#0c2036;border:1px solid var(--hi)}
+#eventNotice strong{font:600 14px/1.4 var(--sans)}
+#eventNotice[hidden],#eventBoard [hidden],#register [hidden]{display:none}
+@media(max-height:480px){#eventBoard{max-height:94dvh}}
+
+#mailNotice,#mailGuide{position:absolute;z-index:7;right:max(12px,env(safe-area-inset-right));top:14px}
+#mailNotice[hidden],#mailGuide[hidden]{display:none}
+#mailRead{display:grid;gap:2px;text-align:left;background:#112b41;border:1px solid #87cbdc;color:white;clip-path:none;min-height:44px;padding:8px 14px;letter-spacing:normal;text-transform:none}
+#mailRead:before,#mailRead:after{content:none}#mailRead span{font:12px/1.3 var(--sans);color:#aedbe1}#mailRead b{font:600 16px var(--sans)}
+#mailGuide{top:94px;display:flex;align-items:center;gap:8px;pointer-events:none;background:#102534ef;padding:5px 9px;color:#e7fff8;font:600 12px var(--sans)}
+#mailGuide b{display:inline-block;color:#ffc778;font-size:22px}
+#pilotGuide{position:absolute;z-index:7;top:8px;left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;gap:10px;min-height:44px;padding:5px 12px;border:1px solid #76dbad;border-radius:4px;
+  background:#102a30f5;color:#ebfff5;clip-path:none;text-transform:none;letter-spacing:normal;text-align:left}
+#pilotGuide[hidden],#pilotGuide:before,#pilotGuide:after{display:none}
+#pilotGuide b{font-size:22px;color:#78f0b6}
+#pilotGuide strong,#pilotGuide small{display:block;line-height:1.3}
+#pilotGuide strong{font-size:13px}#pilotGuide small{font-size:12px;color:#c6e8df}
+#pilotGuide:not([hidden]) ~ #toast{top:calc(58px + env(safe-area-inset-top))}
+.touch #mailNotice{animation:mail-arrival .48s ease-out}@keyframes mail-arrival{from{transform:translateY(-130%)}}
+@media(prefers-reduced-motion:reduce){.touch #mailNotice{animation:none}}
+
+#mailNotice[data-system] #mailRead {background:#eff4f9;color:#1f2c39;border:1px solid #bdc9d4;border-radius:8px;box-shadow:0 5px 22px #03112142;font-family:system-ui,sans-serif}
+#mailNotice[data-system] #mailRead span {color:#39536a}
+#mailNotice[data-system=ios] #mailRead,#mailNotice[data-system=android] #mailRead {min-width:min(280px,85vw);background:#f3f4f3f5;border-radius:17px;padding:10px 16px}
+#mailNotice[data-system=android] #mailRead {border-radius:24px;background:#e7efe9}
+
+.millionTools {display:flex;flex-wrap:wrap;gap:.4rem}
+#agendaContent .millionTools button {width:auto;flex:1}
+#agendaContent button[aria-pressed="true"] {outline:2px solid #71efc9;background:#214451}
+#agendaContent section {display:grid;gap:.5rem}
+/* Contenedor de los minijuegos que se abren desde la planta (hoy, Touch Point). */
+.miniLevel {position:fixed;inset:0;z-index:900;background:#061b35;color:white}
+.miniResult {margin:12vh auto;padding:1.5rem;max-width:32rem;background:#132f46;display:grid;gap:.75rem}
+#agendaContent details {padding:.45rem .7rem;border:1px solid #456077}
+#agendaContent details ol {margin:.65rem 0;padding-left:2.5rem;columns:2}
+#agendaContent [aria-current="step"] {font-weight:bold;color:#91f4c7}

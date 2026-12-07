@@ -77,15 +77,8 @@ export class EntranceMode {
           g.cut.phase = 'none'; g.cut.t = 0;
           g.spawn.entrance = { x: doorCx, y: L.plazaBack + 18 };
           e.doorOpening = false; e.doorT = 0;
-          if (g.interior && g.interior.ready) { g.enterInterior(); return; }
-          // sin interior disponible (la imagen no cargo): se pasa al jardin
-          g.setMode('world');
-          p.x = g.spawn.world.x; p.y = g.spawn.world.y;
-          p.dir = 0;
-          g.camera.x = p.x - g.renderer.vw / 2;
-          g.camera.y = p.y - g.renderer.vh / 2;
-          g.fade(false);
-          g.ui.toast('Has entrado a <b>HARMAN AME B3</b>');
+          g.finishEntry();
+          return;
         }
       }
     }

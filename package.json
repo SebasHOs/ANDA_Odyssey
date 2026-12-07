@@ -5,11 +5,17 @@
   "description": "ANDA AI ODYSSEY · videojuego de la Semana de la IA (Canvas 2D, sprites procedurales, Firebase)",
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "vite",
+    "martes": "vite --mode martes --open /?prueba=martes",
+    "ensayo": "vite --mode ensayo",
+    "push:keys": "node server/dev-keys.js",
+    "test:pilot": "node --test tests/pilot.test.js tests/interior.test.js tests/menu.test.js tests/reto01.test.js tests/eggs.test.js",
     "build": "vite build",
+    "build:worker": "vite build --config worker.vite.config.js",
+    "deploy:pilot": "npm run build && wrangler deploy",
     "preview": "vite preview",
     "lint": "eslint .",
     "emulators": "firebase emulators:start",
@@ -18,12 +24,14 @@
     "deploy:rules": "firebase deploy --only firestore"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "firebase": "^13.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "wrangler": "^4.169.1"
   }
 }

@@ -7,9 +7,11 @@
 <meta name="theme-color" content="#050912">
 <title>ANDA AI ODYSSEY</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="stylesheet" href="/src/styles/main.css">
 </head>
-<body>
+<body class="registering">
 <div id="app">
   <header>
     <div class="logo"></div>
@@ -21,32 +23,33 @@
     <div class="sys"><i></i>Sistema en línea</div>
     <div class="modes" id="modeBar">
       <button id="btnEntrance" class="on">▣ Entrada</button>
+      <button id="btnEvents" disabled>Agenda</button>
       <button id="btnInterior">▦ Interior</button>
-      <button id="btnWorld">◆ Mundo</button>
-      <button id="btnShow">◈ Character Showcase</button>
-      <button id="btnHelp" class="on">? Controles</button>
+
+      <button id="btnShow" class="dev">◈ Character Showcase</button>
+      <button id="btnHelp" aria-controls="controls">? Controles</button>
     </div>
   </header>
 
   <div id="stage">
     <canvas id="game"></canvas>
 
-    <div id="worldUI">
-      <div class="panel" id="hud">
-        <h3>Panel informativo</h3>
-        <div class="row"><span>Operador</span><b id="hudName">—</b></div>
+    <div id="playUI">
+      <details class="panel" id="hud">
+        <summary>Panel informativo</summary>
+        <div class="row"><span>Participante</span><b id="hudName">—</b></div>
         <div class="row"><span>Personaje</span><b id="hudChar">—</b></div>
         <div class="row"><span>Zona</span><b id="hudZone">—</b></div>
-        <div class="row"><span>Estado</span><b id="hudState">IDLE</b></div>
-        <div class="row"><span>Direccion</span><b id="hudDir">Sur</b></div>
-        <div class="row"><span>Coordenadas</span><b id="hudPos">0, 0</b></div>
-        <div class="row"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
-        <div class="row"><span>FPS</span><b id="hudFps">60</b></div>
-        <div class="row"><span>Zoom</span><b id="hudZoom">x2</b></div>
-      </div>
+        <div class="row dev"><span>Estado</span><b id="hudState">IDLE</b></div>
+        <div class="row dev"><span>Direccion</span><b id="hudDir">Sur</b></div>
+        <div class="row dev"><span>Coordenadas</span><b id="hudPos">0, 0</b></div>
+        <div class="row dev"><span>Animacion</span><b id="hudAnim">idle · f0</b></div>
+        <div class="row dev"><span>FPS</span><b id="hudFps">60</b></div>
+        <div class="row dev"><span>Zoom</span><b id="hudZoom">x2</b></div>
+      </details>
 
-      <div class="panel" id="controls">
-        <h3>Controles</h3>
+      <details class="panel" id="controls">
+        <summary>Controles</summary>
         <div class="keys for-touch">
           <kbd>Joystick</kbd><span>Mover (8 direcciones)</span>
           <kbd>A fondo</kbd><span>Empuja el joystick al borde para correr</span>
@@ -64,14 +67,14 @@
           <kbd>E</kbd><span>Interactuar (con animacion)</span>
           <kbd>1</kbd><span>Saludar</span>
           <kbd>2</kbd><span>Celebrar</span>
-          <kbd>3</kbd><span>Ataque simulado</span>
-          <kbd>4</kbd><span>Animacion especial</span>
+
+
           <kbd>R</kbd><span>Restablecer posicion</span>
-          <kbd>C</kbd><span>Cambiar de modo</span>
-          <kbd>H</kbd><span>Ocultar este panel</span>
-          <kbd>Rueda</kbd><span>Zoom pixel-perfect</span>
+          <kbd>C</kbd><span>Abrir el visor de personaje o regresar</span>
+          <kbd>H</kbd><span>Plegar o desplegar controles</span>
+          <kbd>Rueda</kbd><span>Acercar o alejar el mapa</span>
         </div>
-      </div>
+      </details>
     </div>
 
     <div class="panel" id="showcaseUI">
@@ -103,7 +106,7 @@
     <div id="showInfo"></div>
 
     <div class="panel" id="dialog">
-      <div class="who" id="dlgWho">Erudito de los terrenos</div>
+      <div class="who" id="dlgWho">Guardia de seguridad</div>
       <div id="dlgText"></div>
       <div class="acts">
         <button id="dlgClose" class="sm">Cerrar</button>
@@ -111,27 +114,30 @@
       </div>
     </div>
 
-    <div class="panel" id="terminalPanel">
-      <h3>Terminal de diagnostico</h3>
-      <div id="termBody"></div>
-      <div class="acts">
-        <button id="termClose" class="sm">Cerrar</button>
-      </div>
-    </div>
-
     <div id="bottom">
-      <div class="panel" id="toolBar">
-        <button id="btnZoomOut" class="sm">−</button>
-        <button id="btnZoomReset" class="sm">Zoom 1:2</button>
-        <button id="btnZoomIn" class="sm">+</button>
-        <button id="btnFollow" class="sm on">⦿ Seguir</button>
+      <details class="panel" id="toolsDock" open>
+        <summary>Herramientas</summary>
+        <div id="toolBar">
+        <button id="btnZoomOut" class="sm dev">−</button>
+        <button id="btnZoomReset" class="sm dev">Restablecer zoom</button>
+        <button id="btnZoomIn" class="sm dev">+</button>
+        <button id="btnFollow" class="sm on dev">⦿ Seguir</button>
         <button id="btnName" class="sm">▤ Nombre</button>
         <button id="btnChar" class="sm">✦ Personaje</button>
         <button id="btnIntro" class="sm">▶ Intro</button>
-      </div>
+        <button id="btnMainMenu" class="sm">⌂ Menú principal</button>
+        </div>
+      </details>
     </div>
 
     <div id="hint"></div>
+    <button id="pilotGuide" type="button" hidden><b aria-hidden="true">➜</b><span><strong></strong><small></small></span></button>
+    <aside id="mailNotice" hidden aria-label="Correo nuevo"><button id="mailRead"><span>Correo · AI Week</span><b>Nuevo Mensaje</b><span>Abrir transmisión →</span></button></aside>
+    <div id="mailGuide" hidden><b aria-hidden="true">➜</b><span></span></div>
+    <aside id="eventNotice" hidden aria-label="Apertura de actividades">
+      <strong id="noticeText" role="status"></strong>
+      <button id="noticeView">Ver reto</button><button id="noticeDismiss" aria-label="Ocultar aviso">✕</button>
+    </aside>
 
     <!-- ============ controles tactiles (solo se muestran con body.touch) ============ -->
     <div id="touch" class="off" aria-hidden="true">
@@ -149,12 +155,6 @@
         <div class="tb sm cheer" data-key="2">
           <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg><small>Celebrar</small>
         </div>
-        <div class="tb sm atk world-only" data-key="3">
-          <svg viewBox="0 0 24 24"><path d="M4 20C7 12 12 7 20 4M20 4l-6.5.8M20 4l-.8 6.5M4 20l3.2-.6M4 20l.6-3.2"/></svg><small>Ataque</small>
-        </div>
-        <div class="tb sm spc world-only" data-key="4">
-          <svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.4 3.4M15.6 15.6L19 19M19 5l-3.4 3.4M8.4 15.6L5 19"/><circle cx="12" cy="12" r="2.2"/></svg><small>Especial</small>
-        </div>
       </div>
     </div>
     <button id="btnMenu" aria-label="Menú"><i></i><i></i><i></i></button>
@@ -167,7 +167,8 @@
         <div class="grid" id="menuTools"></div>
         <div class="grid" id="menuExtra">
           <button id="mReset" class="sm">↺ Posición inicial</button>
-          <button id="mInfo" class="sm">▤ Panel info</button>
+          <button id="mInfo" class="sm" aria-controls="hud">▤ Panel info</button>
+          <button id="mPad" class="sm" aria-controls="touch" aria-expanded="true">Ocultar mandos</button>
           <button id="mFull" class="sm">Pantalla completa</button>
         </div>
       </div>
@@ -176,7 +177,7 @@
     <div id="cineUI">
       <div class="bar t"></div><div class="bar b"></div>
       <div id="cineCap"></div>
-      <div id="cineSub"><span id="cineSubA"></span><i class="caret">▌</i><span id="cineSubB"></span></div>
+      <div id="cineSub" data-who="ANDA ▸ "><span id="cineSubA"></span><i class="caret">▌</i><span id="cineSubB"></span></div>
       <div class="btns">
         <button id="cineSound">♪ Sonido: ON</button>
         <button id="cineSkip">SALTAR CINEMÁTICA ▸▸</button>
@@ -185,33 +186,53 @@
     <div id="sceneTitle"><div class="a"></div><div class="b"></div><div class="l"></div></div>
     <div id="fade"></div>
 
-    <div id="challenge">
-      <div class="card">
-        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Acceso 01</div>
-        <div class="core"><i></i></div>
-        <h2>DESAFÍO <span>01</span></h2>
-        <div class="st"><i></i>Núcleo 01 · en preparación</div>
-        <p>Has llegado al acceso del primer desafío. El minijuego se integrará aquí en la siguiente etapa del proyecto.</p>
-        <button id="chBack" class="on">◂ Regresar al escenario</button>
-        <div class="keys-hint"><kbd>Esc</kbd> o <kbd>Enter</kbd> para regresar</div>
-      </div>
-    </div>
+    <dialog id="powerQuestion" aria-labelledby="powerName">
+      <div class="boardTop"><h2 id="powerName"></h2><button type="button" aria-label="Volver al piso">✕</button></div>
+      <section></section>
+    </dialog>
+    <dialog id="eventBoard" aria-labelledby="agendaTitle">
+      <div class="boardTop"><h2 id="agendaTitle">Agenda de la planta</h2><button id="chBack" aria-label="Cerrar agenda">✕</button></div>
+      <p id="agendaDate"></p>
+      <form id="simClock" hidden>
+        <fieldset>
+          <legend>Simulador de la semana</legend>
+          <label>Día<select name="day"><option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option><option value="3">Jueves</option><option value="4">Viernes</option></select></label>
+          <label>Hora de la sede<input name="time" type="time" value="16:00" required></label>
+          <button>Probar horario</button>
+        </fieldset>
+        <small>El reloj se comparte entre los dispositivos de este ensayo.</small>
+      </form>
+      <p id="agendaStanding" hidden></p>
+      <div id="agendaContent"></div>
+      <p id="agendaMessage" role="status"></p>
+      <div id="pushSettings"><p id="pushInfo"></p><button id="pushToggle" hidden>Activar avisos</button></div>
+    </dialog>
 
-    <div id="register">
-      <div class="card">
+    <dialog id="orientationNotice" aria-labelledby="orientationTitle">
+      <h2 id="orientationTitle">Juega en horizontal</h2>
+      <p>Si usas un teléfono, gíralo para ver más de la planta. También puedes continuar en vertical.</p>
+      <form method="dialog"><button autofocus>Continuar</button></form>
+    </dialog>
+
+    <div id="register" class="show">
+      <form class="card" id="regForm">
         <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Control de acceso</div>
         <h2>HARMAN <span>AME B3</span></h2>
-        <p>Registra tu nombre para generar el gafete de visitante. El guardia de la entrada te saludara con el.</p>
-        <label for="regName">Nombre del operador</label>
-        <input id="regName" type="text" maxlength="18" placeholder="Escribe tu nombre" autocomplete="off" spellcheck="false">
-        <button id="regOk" class="on">Registrar y entrar ▸</button>
-      </div>
+        <p>Tu nombre aparecerá en la planta. Usaremos tu correo solo para contactar al ganador.</p>
+        <label for="regName">Nombre y apellido</label>
+        <input id="regName" type="text" maxlength="40" autocomplete="name" required>
+        <label for="regEmail">Correo</label>
+        <input id="regEmail" type="email" maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="email" required>
+        <button id="regOk" type="submit" class="on">Guardar y continuar</button>
+        <p id="regStatus" role="status"></p>
+        <button id="exploreOnly" type="button" hidden>Explorar sin registro</button>
+      </form>
     </div>
 
     <div id="charSelect">
       <div class="frame">
         <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
-        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de operador</div>
+        <div class="eyebrow"><b>ANDA AI ODYSSEY</b> · Selección de participante</div>
         <h2>ELIGE A TU <span>PERSONAJE</span></h2>
         <div id="selCards"></div>
         <div id="selInfo"></div>
@@ -231,6 +252,184 @@
     <span><b>0</b> recursos externos</span>
   </footer>
 </div>
+
+
+<!-- ======================= menu principal ======================= -->
+<div id="mainMenu" hidden>
+  <div class="mm-bg"></div>
+  <header class="mm-top">
+    <div class="mm-brand">
+      <span class="mm-logo"></span>
+      <span class="mm-title"><b><i>ANDA</i> AI ODYSSEY</b><small>The future is yours to build</small></span>
+    </div>
+    <div class="mm-hud">
+      <div class="mm-stat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3a4 4 0 0 1-4 4h-.6A5 5 0 0 1 13 15.9V18h3v2H8v-2h3v-2.1A5 5 0 0 1 8.6 13H8a4 4 0 0 1-4-4V6h3zM6 8v1a2 2 0 0 0 1 1.7V8zm12 0v2.7A2 2 0 0 0 19 9V8z"/></svg>
+        <span><small>Puntuación total</small><b id="mmScore">0</b></span>
+        <em id="mmRank" hidden>—</em>
+      </div>
+      <i class="mm-div"></i>
+      <div class="mm-stat mm-day">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h3v-6H4zm6.5 0h3V6h-3zM17 18h3v-9h-3z"/></svg>
+        <span><small id="mmDayCaption">Día de la AI Week</small><b id="mmDay">--</b></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="mm-body">
+    <section class="mm-hero">
+      <div class="mm-who">
+        <span class="mm-portrait"><canvas id="mmPortrait" width="120" height="120"></canvas></span>
+        <span class="mm-greet"><small>Bienvenido,</small><b id="mmName">Participante</b><i id="mmCharName"></i></span>
+      </div>
+      <div class="mm-stand">
+        <canvas id="mmHero" width="260" height="360"></canvas>
+        <span class="mm-platform"></span>
+      </div>
+    </section>
+
+    <nav class="mm-actions" aria-label="Menú principal">
+      <button id="mmPlay" class="mm-play" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Jugar</span>
+      </button>
+      <div class="mm-grid">
+        <button class="mm-tile" type="button" data-panel="chars">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2 19v-1.5C2 15 5 14 9 14s7 1 7 3.5V19zm15.5 0v-1.5c0-1.3-.6-2.3-1.6-3 3.3.2 5.1 1.3 5.1 3V19z"/></svg>
+          <span>Elegir nuevo personaje</span>
+        </button>
+        <button class="mm-tile" type="button" data-panel="board">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3a4 4 0 0 1-4 4h-.6A5 5 0 0 1 13 15.9V18h3v2H8v-2h3v-2.1A5 5 0 0 1 8.6 13H8a4 4 0 0 1-4-4V6h3zM6 8v1a2 2 0 0 0 1 1.7V8zm12 0v2.7A2 2 0 0 0 19 9V8z"/></svg>
+          <span>Tablero de posiciones</span>
+        </button>
+        <button class="mm-tile" type="button" data-panel="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM10.6 2h2.8l.4 2.3 1.7.7 2-1.2 2 2-1.2 2 .7 1.7 2.3.4v2.8l-2.3.4-.7 1.7 1.2 2-2 2-2-1.2-1.7.7-.4 2.3h-2.8l-.4-2.3-1.7-.7-2 1.2-2-2 1.2-2-.7-1.7L2 13.4v-2.8l2.3-.4.7-1.7-1.2-2 2-2 2 1.2 1.7-.7z"/></svg>
+          <span>Ajustes</span>
+        </button>
+        <button class="mm-tile wide" type="button" data-panel="eggs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.3 0 7 5.6 7 10.3A7 7 0 0 1 12 22a7 7 0 0 1-7-9.7C5 7.6 8.7 2 12 2zm-4.6 9.8 1.9 1.5 2.3-1.6 2.3 1.6 2.4-1.7-.4-1.5-2 1.4-2.3-1.6-2.3 1.6-1.6-1.3z"/></svg>
+          <span>Easter Eggs</span>
+        </button>
+        <button class="mm-tile" type="button" data-panel="controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-2a5 5 0 0 1 5-5zm-1 3v1.5H4.5v2H6V15h2v-1.5h1.5v-2H8V10zm9.5.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm2.5 2.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z"/></svg>
+          <span>Controles</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <section class="mm-panel" id="mmPanel" hidden aria-live="polite">
+    <div class="mm-panel-top">
+      <span><h2 id="mmPanelTitle"></h2><small id="mmPanelSub"></small></span>
+      <button id="mmPanelBack" type="button" aria-label="Volver al menú">✕</button>
+    </div>
+    <div class="mm-panel-body" id="mmPanelBody"></div>
+  </section>
+</div>
+
+
+<!-- ======================= RETO 01 · La primera conexión ======================= -->
+<div id="r1">
+  <!-- HUD de misión: nombre, progreso, puntuación, objetivo y pausa -->
+  <aside id="r1Hud" hidden aria-live="polite">
+    <div class="r1-head">
+      <span><small>Reto 01</small><b>La primera conexión</b></span>
+      <button id="r1Pause" type="button" title="Pausar el reto" aria-label="Pausar el reto">❚❚</button>
+    </div>
+    <div class="r1-track" id="r1Track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="r1-rows">
+      <span>Estaciones</span><b id="r1Count">0 / 5</b>
+      <span>Puntos</span><b><em id="r1Points">0</em> <i id="r1Max">/ 100</i></b>
+    </div>
+    <p id="r1Goal"></p>
+  </aside>
+
+  <!-- rótulo animado de la misión, al entrar al comedor -->
+  <div id="r1Title" hidden>
+    <span>Reto 01</span>
+    <b>La primera conexión</b>
+    <i>Comedor · Sede AI WEEK 2026</i>
+    <button id="r1Skip" type="button">Saltar ▸▸</button>
+  </div>
+
+  <div id="r1Flash" hidden aria-hidden="true"><b>¡Reto completado!</b><i>Red de conocimiento activa</i></div>
+
+  <div id="r1Badge" hidden role="status">
+    <span class="r1-medal" aria-hidden="true">★</span>
+    <span><small>Logro desbloqueado</small><b></b></span>
+  </div>
+
+  <!-- cuadro de diálogo con retrato, texto progresivo y respuestas -->
+  <section id="r1Panel" hidden aria-live="polite">
+    <div class="r1-face">
+      <canvas id="r1Portrait" width="64" height="64" aria-hidden="true"></canvas>
+      <small id="r1Tag" hidden></small>
+    </div>
+    <div class="r1-talk">
+      <span id="r1Who"></span>
+      <p id="r1Text"></p>
+      <p id="r1Question" hidden></p>
+      <div id="r1Options" role="group" aria-label="Respuestas"></div>
+      <div id="r1Feedback"></div>
+      <div class="r1-acts">
+        <small id="r1Keys"></small>
+        <button id="r1Next" type="button">Continuar ▸</button>
+        <button id="r1Close" type="button">Continuar ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="r1Pausa" hidden>
+    <div class="r1-card">
+      <span class="r1-eyebrow">Reto 01 · en pausa</span>
+      <h3>La primera conexión</h3>
+      <div class="r1-stats">
+        <div><small>Objetivo actual</small><b id="r1PausaGoal">—</b></div>
+        <div><small>Puntuación</small><b id="r1PausaScore">0 / 100</b></div>
+      </div>
+      <div class="r1-acts c">
+        <button id="r1Resume" type="button" class="go">Continuar ▸</button>
+        <button id="r1Help" type="button">Controles</button>
+        <button id="r1Menu" type="button">Menú principal</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="r1End" hidden>
+    <div class="r1-card">
+      <span class="r1-eyebrow">ANDA AI Odyssey · Reto 01</span>
+      <h3>Reto completado</h3>
+      <div id="r1EndStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+      <p id="r1EndRank"></p>
+      <div class="r1-score"><span id="r1EndScore">0</span><small id="r1EndTotal">/ 100</small></div>
+      <div class="r1-stats">
+        <div><small>Respuestas correctas</small><b id="r1EndHits">0 de 5</b></div>
+        <div><small>Tiempo empleado</small><b id="r1EndTime">0:00</b></div>
+      </div>
+      <div id="r1EndBadges" hidden><small>Logro</small><b></b></div>
+      <button id="r1EndNext" type="button">Continuar la aventura ▸</button>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= Easter eggs · secretos de la planta ======================= -->
+<div id="egg">
+  <!-- Durante la partida no hay contador: cuántos secretos llevas sólo se ve en el
+       menú principal, en la sección Easter Eggs. Aquí sólo aparece el hallazgo. -->
+  <section id="eggCard" hidden role="status">
+    <canvas id="eggSparks" hidden aria-hidden="true"></canvas>
+    <div class="egg-card">
+      <span class="egg-eyebrow">Secreto descubierto</span>
+      <canvas id="eggCardArt" width="72" height="72" aria-hidden="true"></canvas>
+      <h3 id="eggCardName"></h3>
+      <p id="eggCardMsg"></p>
+      <div class="egg-reward"><b id="eggCardPts">+25</b><small>pts</small></div>
+      <p id="eggCardPace"></p>
+      <p id="eggCardFoot" hidden></p>
+      <button id="eggCardOk" type="button">Continuar ▸</button>
+    </div>
+  </section>
+</div>
+
 
 <div id="loader">
   <div class="t"><span>ANDA</span> AI ODYSSEY</div>

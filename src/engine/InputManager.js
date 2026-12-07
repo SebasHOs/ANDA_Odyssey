@@ -15,8 +15,10 @@ export class InputManager {
     };
     window.addEventListener('keydown', e => {
       if (typing(e) || !this.enabled) return;
+      if (e.key === ' ' && e.target.closest?.('summary,button')) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+      if ((k === 'e' || k === 'h') && e.repeat) return;
       if (!this.keys[k]) this.pressed[k] = true;
       this.keys[k] = true;
       if (this.onKey) this.onKey(k);

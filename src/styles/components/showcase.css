@@ -15,6 +15,6 @@
   text-transform:uppercase;margin-top:9px}
 input[type=range]{flex:1;accent-color:var(--cy)}
 input[type=checkbox]{accent-color:var(--cy)}
-#worldUI.hide{display:none}
+#playUI.hide{display:none}
 #showcaseUI h3.gap{margin-top:12px}
 #showcaseUI .grid.gap{margin-top:8px}
