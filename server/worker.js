@@ -10,7 +10,7 @@ import { SCORING as TOUCH } from '../src/levels/touch-point/js/config.js';
 import { speedFactor } from '../src/levels/touch-point/js/scoring.js';
 import { millionRound, practiceDeck } from './millionGame.js';
 import { aidFor } from '../src/services/millionRules.js';
-import { COURSE_MS, GRACE_MS, coursePoints, playerName } from '../src/services/courseRules.js';
+import { COURSE_MS, GRACE_MS, RAW_MAX, COURSE_MAX, coursePoints, courseScore, playerName } from '../src/services/courseRules.js';
 
 class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -26,7 +26,19 @@ function sessionToken(request, name) {
 /* Puntos y posición de cada participante de la edición. Los cursos y Flow Factory suman
    puntos y el final sólo desempata, igual que en la clasificación de la agenda. Espera
    (edition, now) y deja disponibles token, name, points, tiebreak y position. */
-const STANDINGS = `WITH scores AS (
+const STANDINGS = `WITH entrants AS (
+  SELECT token,name FROM participants WHERE edition=? AND expires>?
+), course_totals AS (
+  SELECT a.token,a.event,SUM(a.points) AS raw
+  FROM entrants p JOIN attempts a ON a.token=p.token GROUP BY a.token,a.event
+), credited AS (
+  SELECT t.token,t.event,CASE t.event
+    WHEN 'modelos' THEN ROUND(t.raw * ${COURSE_MAX.modelos}.0 / ${RAW_MAX * courses.modelos.questions.length})
+    WHEN 'datos' THEN ROUND(t.raw * ${COURSE_MAX.datos}.0 / ${RAW_MAX * courses.datos.questions.length})
+    WHEN 'millon' THEN ROUND(t.raw * ${COURSE_MAX.millon}.0 / (${RAW_MAX} * json_array_length(r.deck)))
+    ELSE t.raw END AS points
+  FROM course_totals t LEFT JOIN course_rounds r ON t.event='millon' AND r.token=t.token AND r.event=t.event
+), scores AS (
   SELECT p.token, p.name,
     COALESCE(SUM(CASE WHEN a.event NOT IN ('final','final-agi','apertura','pilot-practice') THEN a.points END),0)
       + COALESCE((SELECT points FROM touch_runs WHERE token=p.token),0)
@@ -34,8 +46,7 @@ const STANDINGS = `WITH scores AS (
       + COALESCE((SELECT SUM(points) FROM egg_finds WHERE token=p.token),0) AS points,
     MAX(COALESCE(SUM(CASE WHEN a.event='final' THEN a.points END),0),
       COALESCE(SUM(CASE WHEN a.event='final-agi' THEN a.points END),0)) AS tiebreak
-  FROM participants p LEFT JOIN attempts a ON a.token=p.token
-  WHERE p.edition=? AND p.expires>? GROUP BY p.token
+  FROM entrants p LEFT JOIN credited a ON a.token=p.token GROUP BY p.token
 ), ranked AS (
   SELECT *, RANK() OVER (ORDER BY points DESC,tiebreak DESC) AS position FROM scores
 )`;
@@ -71,7 +82,8 @@ async function progress(db, token, event, now, questions = courses[event.id].que
     .bind(token, event.id).all();
   const done = results.filter(r => r.points !== null);
   const hits = done.filter(r => questions[r.question][2] === r.choice).length;
-  const summary = { done: done.length, hits, score: done.reduce((n,r) => n + r.points, 0), perfect: hits === questions.length };
+  const score = raw => courseScore(event.id, raw, questions.length);
+  const summary = { done: done.length, hits, score: score(done.reduce((n,r) => n + r.points, 0)), perfect: hits === questions.length };
   if (['pilot','copilot','vision','pilot-practice'].includes(event.id)) summary.completed = done.map(r=>r.question);
   const active = results.find(r => r.points === null);
   if (active) {
@@ -81,7 +93,8 @@ async function progress(db, token, event, now, questions = courses[event.id].que
   if (done.length) {
     const last = done.find(r=>r.question===requestedIndex) || done[done.length - 1];
     const [, options, answer] = questions[last.question];
-    summary.last = { index:last.question, correct:answer === last.choice, points:last.points,
+    const before = done.reduce((sum,r) => sum + (r.question < last.question ? r.points : 0), 0);
+    summary.last = { index:last.question, correct:answer === last.choice, points:score(before + last.points) - score(before),
       answer:options[answer], expired:last.choice === -1 };
     if (questions[last.question][3]) summary.last.explanation = questions[last.question][3];
   }
@@ -139,6 +152,27 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
         '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor((expires-now)/1000) + secure });
     }
     if (!player) throw new ApiError(401, 'Completa el registro para participar.');
+    if (path === '/navigation' && method === 'GET') {
+      // Consultar el objetivo nunca inicia un reloj ni sortea un mazo.
+      const { results } = await db.prepare(`SELECT a.event,COUNT(CASE WHEN a.points IS NOT NULL OR a.deadline<=?2 THEN 1 END) AS done,
+          MIN(COALESCE(a.points,CASE WHEN a.deadline<=?2 THEN 0 END)) AS lowest,
+          json_array_length(r.deck) AS total,r.retired FROM attempts a
+          LEFT JOIN course_rounds r ON r.token=a.token AND r.event=a.event
+          WHERE a.token=?1 GROUP BY a.event
+        UNION ALL SELECT 'reto01',1,NULL,1,0 FROM reto01_runs WHERE token=?1 AND finished_at IS NOT NULL
+        UNION ALL SELECT 'touch',1,NULL,1,0 FROM touch_runs WHERE token=?1 AND points IS NOT NULL`).bind(token,now).all();
+      const finished = [];
+      for (const row of results) {
+        if (row.event === 'millon') {
+          if (row.retired || row.lowest === 0 || row.done === row.total) finished.push('datos');
+        } else if (['touch','reto01'].includes(row.event)) finished.push(row.event);
+        else if (['vision','copilot','pilot','datos','modelos'].includes(row.event) &&
+                 row.done === courses[row.event].questions.length) {
+          finished.push(['datos','modelos'].includes(row.event) ? row.event : 'vision');
+        }
+      }
+      return json({finished});
+    }
     /* ---------------------------------------------------- Easter eggs ----------
        Los puntos de cada secreto los decide el servidor, igual que el día del evento, la
        fecha con la que se cuenta el límite diario y el cronómetro de la ventana rápida:

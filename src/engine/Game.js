@@ -141,8 +141,7 @@ export class Game {
   /* teclas globales; el resto las atiende el modo activo */
   bindKeys() {
     this.input.onKey = k => {
-      if (this.mode === 'cine' || this.levelOpen) return;   // Flow Factory usa Esc, Enter y E
-      if (k === 'e') this.ui.board.resetWalk();
+      if (this.mode === 'cine' || this.levelOpen) return;   // Touch Point usa Esc, Enter y E
       if (k === 'h') this.ui.toggleHelp();
       // El visor de personajes es una herramienta de trabajo: solo en modo de desarrollo.
       if (k === 'c' && this.ui.devMode) this.setMode(this.mode === 'showcase' ? this.playMode : 'showcase');
@@ -161,17 +160,19 @@ export class Game {
   }
   loop(now) {
     if (this.crossing) {
+      this.ui.board.indicator.clear();
       this.last=now;
       requestAnimationFrame(t=>this.loop(t));
       return;
     }
     if (this.ui.board.finale.active || this.levelOpen) {
+      this.ui.board.indicator.clear();
       this.finalPaused=true;
       return;
     }
     let dt = (now - this.last) / 1000;
     this.last = now;
-    const walkElapsed=Math.min(dt,0.25);
+    const frameElapsed=Math.min(dt,0.25);
     this._fpsT += dt; this._fpsN++;
     if (this._fpsT >= 0.4) { this.fps = this._fpsN / this._fpsT; this._fpsT = 0; this._fpsN = 0; }
     dt = Math.min(dt, 1 / 20);
@@ -187,12 +188,9 @@ export class Game {
       this.nextNoticeCheck = now + 750;
       this.ui.board.tick();
     }
-    const oldX=this.player.x, oldY=this.player.y;
     if (this.mode === 'cine') this.cine.frame();
     else (this.modes[this.mode] || this.modes.showcase).update(dt);
-    if(this.mode==='entrance' || this.mode==='interior'){
-      this.ui.board.trackWalk(walkElapsed,this.cut.phase==='none' && (oldX!==this.player.x || oldY!==this.player.y));
-    }
+    this.ui.board.guideFrame(frameElapsed);
     if (this.touchControls) this.touchControls.update();
 
     this.input.endFrame();

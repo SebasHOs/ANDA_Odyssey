@@ -41,7 +41,8 @@ export function calendar(env) {
     opens: instant(monday, 0, 0), closes: instant(monday, 0, 22)
   });
   const expiresAt = instant(monday, 10, 0);
-  return { edition: monday, demo: false, expiresAt, events };
+  const reto01 = { opens:instant(monday,0,15), closes:instant(monday,0,22) };
+  return { edition: monday, demo: false, expiresAt, events, reto01 };
 }
 
 /** Fecha civil de la sede (AAAA-MM-DD) para un instante. La decide el servidor. */

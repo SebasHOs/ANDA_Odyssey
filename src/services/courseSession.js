@@ -1,32 +1,35 @@
 import { eventApi } from './eventApi.js';
-import { COURSE_MS, GRACE_MS, coursePoints } from './courseRules.js';
+import { COURSE_MS, GRACE_MS, coursePoints, courseScore } from './courseRules.js';
 import { aidFor } from './millionRules.js';
 
 const replays=new Map(), pendingPauses=new Map();
 function route(path,edition) {
   const [base,query]=path.split('?'), [,id,action]=base.split('/');
   const params=new URLSearchParams(query);
-  return {action,key:edition+'/'+id+(params.has('practica')?'?practica=1':''),base:'events/'+id,
+  return {id,action,key:edition+'/'+id+(params.has('practica')?'?practica=1':''),base:'events/'+id,
     suffix:query?'?'+query:'',index:Number(params.get('index') ?? -1)};
 }
 export async function beginReplay(path,edition) {
-  const {key,base,suffix}=route(path,edition);
+  const {id,key,base,suffix}=route(path,edition);
   const {questions,million,now,closes}=await eventApi(base+'/review'+suffix);
-  replays.set(key,{questions,million,closesAt:closes==null ? Infinity : Date.now()+closes-now,answers:new Map(),aids:{},retired:false});
+  replays.set(key,{event:id,raw:0,questions,million,closesAt:closes==null ? Infinity : Date.now()+closes-now,answers:new Map(),aids:{},retired:false});
 }
 function practiceState(run,now,requested) {
   const {answers,questions,million,aids,retired}=run;
   if (run.q && !run.q.paused && run.q.deadline<=now) finishAnswer(run,-1,now);
   const done=answers.size, hits=[...answers.values()].filter(x=>x.correct).length;
   const last=answers.get(requested) || run.last;
-  return {total:questions.length,done,hits,score:[...answers.values()].reduce((n,x)=>n+x.points,0),last,
+  return {total:questions.length,done,hits,score:courseScore(run.event,run.raw,questions.length),last,
     completed:[...answers.keys()],question:run.q,perfect:hits===questions.length,practice:true,million,aids,retired,
     finished:done===questions.length || (million && (retired || hits<done))};
 }
 function finishAnswer(run,choice,now) {
   const q=run.q, [,options,answer,explanation]=run.questions[q.index];
   const correct=choice===answer;
-  run.last={index:q.index,correct,points:coursePoints(correct,q.elapsed+now-q.startedAt),answer:options[answer],explanation,expired:choice===-1};
+  const score = raw => courseScore(run.event,raw,run.questions.length);
+  const before = score(run.raw);
+  run.raw += coursePoints(correct,q.elapsed+now-q.startedAt);
+  run.last={index:q.index,correct,points:score(run.raw)-before,answer:options[answer],explanation,expired:choice===-1};
   run.answers.set(q.index,run.last);
   run.q=null;
 }

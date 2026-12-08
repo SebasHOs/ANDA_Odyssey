@@ -1,5 +1,6 @@
 /* DESPERTAR: primera persona, panorama de unas tres pantallas de ancho y un celular que hay que mirar abajo para ver. */
 import { calm, clamp, load, loop, sprite } from './screen.js';
+import { EventIndicator } from '../ui/eventIndicator.js';
 import { btn, el, image, panel } from './view.js';
 
 /* Fracciones de la imagen: look = hacia dónde se mira al despertar, monitor = pantalla apagada con el reflejo, phone = celular. */
@@ -35,6 +36,7 @@ export function awakening({ stage, state, save, go, later, audio, current }) {
   const rays = el('div', 'aw-rays'); rays.style.setProperty('--sun', room.sun);
   stage.append(world, rays, dust, hint, note, el('div', 'aw-lid top'), el('div', 'aw-lid low'));
   note.setAttribute('role', 'status');
+  const indicator = new EventIndicator(stage);
 
   let w = 0, h = 0, W = 0, H = 0, x = 0, y = 0, gx = 0, gy = 0, drag = null, lit = false, chat = false, moved = false, sawFace = false, buzz = 0, hum = null;
   const limits = () => {
@@ -84,6 +86,8 @@ export function awakening({ stage, state, save, go, later, audio, current }) {
     if (!hum && audio.live) hum = audio.drone({ hz: 60, gain: 0.012, air: 0.03, airHz: 700, type: 'sine' });
     const k = Math.min(1, dt * 9), sway = calm.matches ? 0 : Math.sin(t * 0.8) * 3;
     x += (gx - x) * k; y += (gy - y) * k;
+    const target = lit && !chat ? { key:'phone', label:'Celular · Mensaje nuevo', x:room.phone[0]*w, y:room.phone[1]*h } : null;
+    indicator.update(target,dt,{x,y:y-sway},{vw:W,vh:H});
     world.style.transform = `translate3d(${(-x).toFixed(1)}px,${(-y + sway).toFixed(1)}px,0)`;
     // El reflejo se corre al revés de la mirada, como en un vidrio real.
     const off = (x + W / 2) / w - (room.monitor[0] + room.monitor[2] / 2);

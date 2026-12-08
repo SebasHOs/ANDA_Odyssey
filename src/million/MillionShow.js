@@ -51,6 +51,7 @@ export class MillionShow {
   button(text,action,cls){
     const b=el('button',text,cls);
     b.type='button';
+    if (cls === 'ms-primary') b.dataset.guideAction = text;
     b.onclick=event=>{this.audio.unlock();action(event);};
     return b;
   }
@@ -126,7 +127,7 @@ export class MillionShow {
     if(phase==='welcome'){
       this.stage.set('studio');p.append(el('div','EL CAJERO · MAESTRO DE CEREMONIAS','ms-kicker'));
       heading('¿Te llevas el millón?');
-      note('Tienes '+s.total+' preguntas, tres comodines y 20 segundos para confirmar cada respuesta.');
+      note('Tienes '+s.total+' preguntas, tres comodines y 20 segundos por respuesta. Puedes ganar hasta 7,000 puntos de clasificación por aciertos y rapidez.');
       action('Al primer peldaño',()=>{this.phase='play';this.start(s);});return;
     }
     if(s.question && !s.question.paused && !s.finished && b.openEvent(b.selected)){this.question(s);return;}
@@ -158,6 +159,7 @@ export class MillionShow {
     meta.append(el('span','Pregunta '+(i+1)+' / '+s.total+' · '+tier),el('strong',prize(values[i])),timer);
     p.append(meta,el('h3',q.title));
     const choices=el('div',null,'ms-choices');
+    choices.dataset.guideChoices = String(q.index);
     const hidden=s.aids.fifty?.index===i?s.aids.fifty.hidden:[];
     q.options.forEach((option,choice)=>{
       if(hidden.includes(choice))return;

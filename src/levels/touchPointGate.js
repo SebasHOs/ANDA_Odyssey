@@ -111,6 +111,7 @@ export class TouchPointGate {
     const send = async () => {
       try {
         const score = practice ? null : (await save(result)).official;
+        this.ui.board.finishedEvents.add('touch');
         line.textContent = (practice ? 'Práctica' : 'Primera partida') + ' · ' + result.score + '/' +
           result.maxScore + ' puntos · rango ' + result.rank + ' — ' + result.rankTitle +
           (practice ? '. No modifica tu clasificación.' : '. Clasificación: ' + score + ' puntos.');

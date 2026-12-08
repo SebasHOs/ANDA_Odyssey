@@ -8,6 +8,7 @@
    Fases: intro -> trivia -> alert -> explore -> station -> flow -> finale -> done
    ========================================================================== */
 
+import { EventIndicator } from '../../../ui/eventIndicator.js';
 import { CFG, NO_INPUT, Player, CharacterRenderer, Renderer, CollisionSystem, registry, byId, drawInteractPrompt, clamp } from './base.js';
 import { LEVEL_ID, SCORING, VIEW, PAL, PILOT, STATION } from './config.js';
 import { CONTROLS, CAST, INTRO, TRIVIA, TRIVIA_OK, TRIVIA_BAD, ALERT, WORKERS, COPIER, EXPLORE, FINALE, HINTS } from './texts.js';
@@ -51,6 +52,7 @@ export class Game {
     });
     this.canvas = this.ui.canvas;
     this.renderer = new Renderer(this.canvas);
+    this.indicator = new EventIndicator(this.canvas.parentElement);
     this.cam = { x: 0, y: 0, shake: 0 }; this.camFocus = null; this.camK = 7.2;
     this.input = new Input(); this.auto = new AutoInput();
     this.audio = new Sound();
@@ -481,10 +483,12 @@ export class Game {
   /* ------------------------------------------------------------- bucle */
   frame(now) {
     if (this.destroyed) return;
-    const dt = Math.min((now - this.last) / 1000, 1 / 20);
+    const elapsed = Math.min((now - this.last) / 1000, 0.25);
+    const dt = Math.min(elapsed, 1 / 20);
     this.last = now;
     this.ui.animate(now / 1000);
     if (!this.manual) { this.step(dt); this.draw(); }
+    this.indicator.update(this.guidePoint(),elapsed,this.cam,this.renderer);
     this.raf = requestAnimationFrame(t => this.frame(t));
   }
   /** avanza la simulacion dt segundos (las pruebas automaticas lo llaman directamente) */
@@ -545,16 +549,17 @@ export class Game {
   }
   /** a donde apunta la flecha naranja */
   guidePoint() {
-    if (this.locked || this.ui.dialogOpen || this.board.isOpen || this.state !== 'play') return null;
+    if (this.paused || this.locked || this.ui.dialogOpen || this.board.isOpen || this.state !== 'play') return null;
     const p = this.player;
-    if (this.phase === 'alert') return p.y < PILOT.y1 ? { x: PILOT.doorX, y: PILOT.y1 - 20 } : null;
+    const door = { x:PILOT.doorX, y:PILOT.y1 + 60, key:'door', label:'Salida a los cubículos' };
+    if (this.phase === 'alert') return door;
     if (this.phase === 'explore') {
-      if (p.y < PILOT.y1) return { x: PILOT.doorX, y: PILOT.y1 - 20 };
+      if (p.y < PILOT.y1) return door;
       const left = this.workers.filter(w => !this.cluesHeard.includes(w.clue));
       left.sort((a, b) => Math.hypot(a.seat.cx - p.x, a.seat.cy - p.y) - Math.hypot(b.seat.cx - p.x, b.seat.cy - p.y));
-      return left[0] ? { x: left[0].seat.cx, y: left[0].seat.cy - 112 } : null;
+      return left[0] ? { x:left[0].seat.cx, y:left[0].seat.cy - 112, key:'worker-'+left[0].clue, label:'Hablar con '+left[0].name } : null;
     }
-    if (this.phase === 'station') return p.y < PILOT.y1 ? { x: PILOT.doorX, y: PILOT.y1 - 20 } : { x: STATION.x, y: STATION.y - 116 };
+    if (this.phase === 'station') return p.y < PILOT.y1 ? door : { x:STATION.x, y:STATION.y - 116, key:'station', label:'Estación de automatización' };
     return null;
   }
   updateHud(free) {
@@ -596,8 +601,6 @@ export class Game {
     this.level.drawLighting(c, cam, vw, vh, t);
     this.drawOverlays(c, t);
     c.restore();
-    const g = this.guidePoint();
-    if (g) this.drawGuideEdge(c, g, cam, vw, vh);
   }
   drawPlayer(c) {
     const p = this.player, sprite = this.chars.get(p.dir, p.anim.name, p.anim.frame);
@@ -633,16 +636,7 @@ export class Game {
       c.globalAlpha = 1;
     }
   }
-  drawGuideEdge(c, guide, cam, vw, vh) {
-    const sx = guide.x - cam.x, sy = guide.y - cam.y, m = 22, top = 58;
-    if (sx > m && sx < vw - m && sy > top && sy < vh - m) return;
-    const x = clamp(sx, m, vw - m), y = clamp(sy, top, vh - m);
-    const ang = Math.atan2(sy - y, sx - x), k = 1 + 0.12 * Math.sin(this.time * 6);
-    c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k);
-    c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, -9); c.lineTo(-3, 0); c.lineTo(-7, 9); c.closePath();
-    c.fillStyle = PAL.orange; c.fill(); c.lineWidth = 2; c.strokeStyle = '#3A1C02'; c.stroke();
-    c.restore();
-  }
+
 }
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

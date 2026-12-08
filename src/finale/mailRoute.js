@@ -55,7 +55,7 @@ export function routeField(map) {
     const goal=goals[dest[id]], dir=next[id]-id;
     for(let i=0;i<5 && next[id]-id===dir && next[id]!==id;i++)id=next[id];
     const [x,y]=next[id]===id?goal.at:[id%columns*step,Math.floor(id/columns)*step];
-    return {x:x*SCALE,y:y*SCALE,label:goal.label};
+    return {x:x*SCALE,y:y*SCALE,goalX:goal.at[0]*SCALE,goalY:goal.at[1]*SCALE,label:goal.label};
   };
   fields.set(map,point);
   return point;

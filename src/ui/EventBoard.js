@@ -2,8 +2,10 @@ import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
 import { beginReplay, courseRequest, pauseQuestion } from '../services/courseSession.js';
 import { MillionShow } from '../million/MillionShow.js';
 import { courseResult } from './courseResult.js';
+import { COURSE_MAX } from '../services/courseRules.js';
 import { mailPlatform } from './device.js';
-import { mailWaypoint } from '../finale/mailRoute.js';
+import { eventWaypoint } from './eventWaypoints.js';
+import { EventIndicator } from './eventIndicator.js';
 import { FinalGate } from '../finale/gate.js';
 import { eventApi } from '../services/eventApi.js';
 import { disablePush, enablePush, pushRegistration, supportsPush } from '../services/pushSettings.js';
@@ -27,12 +29,13 @@ export class EventBoard {
   constructor(ui) {
     this.ui = ui;
     this.finale = new FinalGate();
-    this.walked=0;
+    this.finishedEvents = new Set();
+    this.indicator = new EventIndicator(ui.game.canvas.parentElement);
     this.mailNotice=$('mailNotice');
     this.mailNotice.dataset.system=mailPlatform();
-    this.mailGuide=$('mailGuide');
     $('mailRead').onclick=()=>this.readMail();
     this.root = $('eventBoard');
+    this.panelIndicator = new EventIndicator(this.root);
 
     this.content = $('agendaContent');
     this.generation = 0;
@@ -90,6 +93,7 @@ export class EventBoard {
     try {
       const data = await eventApi('events');
       const clockChanged = data.rehearsal && this.calendar?.clockRevision !== data.clockRevision;
+      if (this.calendar?.edition !== data.edition) this.finishedEvents.clear();
       this.calendar = data;
       this.syncedNow = data.now;
       this.syncedAt = performance.now();
@@ -102,6 +106,12 @@ export class EventBoard {
       }
       const boundaries = data.events.flatMap(e => [e.opens,e.scoringCloses,e.closes]).filter(t => t > data.now);
       this.refreshTimer = setTimeout(() => this.refresh(), Math.min(data.rehearsal ? 10000 : 300000,...boundaries.map(t => t-data.now+60)));
+      if (this.ui.game.registered) {
+        try {
+          const {finished} = await eventApi('navigation');
+          for (const id of finished) this.finishedEvents.add(id);
+        } catch { /* Se reintenta al refrescar el calendario. */ }
+      }
       const final = data.events.find(e => e.id === 'final');
       if (final && this.openEvent(final)) {
         try { await this.finale.sync(data.edition); } catch { /* Se reintenta al abrir la agenda. */ }
@@ -126,7 +136,6 @@ export class EventBoard {
       if(this.finale.storage.state.phase==='ESPERA')this.finale.storage.save({phase:'CORREO'});
       this.finale.prepare().catch(()=>{});
     }
-    if(!show)$('mailGuide').hidden=true;
     if (!this.canShow()) return;
     if (this.pendingLink) {
       const link = this.pendingLink;
@@ -179,26 +188,33 @@ export class EventBoard {
     if(!this.pendingMail())return;
     this.launchFinal(this.calendar.events.find(e=>e.id==='final'),true);
   }
-  resetWalk(force=false) {if(this.walked>=15 && !force)return;this.walked=0;$('mailGuide').hidden=true;}
-  trackWalk(dt,moved) {
-    const game=this.ui.game, guide=this.mailGuide;
-    if(this.mailNotice.hidden || !game.input.enabled || document.hidden || game.mode==='showcase'){
-      if(!guide.hidden)guide.hidden=true;
+  guideFrame(seconds) {
+    const game = this.ui.game;
+    const dialog = this.root.open ? this.root : game.modes.pilot.quiz.dialog;
+    if (dialog.open && !document.hidden) {
+      this.indicator.clear();
+      this.guideElapsed = (this.guideElapsed || 0) + seconds;
+      if (this.guideElapsed >= 1/12) {
+        const control = dialog.querySelector('[data-guide-action]:not(:disabled)') || dialog.querySelector('[data-guide-choices]');
+        this.panelIndicator.followControl(dialog,control,this.guideElapsed);
+        this.guideElapsed = 0;
+      }
       return;
     }
-    if(moved)this.walked+=dt;
-    if(this.walked<15)return;
-    if(!this.pendingMail()){guide.hidden=true;return;}
-    if(!guide.hidden && game.time<this.nextGuideUpdate)return;
-    this.nextGuideUpdate=game.time+0.12;
-    const aim=mailWaypoint(game);guide.hidden=!aim;
-    if(!aim)return;
-    guide.lastElementChild.textContent=aim.label;
-    guide.firstElementChild.style.transform='rotate('+Math.atan2(aim.y-game.player.y,aim.x-game.player.x)+'rad)';
+    if (this.panelIndicator.key) this.panelIndicator.clear();
+    if (!this.canShow() || game.crossing || this.ui.eggs.busy || this.ui.reto01.busy || this.ui.challengeOpen) {
+      this.indicator.clear();
+      this.guideElapsed = 0;
+      return;
+    }
+    this.guideElapsed = (this.guideElapsed || 0) + seconds;
+    if (this.guideElapsed < 1/12) return;
+    this.indicator.update(eventWaypoint(this),this.guideElapsed,game.camera,game.renderer);
+    this.guideElapsed = 0;
   }
   async launchFinal(event,readMail=false) {
     if (this.finale.active) return;
-    $('mailNotice').hidden=true;this.resetWalk(true);
+    $('mailNotice').hidden=true;this.indicator.clear();
     if (this.root.open) this.ui.closeChallenge();
     const game = this.ui.game;
     game.input.enabled = false;
@@ -311,6 +327,7 @@ export class EventBoard {
         return;
       }
       this.state = result.progress;
+      if (this.state.finished && !this.state.practice) this.finishedEvents.add(event.id);
       if(!this.state.question || this.state.question.paused) this.activeQuestion=null;
 
       if (this.state.finale) this.finale.update(this.state.finale,this.calendar.edition);
@@ -423,7 +440,11 @@ export class EventBoard {
         this.questionTimer = setTimeout(clock,Math.min(1000,Math.max(100,remaining+30)));
       };
       const answer=choice=>this.updateAttempt('answer',{index:q.index,choice});
-      q.options.forEach((label,choice)=>this.content.append(button(label,()=>answer(choice))));
+      const options = element('div','');
+      options.className = 'quizAnswers';
+      options.dataset.guideChoices = String(q.index);
+      q.options.forEach((label,choice)=>options.append(button(label,()=>answer(choice))));
+      this.content.append(options);
       clock();
     } else {
       if (s?.last) this.content.append(element('p',s.last.correct ?
@@ -433,8 +454,10 @@ export class EventBoard {
       if (!this.openEvent(e)) {
         this.content.append(element('p',this.now() < e.opens ? 'Abre el '+format.format(e.opens)+' (hora de la sede).' : 'Esta actividad ya cerró.'));
       } else if (s) {
-        this.content.append(element('p',(s.practice?'Repetición de práctica · ':'')+'20 segundos por pregunta. Cada acierto vale 100 puntos más hasta 100 por rapidez.'),
-          button(s.question?.paused ? 'Reanudar pregunta' : s.done ? 'Siguiente pregunta' : 'Comenzar',() => this.updateAttempt('start',{index:s.question?.index ?? s.done})));
+        const rules = COURSE_MAX[e.id] ? 'Hasta '+COURSE_MAX[e.id].toLocaleString('es-MX')+' puntos por aciertos y rapidez en el cuestionario.' : 'Cada acierto vale 100 puntos más hasta 100 por rapidez.';
+        const start = button(s.question?.paused ? 'Reanudar pregunta' : s.done ? 'Siguiente pregunta' : 'Comenzar',() => this.updateAttempt('start',{index:s.question?.index ?? s.done}));
+        start.dataset.guideAction = start.textContent;
+        this.content.append(element('p',(s.practice?'Repetición de práctica · ':'')+'20 segundos por pregunta. '+rules),start);
       } else if (!s) {
         this.content.append(button('Consultar mi progreso',() => this.updateAttempt()));
       }

@@ -153,6 +153,8 @@ export class InteriorScene {
       if (event && !board.openEvent(event)) this.active = {...this.active, prompt:'Reto del martes · Consultar horario'};
       else if (previousAction !== 'pilot-door') game.modes?.pilot?.preload().catch(() => {});
     }
+    if (this.active?.id === 'd01' && this.thursdayQuizOpen(game))
+      this.active = { ...this.active, prompt:'Misión 3 · Abrir cuestionario' };
     if (this.active?.id === 'touch-point' && game.ui.touchPoint)
       this.active = { ...this.active, prompt: game.ui.touchPoint.label() };
     if (this.seated) this.active = STAND;
@@ -165,6 +167,11 @@ export class InteriorScene {
     game.ui.eggs?.ready();
     game.ui.reto01?.tick(this.zoneAt(game.player.x, game.player.y), game, dt);
     game.ui.hint(this.active ? '<kbd>E</kbd> · ' + this.active.prompt : '');
+  }
+  thursdayQuizOpen(game) {
+    const board = game.ui.board;
+    const event = board?.calendar?.events.find(e => e.id === 'modelos');
+    return event && board.openEvent(event);
   }
   interact(game) {
     if (!this.active || this.locked) return;
@@ -234,7 +241,7 @@ export class InteriorScene {
         game.exitInterior();
         break;
       case 'd01':
-        game.ui.openChallenge();
+        game.ui.openChallenge(this.thursdayQuizOpen(game) ? 'modelos' : undefined);
         this.challenge = Boolean(game.ui.challengeOpen);
         break;
     }

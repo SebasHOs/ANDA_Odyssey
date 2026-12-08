@@ -46,7 +46,7 @@ export class UIManager {
     this.$('btnEvents').onclick = () => this.openChallenge();
     this.$('chBack').onclick = () => this.closeChallenge();
     this.$('regForm').onsubmit = ev => { ev.preventDefault(); this.submitName(); };
-    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante');
+    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante',false);
     this.$('btnName').onclick = () => this.askName(true);
     this.$('btnChar').onclick = () => this.openSelect();
     this.$('selStart').onclick = () => this.startAdventure();
@@ -187,7 +187,8 @@ export class UIManager {
       this.$('exploreOnly').hidden = false;
     } finally { this.saving = false; this.$('regOk').disabled = false; }
   }
-  finishRegistration(name) {
+  finishRegistration(name,registered=true) {
+    this.game.registered = registered;
     this.game.playerName = name;
     localStore.set('alias', name);                     // lo usa el final. Solo vive en este navegador
     this.$('hudName').textContent = name;

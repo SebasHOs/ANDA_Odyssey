@@ -76,6 +76,7 @@ export class PilotMode {
   }
   setProgress(progress) {
     this.replaying=Boolean(progress.practice);
+    if (progress.finished && !this.replaying && !this.practice) this.game.ui.board.finishedEvents.add('vision');
     this.done=progress.done;
     this.completed=new Set(progress.completed);
     this.pending=progress.question || null;
@@ -88,6 +89,7 @@ export class PilotMode {
     return 'events/vision'+(action ? '/'+action : '')+(query ? '?'+query : '');
   }
   get targetPower() { return this.courseOpen ? this.npcs[this.nextStation] : null; }
+  get exitPoint() { return { x:map.spawn[0], y:map.spawn[1] }; }
   get zone() {
     const { x, y } = this.game.player;
     return map.zones.find(z => z.label && inside(z.rect,x,y))?.label || 'Piso Pilot';

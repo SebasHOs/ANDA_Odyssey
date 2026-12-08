@@ -29,6 +29,7 @@
 @import './touch/menu.css';
 @import './touch/layout.css';
 @import './screens/events.css';
+@import './screens/event-indicator.css';
 
 /* ---------- herramientas de desarrollo ----------
    Todo lo marcado con .dev (coordenadas, FPS, zoom, camara libre y el visor de

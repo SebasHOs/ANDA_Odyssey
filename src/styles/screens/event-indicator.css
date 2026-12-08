@@ -1,0 +1,24 @@
+.eventGuideArea {
+  position: absolute;
+  inset: max(58px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+         max(54px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  z-index: 7;
+  pointer-events: none;
+}
+.eventGuideArea[hidden] { display: none; }
+.eventGuideArea .eventDirection {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: min(210px,70%);
+  padding: 5px 10px;
+  border: 1px solid #ffc778;
+  border-radius: 6px;
+  color: white;
+  background: #102534f5;
+  font: 600 13px/1.2 system-ui,sans-serif;
+}
+.eventDirection b { color: #ffc778; font-size: 21px; line-height: 1; }
+body.touch .eventGuideArea, .tp-touch .eventGuideArea { bottom: max(20%,env(safe-area-inset-bottom)); }

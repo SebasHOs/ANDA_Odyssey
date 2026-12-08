@@ -12,6 +12,7 @@ import { clockLabel, FINAL_COUNT, FINAL_SECONDS, finalQuestions } from '../src/f
 
 const monday = '2026-11-23';
 const thursday = Date.parse('2026-11-26T15:00:00-06:00');
+const wednesday = thursday - 86_400_000;
 const close = Date.parse('2026-11-26T22:00:00-06:00');
 const midnight = Date.parse('2026-11-27T00:00:00-06:00');
 const origin = 'https://pilot.example';
@@ -96,7 +97,7 @@ test('el jueves desempata por aciertos; el viernes permite terminar o empezar co
   await post(early,'final','start',midnight+6,4);
   const ending=await post(early,'final','answer',midnight+7,4,1);
   assert.deepEqual([ending.done,ending.hits,ending.score],[5,5,1]);
-  for (const [cookie,position,points,tiebreak] of [[leader,1,200,0],[early,2,0,1],[late,3,0,0],[miss,3,0,0]]) {
+  for (const [cookie,position,points,tiebreak] of [[leader,1,690,0],[early,2,0,1],[late,3,0,0],[miss,3,0,0]]) {
     assert.deepEqual(await (await call('standing',saturday,cookie)).json(),{position,points,tiebreak});
   }
   assert.equal((await call('simulation',thursday,early,'POST',{day:4,time:'16:00'})).status,404);
@@ -110,13 +111,13 @@ test('70 participantes concurrentes, reenvíos, recuperación y cierre al instan
     const start = await (await call(url+'start',thursday,cookie,'POST',fields)).json();
     assert.equal(start.progress.question.deadline,thursday+20_000);
     const scores = await Promise.all([0,0].map(async choice=> (await (await call(url+'answer',thursday+19000,cookie,'POST',{...fields,choice})).json()).progress.score));
-    assert.deepEqual(scores,[105,105]);
+    assert.deepEqual(scores,[362,362]);
     const restored = await (await call('events/modelos',thursday+55000,cookie)).json();
     assert.equal(restored.progress.done,1);
     const late = await (await call(url+'start',close-20000,cookie,'POST',{...fields,index:1})).json();
     assert.equal(late.progress.question.deadline,close);
     const expired = await (await call(url+'answer',close,cookie,'POST',{...fields,index:1,choice:1})).json();
-    assert.equal(expired.progress.score,105);
+    assert.equal(expired.progress.score,362);
     assert.equal(expired.progress.last.expired,true);
     assert.equal((await call(url+'start',close,cookie,'POST',{...fields,index:2})).status,409);
   }));
@@ -236,7 +237,7 @@ test('volver a abrir conserva el reloj y una respuesta en el segundo 20 ya expir
   assert.equal(expired.score, 0);
   assert.equal(expired.done, 1);
 });
-test('diez aciertos rápidos dan 1990 puntos y la insignia al recuperar el perfil',async t => {
+test('diez aciertos rápidos dan 6866 puntos y la insignia al recuperar el perfil',async t => {
   const {call,register} = fixture(t);
   const cookie = await register(1);
   for (let i=0;i<10;i++) {
@@ -245,7 +246,7 @@ test('diez aciertos rápidos dan 1990 puntos y la insignia al recuperar el perfi
     await call('events/modelos/answer',thursday+i*1000+250,cookie,'POST',{...attempt,choice:i%3});
   }
   const {progress} = await (await call('events/modelos',thursday+10000,cookie)).json();
-  assert.deepEqual([progress.done,progress.score,progress.perfect],[10,1990,true]);
+  assert.deepEqual([progress.done,progress.score,progress.perfect],[10,6866,true]);
   assert.equal((await call('events/modelos',thursday,'')).status,401);
 });
 test('Web Push cifra la apertura del curso, reintenta y respeta baja, expiración y purga',async t => {
@@ -331,7 +332,7 @@ test('salir antes de 10 s conserva tiempo y bono, sin acumular gracia ni reabrir
   assert.equal(resumed.question.deadline,thursday+54000);
   assert.equal((await req('pause',41000,{startedAt:start.question.startedAt})).question.paused,false);
   assert.equal((await req('pause',44000,{startedAt:resumed.question.startedAt})).question.paused,false);
-  assert.equal((await req('answer',45000,{choice:0})).score,145);
+  assert.equal((await req('answer',45000,{choice:0})).score,500);
   assert.equal((await req('pause',46000,{startedAt:resumed.question.startedAt})).done,1);
 });
 test('la revisión visual exige un cierre oficial y no modifica el puesto',async t=>{
@@ -342,7 +343,7 @@ test('la revisión visual exige un cierre oficial y no modifica el puesto',async
   }
   const review=await (await call('events/modelos/review',thursday+100,user)).json();
   assert.equal(review.questions.length,10);
-  assert.equal((await (await call('standing',thursday+101,user)).json()).points,2000);
+  assert.equal((await (await call('standing',thursday+101,user)).json()).points,6900);
 });
 test('un apodo alfanumérico o nombre compuesto es válido y los símbolos se rechazan', async t=>{
   const {call}=fixture(t);
@@ -373,7 +374,7 @@ test('el miércoles conserva mazo y comodines; el retiro o el primer error cierr
       assert.equal(late.done,1);
     }
     assert.equal(result.finished,true);
-    assert.equal(result.score,retire ? 200 : 0);
+    assert.equal(result.score,retire ? 1000 : 0);
     assert.equal((await req('start',1)).question,undefined);
     assert.equal((await call('events/datos/review',now+500,user)).status,200);
   }
@@ -440,10 +441,10 @@ test('el miércoles confirma la selección, completa siete peldaños y solo acre
     result=await req('answer',i,{choice});
   }
   assert.equal(result.finished,true);assert.equal(result.perfect,true);
-  assert.deepEqual([result.hits,result.score],[7,1400]);
+  assert.deepEqual([result.hits,result.score],[7,7000]);
   const review=await (await call('events/datos/review',now+20,user)).json();
   assert.equal(review.questions.length,7);assert.ok(review.million);
-  assert.equal((await (await call('standing',now+22,user)).json()).points,1400);
+  assert.equal((await (await call('standing',now+22,user)).json()).points,7000);
 });
 
 test('el autocobro conserva los intentos de quince y convierte los mazos aún sin jugar',async t=>{
@@ -460,4 +461,42 @@ test('el autocobro conserva los intentos de quince y convierte los mazos aún si
   assert.deepEqual([0,1,2,3,4,5,6,7].map(h=>prizeWon(h,false)),[0,0,5000,5000,100000,100000,100000,1000000]);
   assert.equal(prizeWon(6,true),500000);
   assert.equal(prizeWon(10,false,15),32000);
+});
+
+test('clasifica respuestas guardadas por el tamaño del banco del miércoles sin alterar el historial', async t => {
+  const {call,register,env}=fixture(t);
+  for (const [event,total] of [['datos',10],['millon',15],['millon',7]]) {
+    const cookie=await register('Banco'+total,wednesday), token=cookie.split('=')[1];
+    if(event==='millon'){
+      const deck=JSON.stringify(Array.from({length:total},(_,i)=>[i,[0,1,2,3]]));
+      env.DB.prepare('INSERT INTO course_rounds(token,event,deck) VALUES(?,?,?)').bind(token,event,deck).run();
+    }
+    const insert=env.DB.prepare('INSERT INTO attempts(token,event,question,deadline,points,choice) VALUES(?,?,?,?,?,?)');
+    const read=async path=>(await call(path,wednesday,cookie)).json();
+    insert.bind(token,event,0,wednesday+20000,150,event==='datos'?1:0).run();
+    const state=(await read('events/datos')).progress;
+    const weighted=Math.round(150*7000/(200*total));
+    assert.equal(state.score,weighted);
+    assert.equal((await read('standing')).points,weighted);
+    assert.equal((await read('leaderboard')).mine.points,weighted);
+    assert.deepEqual((await read('navigation')).finished,[]);
+    for(let i=1;i<total;i++) insert.bind(token,event,i,wednesday+20000,200,0).run();
+    const completed=(await read('events/datos')).progress;
+    assert.ok(completed.finished);
+    assert.equal(completed.score,Math.round((150+200*(total-1))*7000/(200*total)));
+    assert.equal((await read('standing')).points,completed.score);
+    assert.deepEqual((await read('navigation')).finished,['datos']);
+    assert.equal(env.DB.prepare('SELECT points FROM attempts WHERE token=? AND event=? AND question=0').bind(token,event).first().points,150);
+  }
+});
+
+test('la guía consulta pendientes sin crear intentos ni mazos y reconoce una partida vencida',async t=>{
+  const {call,register,env}=fixture(t), cookie=await register('Guia',wednesday);
+  const nav=async now=>(await (await call('navigation',now,cookie)).json()).finished;
+  assert.deepEqual(await nav(wednesday),[]);
+  for(const table of ['attempts','course_rounds','reto01_runs','touch_runs','egg_days'])
+    assert.equal(env.DB.prepare('SELECT COUNT(*) AS n FROM '+table).bind().first().n,0);
+  await call('events/datos/start',wednesday,cookie,'POST',{edition:monday,index:0});
+  assert.deepEqual(await nav(wednesday+19999),[]);
+  assert.deepEqual(await nav(wednesday+20000),['datos']);
 });

@@ -11,6 +11,7 @@ function node(tag,text) {
 function quizOptions(labels,onAnswer) {
   const group=node('div','');
   group.className='quizAnswers';
+  group.dataset.guideChoices = '';
   labels.forEach((label,i)=>{
     const button=node('button','');
     button.type='button';

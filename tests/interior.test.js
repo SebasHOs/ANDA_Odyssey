@@ -1,3 +1,5 @@
+import { edgePosition, EventIndicator } from '../src/ui/eventIndicator.js';
+import { eventWaypoint } from '../src/ui/eventWaypoints.js';
 import { routeField } from '../src/finale/mailRoute.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -558,4 +560,56 @@ test('el registrador y los 95 puestos del mezzanine reciben el correo y las sill
     }
     assert.ok(reached,'la guía lleva hasta una interacción');
   }
+});
+
+test('la flecha aparece a los 15 segundos, sigue la cámara y se reinicia al cambiar de objetivo',()=>{
+  const indicator = Object.assign(Object.create(EventIndicator.prototype),{
+    marker:{style:{}},arrow:{style:{}},area:{},label:{}
+  });
+  indicator.clear();
+  const camera={x:0,y:0}, viewport={vw:200,vh:100};
+  const target={key:'millon',label:'Mini Oxxo',x:300,y:50};
+  indicator.update(target,14.99,camera,viewport);
+  assert.equal(indicator.area.hidden,true);
+  indicator.update(target,0.01,camera,viewport);
+  assert.equal(indicator.area.hidden,false);
+  assert.equal(indicator.label.textContent,'Mini Oxxo');
+  assert.equal(indicator.marker.style.left,'100.00%');
+  indicator.update(target,0,{x:200,y:0},viewport);
+  assert.equal(indicator.area.hidden,true);
+  indicator.update({...target,key:'modelos'},0,camera,viewport);
+  assert.equal(indicator.area.hidden,true);
+  assert.equal(edgePosition({x:100,y:-40},camera,viewport).y,0);
+  assert.equal(edgePosition({x:-40,y:50},camera,viewport).x,0);
+  assert.equal(edgePosition({x:100,y:130},camera,viewport).y,1);
+  assert.equal(edgePosition({x:190,y:85},camera,viewport),null);
+});
+
+test('la guía pasa de entrada a estación, cambia de piso y deja los secretos fuera del recorrido',()=>{
+  const game={mode:'entrance',modes:{pilot:{}},interior:{map:GROUND_FLOOR}};
+  const reto01={completed:false,isDone:id=>id==='contacto',inZone:true};
+  const board={ui:{game,reto01},calendar:{events:[{id:'datos'}]},openEvent:()=>true,pendingMail:()=>false,finishedEvents:new Set()};
+  assert.match(eventWaypoint(board).label,/Entrar.*Mini Oxxo/);
+  game.mode='interior';
+  assert.match(eventWaypoint(board).key,/mini-oxxo/);
+  game.interior.map=MEZZANINE;
+  assert.match(eventWaypoint(board).label,/Bajar escaleras/);
+  board.finishedEvents.add('datos');
+  assert.equal(eventWaypoint(board),null);
+  board.calendar.events=[{id:'modelos'}];
+  board.finishedEvents.add('modelos');
+  assert.match(eventWaypoint(board).label,/Touch Point/);
+  game.interior.map=GROUND_FLOOR;
+  assert.match(eventWaypoint(board).label,/Subir escaleras/);
+  board.finishedEvents.add('touch');
+  assert.equal(eventWaypoint(board),null);
+  board.calendar.reto01={};
+  assert.match(eventWaypoint(board).label,/Estación 2/);
+  board.calendar.reto01=null;
+  board.calendar.events=[{id:'vision'}];
+  game.mode='pilot';
+  game.modes.pilot={targetPower:{x:500,y:600},nextStation:2};
+  assert.match(eventWaypoint(board).label,/Super Powers 3/);
+  board.calendar.events=[];
+  assert.equal(eventWaypoint(board),null);
 });
