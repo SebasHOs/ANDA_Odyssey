@@ -24,6 +24,13 @@ function button(text, action) {
   return node;
 }
 const format = new Intl.DateTimeFormat('es-MX', {timeZone:'America/Mexico_City',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const venueTime = new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const missionLocations = {
+  vision: 'Piso Pilot, junto a War Room',
+  datos: 'Autocobro del Mini Oxxo',
+  modelos: 'Cuestionario en la agenda · Touch Point en Pilot Room AME'
+};
+const venueDay = new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',weekday:'long'});
 
 export class EventBoard {
   constructor(ui) {
@@ -100,7 +107,8 @@ export class EventBoard {
       if (clockChanged) {
         // Otro día del evento: los secretos que abre hoy tienen que salir sin recargar.
         this.ui.eggs?.sync(true);
-        $('simClock').elements.day.value = String(Math.floor((data.now-data.events[0].opens)/86400000));
+        $('simClock').elements.day.value = String(Math.floor((data.now-data.weekStart)/86400000));
+        $('simClock').elements.time.value = venueTime.format(data.now);
         this.considered = null;
         $('eventNotice').hidden = true;
       }
@@ -285,7 +293,18 @@ export class EventBoard {
       const item = button(e.title, () => this.select(e.id));
       item.className = 'eventRow';
       item.append(element('small',label+' · '+(e.practice ? e.count+' preguntas' : format.format(e.opens)+' · '+this.hours(e))));
+      if (missionLocations[e.id]) item.append(element('small',missionLocations[e.id]));
       this.content.append(item);
+    }
+    if (this.calendar.program) {
+      const program = element('section','');
+      program.append(element('h3','Programa presencial · Hora de Ciudad de México'),element('p','Cualquier participante puede jugar las tres misiones al abrirse.'));
+      for (const session of this.calendar.program) {
+        const day = venueDay.format(session.starts);
+        program.append(element('p',day[0].toUpperCase()+day.slice(1)+' · '+venueTime.format(session.starts)+'–'+
+          venueTime.format(session.ends)+' · '+session.title+(session.tentative ? ' (tentativa)' : '')));
+      }
+      this.content.append(program);
     }
   }
   async showStanding() {
@@ -293,7 +312,7 @@ export class EventBoard {
     try {
       const {position,points,tiebreak} = await eventApi('standing');
       if (serial !== this.generation) return;
-      line.textContent = 'Mi puesto · '+position+'　 Cursos · '+points+' pts　 Desempate · '+tiebreak+' pts';
+      line.textContent = 'Mi puesto · '+position+'　 Misiones · '+points+' pts　 Desempate · '+tiebreak+' pts';
       line.hidden = false;
     } catch { if (serial === this.generation) line.hidden = true; }
   }

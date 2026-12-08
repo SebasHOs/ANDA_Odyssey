@@ -4,9 +4,11 @@ import { Raster, ANIMS, getPose, registry, byId } from '../characters/index.js';
 import { CFG, DIRMAP } from '../config/gameConfig.js';
 
 export class CharacterRenderer {
-  constructor() {
+  constructor(maxFrames = Infinity) {
     this.raster = new Raster(CFG.SPR_W, CFG.SPR_H);
     this.cache = new Map();
+    this.maxFrames = maxFrames;
+    this.pixels = new ImageData(new Uint8ClampedArray(this.raster.buf.buffer), CFG.SPR_W, CFG.SPR_H);
     this.built = 0;
     this.charId = registry[0].id;
   }
@@ -20,26 +22,32 @@ export class CharacterRenderer {
     const cv = document.createElement('canvas');
     cv.width = CFG.SPR_W; cv.height = CFG.SPR_H;
     const cx = cv.getContext('2d');
-    const img = cx.createImageData(CFG.SPR_W, CFG.SPR_H);
-    new Uint8Array(img.data.buffer).set(new Uint8Array(this.raster.buf.buffer));
-    cx.putImageData(img, 0, 0);
-    let out = cv;
+    let image = this.pixels;
     if (m.flip) {
-      const f = document.createElement('canvas');
-      f.width = CFG.SPR_W; f.height = CFG.SPR_H;
-      const fx = f.getContext('2d');
-      fx.imageSmoothingEnabled = false;
-      fx.translate(CFG.SPR_W, 0); fx.scale(-1, 1);
-      fx.drawImage(cv, 0, 0);
-      out = f;
+      if (!this.mirror) {
+        this.mirror = cx.createImageData(CFG.SPR_W, CFG.SPR_H);
+        this.mirrorPixels = new Uint32Array(this.mirror.data.buffer);
+      }
+      const width = CFG.SPR_W, src = this.raster.buf;
+      for (let row = 0; row < src.length; row += width)
+        for (let x = 0; x < width; x++) this.mirrorPixels[row+x] = src[row+width-1-x];
+      image = this.mirror;
     }
+    cx.putImageData(image, 0, 0);
     this.built++;
-    return out;
+    return cv;
   }
   getFor(id, dir, anim, frame) {
     const k = this.key(id, dir, anim, frame);
     let s = this.cache.get(k);
-    if (!s) { s = this.build(id, dir, anim, frame); this.cache.set(k, s); }
+    if (!s) {
+      s = this.build(id, dir, anim, frame);
+      if (this.cache.size >= this.maxFrames) this.cache.delete(this.cache.keys().next().value);
+      this.cache.set(k, s);
+    } else if (this.cache.size >= this.maxFrames) {
+      this.cache.delete(k);
+      this.cache.set(k, s);
+    }
     return s;
   }
   get(dir, anim, frame) { return this.getFor(this.charId, dir, anim, frame); }
@@ -52,11 +60,12 @@ export class CharacterRenderer {
     }
   }
   /* generador incremental para la pantalla de carga */
-  *prewarm(list) {
+  *prewarm(list, directions = DIRMAP.keys()) {
     const id = this.charId;
+    const views = [...directions];
     for (const anim of list) {
       const n = ANIMS[anim].frames;
-      for (let d = 0; d < 8; d++) for (let f = 0; f < n; f++) { this.getFor(id, d, anim, f); yield; }
+      for (const d of views) for (let f = 0; f < n; f++) { this.getFor(id, d, anim, f); yield; }
     }
   }
 }

@@ -7,8 +7,8 @@ import { btn, el, panel } from './view.js';
 const thanks = 'Gracias por jugar ANDA AI ODYSSEY.\nGracias por ser parte de la AI Week 2026.';
 const cutShort = '\n\nLos servidores cer';
 const rest = 'rarán próximamente.\nNunca dejes de aprender.';
-/* mirada.png: once cuadros, de casi espaldas a mirar de frente. Los dos últimos con los ojos encendidos. */
-const LOOK = { w: 200, h: 216, frames: 11 };
+/* mirada.png: seis poses del robot naranja desde la espalda hasta la mirada frontal. */
+const LOOK = { w: 200, h: 216, frames: 6 };
 
 export const preloadEnding = () => { load(['mirada.png']); prefetch('guia-quien', 'guia-ahi', 'guia-veo'); };
 

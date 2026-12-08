@@ -15,8 +15,8 @@ import { freshStart, wait } from './session.js';
 import { btn, el, panel } from './view.js';
 
 /* Lo que se borra al repetir una escena con ?debug=1&fase=N. */
-const blank = () => ({ cores: 0, trap: false, answers: [], timedIndex: null, misses: 0, clock: null, mask: null, room: pickRoom(), chat: false, messages: 0 });
-const needsSound = ['HACKEO', 'FABRICA', 'TEST_AGI', 'DESPERTAR'];
+const blank = () => ({ chips: 0, trap: false, answers: [], timedIndex: null, misses: 0, clock: null, mask: null, room: pickRoom(), chat: false, messages: 0 });
+const needsSound = ['HACKEO', 'FABRICA', 'TEST_AGI', 'DESPERTAR', 'FIN'];
 
 export function playFinal({ storage, edition, practice = false, direct = false, readMail = false, force, onExit, remaining = () => Infinity }) {
   const { state } = storage, audio = new FinalAudio();

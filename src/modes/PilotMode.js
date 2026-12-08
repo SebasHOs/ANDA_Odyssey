@@ -157,7 +157,7 @@ export class PilotMode {
         this.practice=practice && board.calendar.rehearsal;
         this.assignments=this.practice ? practiceStations : stationForQuestion;
         const [,response]=await Promise.all([this.preload(),courseRequest(this.apiPath(),board.calendar.edition),board.refresh()]);
-        if (board.now()<event.opens) throw new Error('El curso del martes todavía no abre.');
+        if (board.now()<event.opens) throw new Error('La Misión 1 todavía no abre.');
         this.setProgress(response.progress);
         this.gloom=this.allAnswered ? 0 : 1;
         this.lightReturned=this.allAnswered;
@@ -177,7 +177,7 @@ export class PilotMode {
         g.player.anim.play('idle',true);
         g.centerCamera();
         this.remember();
-        g.ui.sceneTitle('AI WEEK · MARTES',this.allAnswered ? 'PISO PILOT' : 'PISO PILOT · APAGÓN');
+        g.ui.sceneTitle('MISIÓN 1 · MARTES',this.allAnswered ? 'PISO PILOT' : 'PISO PILOT · APAGÓN');
       });
       // Mensaje de inicio: quiénes son los cinco personajes, dónde están, las reglas y los secretos.
       if (g.mode==='pilot') this.intro.show(event);

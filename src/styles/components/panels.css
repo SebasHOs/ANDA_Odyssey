@@ -44,3 +44,6 @@ kbd{background:rgba(20,44,84,.7);border:1px solid var(--line2);border-bottom-wid
 #dialog .who::before{content:'▸ ';color:var(--acc2)}
 #dlgText{line-height:1.65;color:#D6E3F8;min-height:52px;font-size:13px}
 #dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+
+/* Una superficie opaca evita recomponer el mapa bajo el panel durante el paneo. */
+.touch .panel{background:#101e33;backdrop-filter:none}

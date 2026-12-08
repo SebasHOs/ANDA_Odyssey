@@ -226,7 +226,7 @@ export class MillionShow {
     slip.append(el('div','MINI OXXO · AUTOCOBRO','ms-kicker'),el('h3','Ticket del concurso'),
       el('p',s.practice?'Partida de práctica':'Primera partida'),el('strong',prize(prizeWon(s.hits,s.retired,s.total))),
       el('p',s.hits+' de '+s.total+' aciertos · '+s.score+' puntos ANDA'));
-    if(s.perfect&&!s.practice)slip.append(el('p','Insignia · Curso perfecto'));
+    if(s.perfect&&!s.practice)slip.append(el('p','Insignia · Misión perfecta'));
     if(s.last&&!s.last.correct&&!s.retired)slip.append(el('small',(s.last.expired?'Tiempo agotado. ':'')+'Respuesta correcta · '+s.last.answer));
     p.append(slip,this.button('Volver al Mini OXXO',()=>b.ui.closeChallenge(),'ms-primary'));
     if(b.openEvent(b.selected)){

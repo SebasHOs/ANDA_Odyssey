@@ -118,7 +118,7 @@ export class TuesdayQuiz {
         p.readyAt=p.game.time+1.5;
         this.dialog.close();
         p.game.ui.toast(('¡Correcto! +'+last.points+' puntos'+(p.practice || s.practice ? ' de práctica' : ''))+
-          (s.perfect && !p.practice ? ' · Insignia de curso perfecto' : ''));
+          (s.perfect && !p.practice ? ' · Insignia de misión perfecta' : ''));
         return;
       }
       const exit=node('button','Salir a Planta');
