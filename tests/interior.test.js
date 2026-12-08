@@ -23,11 +23,13 @@ import {
 } from '../src/scenes/interior/interiorMap.js';
 import { CFG } from '../src/config/gameConfig.js';
 import { PilotRoute, visitOrder } from '../src/modes/pilotRoute.js';
-import { readFileSync } from 'node:fs';
+import { PILOT_FLOOR, PILOT_MAP } from '../src/scenes/pilot/pilotFloor.js';
 
 test('la guía del martes encuentra a los cinco personajes y la salida con la huella real del personaje', () => {
-  const pilotFloor=JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json',import.meta.url),'utf8'));
-  assert.deepEqual([pilotFloor.W,pilotFloor.H],[1161,3746]);
+  const pilotFloor=PILOT_MAP;
+  // El piso se dibuja con las piezas de la planta baja, recortado a producción.
+  assert.deepEqual([pilotFloor.W,pilotFloor.H],[PILOT_FLOOR.size.w,PILOT_FLOOR.size.h]);
+  assert.ok(PILOT_FLOOR.areas.some(a=>a.name==='SMT 1') && PILOT_FLOOR.areas.some(a=>a.name==='War Room'));
   const powers=visitOrder.map(id=>({x:pilotFloor.npcs[id][0],y:pilotFloor.npcs[id][1]}));
   assert.equal(new Set(visitOrder).size,5);
   assert.equal(pilotFloor.npcs.length,5);

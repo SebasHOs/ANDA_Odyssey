@@ -202,7 +202,7 @@ export class Game {
   /* ------------------------------------------------------------- modos */
   setMode(m, crossingDoor=false) {
     if (this.crossing && !crossingDoor) return;
-    if (m==='pilot' && !this.modes.pilot.image) return;
+    if (m==='pilot' && !this.modes.pilot.art) return;   // el piso se dibuja cuando su atlas ya cargó
     if (this.mode==='pilot' && !crossingDoor && (m==='entrance' || m==='interior')) {
       this.modes.pilot.exit(m);
       return;

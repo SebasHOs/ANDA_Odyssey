@@ -1,8 +1,9 @@
-import map from '../assets/pilot/piso.json';
-import floorUrl from '../assets/pilot/piso.webp';
 import { ANIMS, GROUND, registry } from '../characters/index.js';
+import { ASSETS } from '../config/assets.js';
 import { InteriorCollision } from '../scenes/interior/InteriorCollision.js';
-import { GROUND_FLOOR } from '../scenes/interior/interiorMap.js';
+import { InteriorArt } from '../scenes/interior/interiorArt.js';
+import { GROUND_FLOOR, SCALE } from '../scenes/interior/interiorMap.js';
+import { PILOT_FLOOR, PILOT_MAP as map, pilotRect } from '../scenes/pilot/pilotFloor.js';
 import { drawPilotDoor, spiralCrossing } from '../graphics/pilotDoor.js';
 import { courseRequest } from '../services/courseSession.js';
 import { CFG } from '../config/gameConfig.js';
@@ -11,8 +12,6 @@ import { PILOT_SETS, SET_SIZE, stationOf } from './pilotSets.js';
 import { TuesdayQuiz } from '../ui/TuesdayQuiz.js';
 import { PilotIntro } from '../ui/PilotIntro.js';
 import { PILOT_EGGS, actionOf } from '../challenges/eggs/catalog.js';
-import { eggSprite } from '../challenges/eggs/eggSprites.js';
-import { settings } from '../services/settings.js';
 
 // Cinco personajes desde el descanso sur hacia el noroeste; cada uno atiende las siete preguntas de su set.
 const stationForQuestion = Array.from({ length: PILOT_SETS.length * SET_SIZE }, (_,i) => stationOf(i));
@@ -20,6 +19,8 @@ const practiceStations = stationForQuestion;
 const directions = ['este','sureste','sur','suroeste','oeste','noroeste','norte','noreste'];
 const resumeKey = 'anda.pilot.room';
 const inside = ([l,t,r,b], x, y) => x>=l && x<=r && y>=t && y<=b;
+// Zona de acción de cada secreto, del plano de la planta baja a píxeles de este escenario.
+const eggBounds = new Map(PILOT_EGGS.map(e => [e.id, pilotRect(e.bounds)]));
 
 export class PilotMode {
   constructor(game) {
@@ -82,26 +83,29 @@ export class PilotMode {
   }
   remember() {
     const {x,y}=this.game.player;
-    try { sessionStorage.setItem(resumeKey, JSON.stringify({edition:this.edition,practice:this.practice,scale:1,x,y})); } catch { /* Navegación privada. */ }
+    try { sessionStorage.setItem(resumeKey, JSON.stringify({edition:this.edition,practice:this.practice,floor:'planta',x,y})); } catch { /* Navegación privada. */ }
   }
   savedPosition() {
     try {
       const saved=JSON.parse(sessionStorage.getItem(resumeKey));
-      if (saved && saved.scale===undefined) { saved.x*=2; saved.y*=2; }
-      return saved;
+      // Las posiciones del piso prerenderizado ya no sirven: ese escenario tenía otras medidas.
+      return saved?.floor==='planta' ? saved : null;
     } catch { return null; }
   }
   forget() {
     try { sessionStorage.removeItem(resumeKey); } catch { /* Navegación privada. */ }
   }
+  /* El piso se dibuja con el atlas de muebles de la planta baja; si la planta ya lo cargó, se reutiliza. */
   preload() {
     if (!this.loading) {
-      const image = new Image();
-      this.loading = new Promise((resolve,reject) => {
-        image.onload = () => { this.image=image; resolve(); };
+      const ready = this.game.interior?.art?.atlas;
+      this.loading = ready ? Promise.resolve(ready) : new Promise((resolve,reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
         image.onerror = () => { this.loading=null; reject(new Error('No se pudo cargar el Piso Pilot.')); };
-        image.src=floorUrl;
+        image.src=ASSETS.interiorAtlas;
       });
+      this.loading = this.loading.then(atlas => { this.art ??= new InteriorArt(atlas, PILOT_FLOOR); });
     }
     return this.loading;
   }
@@ -169,7 +173,7 @@ export class PilotMode {
   /** Secreto del piso al alcance (sin reclamar y ya desbloqueado), o null. */
   nearbyEgg({x,y}=this.game.player) {
     const eggs=this.game.ui.eggs;
-    return PILOT_EGGS.find(e=>eggs.offers(actionOf(e.id)) && inside(e.bounds,x,y)) || null;
+    return PILOT_EGGS.find(e=>eggs.offers(actionOf(e.id)) && inside(eggBounds.get(e.id),x,y)) || null;
   }
   nearExit({x,y}=this.game.player) {
     return inside(map.exit.zone,x,y) || Math.hypot(x-map.spawn[0],y-map.spawn[1])<18;
@@ -298,22 +302,28 @@ export class PilotMode {
     } catch { /* El intento conserva su plazo en el servidor. */ }
     finally { this.refreshing=false; this.refreshAfter=this.game.time+1; }
   }
+  /* El piso, los muebles y los secretos los pinta InteriorArt, como en la planta baja. Muebles,
+     personajes y jugador se ordenan por la línea del suelo para que cada uno tape al de atrás. */
   draw() {
-    const g=this.game,r=g.renderer,ctx=r.ctx,{ox,oy}=g.camera;
-    ctx.fillStyle='#101d30'; ctx.fillRect(0,0,r.vw,r.vh);
-    const sx=Math.max(0,ox), sy=Math.max(0,oy);
-    const width=Math.min(map.W,ox+r.vw)-sx, height=Math.min(map.H,oy+r.vh)-sy;
-    const tx=this.image.naturalWidth/map.W, ty=this.image.naturalHeight/map.H;
-    if (width>0 && height>0) ctx.drawImage(this.image,sx*tx,sy*ty,width*tx,height*ty,sx-ox,sy-oy,width,height);
+    const g=this.game,r=g.renderer,ctx=r.ctx,{ox,oy}=g.camera,art=this.art;
+    const view=[ox/SCALE,oy/SCALE,(ox+r.vw)/SCALE,(oy+r.vh)/SCALE];
+    ctx.fillStyle='#0c1728'; ctx.fillRect(0,0,r.vw,r.vh);
+    ctx.save(); ctx.translate(-ox,-oy); ctx.scale(SCALE,SCALE);
+    art.floors(ctx,view);
+    ctx.restore();
     drawPilotDoor(ctx,map.spawn[0]-ox,map.spawn[1]-oy,-1);
+    const hero=[g.player.x/SCALE,g.player.y/SCALE];
     const visible=this.npcs.filter(n=>n.x>ox-55 && n.x<ox+r.vw+55 && n.y>oy-10 && n.y<oy+r.vh+155);
-    // Los secretos se ven hasta que su dueño los recoge, como en la planta.
-    const eggs=PILOT_EGGS.filter(e=>g.ui.eggs.shown(e.id) && e.at[0]>ox-40 && e.at[0]<ox+r.vw+40 && e.at[1]>oy && e.at[1]<oy+r.vh+60)
-      .map(e=>({egg:e,y:e.at[1]}));
-    const actors=[...visible,...eggs,g.player].sort((a,b)=>a.y-b.y);
+    const actors=[...art.props.map(f=>({y:f.y*SCALE,f})),...visible,g.player].sort((a,b)=>a.y-b.y);
+    let plan=false;   // la transformación del plano se mantiene mientras se pintan muebles seguidos
     for (const actor of actors) {
+      if (actor.f) {
+        if (!plan) { ctx.save(); ctx.translate(-ox,-oy); ctx.scale(SCALE,SCALE); plan=true; }
+        art.furniture(ctx,actor.f,view,g.time,hero,g);
+        continue;
+      }
+      if (plan) { ctx.restore(); plan=false; }
       if (actor===g.player) { g.drawPlayerSprite(ctx,ox,oy); continue; }
-      if (actor.egg) { this.drawEgg(ctx,actor.egg,ox,oy); continue; }
       const x=Math.round(actor.x-ox), y=Math.round(actor.y-oy);
       const active=this.courseOpen && this.questionAt(this.npcs.indexOf(actor))!==-1;
       const frame=Math.floor(g.time*ANIMS.idle.fps)%ANIMS.idle.frames;
@@ -328,21 +338,6 @@ export class PilotMode {
         ctx.restore();
       }
     }
-  }
-  drawEgg(ctx,egg,ox,oy) {
-    const [ex,ey,w,h]=egg.at, x=Math.round(ex-w/2-ox), y=Math.round(ey-h-oy);
-    const smooth=ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(eggSprite(egg.id),x,y,w,h);
-    ctx.imageSmoothingEnabled=smooth;
-    // Destello breve cada pocos segundos, como los secretos de la planta.
-    const beat=(this.game.time+(ex%7)*0.43)%3;
-    if (beat>0.6 || settings.reduceMotion) return;
-    const k=Math.sin(beat/0.6*Math.PI), cx=x+w*0.74, cy=y+h*0.22, arm=3+k*6;
-    ctx.save();
-    ctx.globalAlpha=0.95*k; ctx.fillStyle='#FFF6D8';
-    ctx.fillRect(cx-1,cy-arm,2,arm*2); ctx.fillRect(cx-arm,cy-1,arm*2,2);
-    ctx.globalAlpha=0.5*k; ctx.fillStyle='#F7C13B'; ctx.fillRect(cx-2,cy-2,4,4);
-    ctx.restore();
+    if (plan) ctx.restore();
   }
 }

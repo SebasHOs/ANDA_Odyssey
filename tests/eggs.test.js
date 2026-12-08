@@ -17,7 +17,7 @@ import { InteriorScene } from '../src/scenes/interior/InteriorScene.js';
 import { MEZZANINE } from '../src/scenes/interior/mezzanineMap.js';
 import { PILOT_EGGS } from '../src/challenges/eggs/catalog.js';
 import { PilotRoute } from '../src/modes/pilotRoute.js';
-import { readFileSync } from 'node:fs';
+import { PILOT_FLOOR, PILOT_MAP, pilotRect } from '../src/scenes/pilot/pilotFloor.js';
 
 const monday = '2026-12-07';
 /** Media mañana de cada día de la semana del evento, en la hora de la sede. */
@@ -229,17 +229,22 @@ test('los veintidós secretos están repartidos por las dos plantas y el Piso Pi
   }
 });
 
-test('los tres secretos del Piso Pilot se alcanzan desde la escalera sin cerrar el paso', () => {
-  const floor = JSON.parse(readFileSync(new URL('../src/assets/pilot/piso.json', import.meta.url), 'utf8'));
-  assert.deepEqual(PILOT_EGGS.map((e) => e.id), ['patito', 'robot', 'placa']);
+test('los tres secretos del Piso Pilot se alcanzan desde la puerta, escondidos y sin cerrar el paso', () => {
+  const floor = PILOT_MAP;
+  assert.deepEqual(PILOT_EGGS.map((e) => e.id), ['taza', 'disquete', 'cubo']);
+  // Se dibujan con el resto de los muebles del escenario y desaparecen al recogerlos, como en la planta.
+  for (const egg of PILOT_EGGS) assert.ok(PILOT_FLOOR.fixtures.some((f) => f.kind === 'egg-' + egg.id && f.depth === 0));
   const route = new PilotRoute(floor, floor.npcs.map(([x, y]) => ({ x, y })));
   const spawn = { x: floor.spawn[0], y: floor.spawn[1] };
   for (const egg of PILOT_EGGS) {
     assert.equal(egg.day, 2);
-    const [x, y] = egg.at, [l, t, r, b] = egg.bounds;
+    const [x, y] = pilotRect([egg.at[0], egg.at[1], 0, 0]), [l, t, r, b] = pilotRect(egg.bounds);
     assert.ok(x > l && x < r && y > t && y < b, egg.id + ': el objeto queda dentro de su zona de acción');
     assert.ok(route.free(x, y), egg.id + ' sin sitio donde plantarse');
     const path = route.find(spawn, { x, y }, (p) => p.x >= l && p.x <= r && p.y >= t && p.y <= b);
-    assert.ok(path, egg.id + ' inalcanzable desde la escalera');
+    assert.ok(path, egg.id + ' inalcanzable desde la puerta');
+    // Escondidos: ni a la vista desde la entrada ni encima de un personaje.
+    assert.ok(Math.hypot(x - spawn.x, y - spawn.y) > 200, egg.id + ' demasiado cerca de la puerta');
+    for (const [nx, ny] of floor.npcs) assert.ok(Math.hypot(x - nx, y - ny) > 100, egg.id + ' encima de un personaje');
   }
 });

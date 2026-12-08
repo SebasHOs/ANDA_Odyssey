@@ -19,7 +19,7 @@ npm run dev          # abre http://localhost:5173
 
 En el ensayo local, **`npm run martes`** abre el Piso Pilot después del registro y de elegir personaje. En el evento se entra por las flechas al oeste de War Room con **E** o **Acción**, desde que abre el curso del martes; después de las 22:00 se puede seguir entrando para recorrer el piso y buscar sus secretos. Al entrar aparece un **mensaje de inicio** con los cinco personajes, el set de cada uno, dónde encontrarlos, las reglas y los secretos. Los personajes (las **Super Powers**) son los cinco distintos del que juega y se visitan en cualquier orden. Acércate a un rombo verde y la pregunta se abrirá junto al mapa. Puedes caminar con teclado o joystick, o pulsar **Seguir ruta** para ir al siguiente. La salida está junto a la escalera sur.
 
-El curso tiene **35 preguntas en cinco sets de siete** (`server/tuesdayQuestions.js`): el set 1 lo atiende el primer personaje, el 2 el segundo, etc. Los títulos de los sets y sus ubicaciones están en `src/modes/pilotSets.js`, y los puntos de los personajes y de los secretos en `src/assets/pilot/render.py` (`NPC_SPOTS`, `EGG_SPOTS`), que regenera `piso.webp` y `piso.json`. Dentro de un set las preguntas van en orden. Cada pregunta empieza con 20 segundos al encontrar al personaje. Un acierto te devuelve al mismo lugar y la siguiente se abre tras un momento. Cuando te equivocas o vence el plazo, ves la respuesta correcta y puedes cerrar el diálogo. El enlace local `/?prueba=cuestionario` permite ensayar las 35 preguntas sin sumar puntos, con la misma interacción en el mapa.
+El curso tiene **35 preguntas en cinco sets de siete** (`server/tuesdayQuestions.js`): el set 1 lo atiende el primer personaje, el 2 el segundo, etc. Los títulos de los sets y sus ubicaciones están en `src/modes/pilotSets.js`. El piso se dibuja con las mismas piezas y el mismo motor que la planta baja: `src/scenes/pilot/pilotFloor.js` recorta la zona de producción de `productionMap.js` (SMT 1 y 2, Selectiva, Test, Final Assembly, Data IO, A&R, Servicios, Mantenimiento y War Room), la cierra como escenario aparte y fija los lugares de los personajes (`NPC_SPOTS`, en píxeles del plano de la planta baja). Dentro de un set las preguntas van en orden. Cada pregunta empieza con 20 segundos al encontrar al personaje. Un acierto te devuelve al mismo lugar y la siguiente se abre tras un momento. Cuando te equivocas o vence el plazo, ves la respuesta correcta y puedes cerrar el diálogo. El enlace local `/?prueba=cuestionario` permite ensayar las 35 preguntas sin sumar puntos, con la misma interacción en el mapa.
 
 Con `npm run dev` y el calendario vacío, **Agenda → Simulador de la semana** permite elegir un día y una hora de Ciudad de México. El lunes hay práctica de bienvenida. Los tres cursos cierran a las 22:00. Cada pregunta da 20 segundos. Un acierto suma 100 puntos más un bono lineal de hasta 100 por rapidez. A los 5, 10 y 15 segundos da 175, 150 y 125 puntos. Un error o una respuesta recibida a los 20 segundos da cero. La insignia requiere acertar todas a la primera.
 
@@ -200,7 +200,7 @@ ajustes. Las pruebas están en `tests/reto01.test.js`.
 
 ## Easter eggs · secretos de la planta
 
-Veintidós secretos escondidos por los escenarios que ya existen; tres de ellos (un patito de hule, un mini robot y una placa dorada) están en el Piso Pilot. Nadie dice dónde están:
+Veintidós secretos escondidos por los escenarios que ya existen; tres de ellos (una taza «Hello, World», un disquete y un cubo Rubik) están en el Piso Pilot. Nadie dice dónde están:
 no hay marcador flotante ni pista en el mapa, sólo el aviso de interacción cuando se
 tienen delante. Se descubren explorando y no estorban a ninguna misión.
 
@@ -226,7 +226,7 @@ arranca en el **primer contacto del jugador con los secretos ese día** y se gua
 es la única lista. Al colocar un objeto, su base (`at`) tiene que quedar **por debajo** de
 la del mueble en el que se apoya: el escenario se pinta de norte a sur y uno con la base
 más alta que la mesa se dibuja antes que ella y queda tapado. `tests/eggs.test.js` lo
-comprueba para los de la planta. Los tres del Piso Pilot (`floor: 'pilot'`) usan coordenadas de su propio mapa y los dibuja `PilotMode`. La comparten el Worker —para saber el día y los puntos— y el plano
+comprueba para los de la planta. Los tres del Piso Pilot (`floor: 'pilot'`) también usan píxeles del plano de la planta baja; `pilotFloor.js` los coloca en su recorte. La comparten el Worker —para saber el día y los puntos— y el plano
 —para colocar los objetos y sus acciones—, así que mover un secreto ahí lo mueve en todas
 partes. Los sprites se dibujan por código en `eggSprites.js`, a tamaño real del plano.
 

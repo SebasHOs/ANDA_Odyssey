@@ -1,7 +1,7 @@
 // La guía calcula una ruta sobre el mismo suelo y con los mismos pies que el jugador.
 // Cada enlace representa un paso completo entre dos nodos, incluidas las esquinas de los muebles.
 const STEP = 16;
-// Los cinco personajes de piso.json ya están en orden de set: del descanso sur hacia el noroeste.
+// Los cinco personajes de pilotFloor.js ya están en orden de set: desde la puerta del War Room hacia el norte.
 export const visitOrder = [0,1,2,3,4];
 
 function blocksSegment([l,t,r,b], a, z) {

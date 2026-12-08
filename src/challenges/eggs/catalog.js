@@ -160,29 +160,30 @@ export const EGGS = [
   },
 
   /* ------------------------------------------------------ día 2 · Piso Pilot
-     Los tres del piso de producción del martes viven en otro escenario (floor 'pilot'):
-     `at` y `bounds` van en píxeles de su mapa (src/assets/pilot/piso.json), no del plano,
-     y `at` lleva el tamaño ya escalado. Sus lugares los reserva render.py (EGG_SPOTS). */
+     Los tres del piso de producción del martes viven en otro escenario (floor 'pilot'), que
+     se dibuja con las piezas de la planta baja (src/scenes/pilot/pilotFloor.js). `at` y
+     `bounds` van en píxeles del plano de la planta baja, como los demás: el escenario los
+     desplaza al recortarse, así que se pueden comparar con productionMap.js. */
   {
-    id: 'patito', day: 2, zone: 'Piso Pilot · Mantenimiento', floor: 'pilot', at: [233, 3525, 42, 36],
-    bounds: [199, 3501, 267, 3555], prompt: 'Revisar el patito',
-    name: 'Patito depurador', object: 'Patito de hule',
-    message: '¡Explicar el problema en voz alta también es depurar!',
-    note: 'Entre los anaqueles de Mantenimiento. En programación se le llama rubber duck debugging.'
+    id: 'taza', day: 2, zone: 'Piso Pilot · Test', floor: 'pilot', at: [600, 437, 9, 10],
+    bounds: [588, 427, 612, 449], prompt: 'Revisar la taza',
+    name: 'Taza «Hello, World»', object: 'Taza de café',
+    message: '¡El primer programa de cualquiera, ahora con café!',
+    note: 'Junto a la terminal de Test. «Hello, World» es lo primero que se escribe al aprender a programar.'
   },
   {
-    id: 'robot', day: 2, zone: 'Piso Pilot · Líneas SMT', floor: 'pilot', at: [520, 3485, 36, 48],
-    bounds: [486, 3461, 554, 3515], prompt: 'Revisar el robot',
-    name: 'Mini robot fuera de turno', object: 'Mini robot naranja',
-    message: '¡Se escondió para saltarse la calibración!',
-    note: 'Jura que sus mediciones son perfectas. Mejor revísalas tú.'
+    id: 'disquete', day: 2, zone: 'Piso Pilot · Data IO', floor: 'pilot', at: [358, 384, 10, 10],
+    bounds: [346, 374, 370, 396], prompt: 'Revisar el disquete',
+    name: 'Disquete de 1.44 MB', object: 'Disquete de 3½"',
+    message: '¡Toda la información de una oficina cabía aquí!',
+    note: 'Bajo el escritorio de Data IO. Hoy un modelo de IA ocupa millones de disquetes como este.'
   },
   {
-    id: 'placa', day: 2, zone: 'Piso Pilot · R&D', floor: 'pilot', at: [642, 793, 48, 36],
-    bounds: [608, 769, 676, 823], prompt: 'Revisar la placa',
-    name: 'Placa dorada ELIZA-66', object: 'Placa dorada ELIZA-66',
-    message: '¡Un pedazo de historia de la IA!',
-    note: 'ELIZA, uno de los primeros chatbots, nació en el MIT en 1966.'
+    id: 'cubo', day: 2, zone: 'Piso Pilot · Selectiva', floor: 'pilot', at: [484, 652, 9, 9],
+    bounds: [472, 642, 496, 664], prompt: 'Revisar el cubo',
+    name: 'Cubo Rubik a medio armar', object: 'Cubo Rubik',
+    message: '¡Alguien lo dejó a medio resolver!',
+    note: 'Entre las estaciones de Selectiva. Paso a paso también se resuelven los problemas difíciles.'
   },
 
   /* ----------------------------------------------------------------- día 5 */

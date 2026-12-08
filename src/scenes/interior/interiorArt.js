@@ -32,13 +32,14 @@ function makeFloor(map) {
   brush.fillRect(0, 0, 1, TILE);
   brush.fillStyle = '#97a6b0';
   brush.fillRect(1, 1, TILE - 1, 1);
-  const restricted = map === GROUND_FLOOR ? MANUFACTURING.map((area) => area.bounds) : [];
-  const surfaces = map === GROUND_FLOOR ? [...map.footprint, ...restricted, LAB_EXTENSION] : map.footprint;
+  // El Piso Pilot (map.production) trae su propia franja restringida y la cinta de sus zonas.
+  const restricted = map === GROUND_FLOOR ? MANUFACTURING.map((area) => area.bounds) : map.restricted ?? [];
+  const surfaces = map === GROUND_FLOOR ? [...map.footprint, ...restricted, LAB_EXTENSION] : [...map.footprint, ...restricted];
   ctx.fillStyle = ctx.createPattern(tile, 'repeat');
   ctx.beginPath();
   for (const [l, t, r, b] of surfaces) ctx.rect(l, t, r - l, b - t);
   ctx.fill();
-  if (map !== GROUND_FLOOR) return c;
+  if (map !== GROUND_FLOOR && !map.production) return c;
 
   ctx.fillStyle = 'rgba(29,46,65,.36)';
   for (const [l, t, r, b] of restricted) ctx.fillRect(l, t, r - l, b - t);
@@ -49,6 +50,7 @@ function makeFloor(map) {
     const [l, t, r, b] = area.bounds;
     ctx.strokeRect(l + 0.5, t + 0.5, r - l - 1, b - t - 1);
   }
+  if (map !== GROUND_FLOOR) return c;
   const [left, top, right, bottom] = LAB_EXTENSION;
   for (let y = top + 1; y < bottom - 3; y += 6) {
     ctx.fillStyle = '#34505f';
