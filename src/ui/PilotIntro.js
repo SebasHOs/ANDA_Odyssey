@@ -47,9 +47,9 @@ export class PilotIntro {
     const dark = !p.allAnswered;
     this.dialog.querySelector('h2').textContent = dark ? 'Piso Pilot · Apagón' : 'Piso Pilot';
     const blackout = dark
-      ? node('p', ['Una falla dejó el piso a oscuras. ', node('b', 'Responde las ' + p.assignments.length +
-        ' preguntas, bien o mal, para que vuelva la luz'), ' y todo regrese a la normalidad.'], 'pilotDark')
-      : node('p', 'Ya respondiste todas las preguntas: el piso volvió a la normalidad.', 'pilotLit');
+      ? node('p', ['Una falla dejó la planta sin energía. ', node('b', 'Completa las preguntas de los personajes, bien o mal, para restablecer la energía de la planta'),
+        ' y que todo vuelva a la normalidad. Si tardas en encontrar a alguien, aparecerá un rastro de energía que te guía.'], 'pilotDark')
+      : node('p', 'Completaste las preguntas: la energía de la planta está restablecida.', 'pilotLit');
     const go = node('button', dark ? 'Entrar a oscuras' : 'Explorar el piso', 'primary');
     go.type = 'button';
     go.onclick = () => this.dialog.close();

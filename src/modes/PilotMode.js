@@ -8,6 +8,7 @@ import { drawPilotDoor, spiralCrossing } from '../graphics/pilotDoor.js';
 import { courseRequest } from '../services/courseSession.js';
 import { CFG } from '../config/gameConfig.js';
 import { PilotRoute, visitOrder } from './pilotRoute.js';
+import { PilotMusic } from './pilotMusic.js';
 import { PILOT_SETS, SET_SIZE, stationOf } from './pilotSets.js';
 import { TuesdayQuiz } from '../ui/TuesdayQuiz.js';
 import { PilotIntro } from '../ui/PilotIntro.js';
@@ -20,6 +21,9 @@ const stationForQuestion = Array.from({ length: PILOT_SETS.length * SET_SIZE }, 
 const practiceStations = stationForQuestion;
 const directions = ['este','sureste','sur','suroeste','oeste','noroeste','norte','noreste'];
 const resumeKey = 'anda.pilot.room';
+const trailKey = 'anda.pilot.trail';
+/** Segundos buscando al siguiente personaje antes de que aparezca el rastro de energía. */
+const TRAIL_AFTER = 60;
 const inside = ([l,t,r,b], x, y) => x>=l && x<=r && y>=t && y<=b;
 // Zona de acción de cada secreto, del plano de la planta baja a píxeles de este escenario.
 const eggBounds = new Map(PILOT_EGGS.map(e => [e.id, pilotRect(e.bounds)]));
@@ -43,6 +47,14 @@ export class PilotMode {
     // Apagón: 1 = piso en penumbra, 0 = luz normal. Vuelve la luz al responder todas las preguntas.
     this.gloom = 1;
     this.lightReturned = false;
+    this.music = new PilotMusic();
+    // Rastro de energía hacia el siguiente personaje (ver update).
+    this.searching = 0;
+    this.trail = null;
+    this.trailFor = null;
+    this.trailAt = 0;
+    const card = document.getElementById('pilotTrail');
+    card.querySelector('button').onclick = () => { card.hidden = true; };
     window.addEventListener('pagehide', () => {
       if (game.mode === 'pilot' && this.edition) this.remember();
     });
@@ -151,6 +163,8 @@ export class PilotMode {
         this.guided=false;
         this.destination=null;
         this.dismissedIndex=null;
+        this.searching=0;
+        this.trail=null;
         this.readyAt=0;
         this.edition=board.calendar.edition;
         const [x,y]=saved?.edition===this.edition && Boolean(saved.practice)===Boolean(this.practice) && Number.isFinite(saved.x) && Number.isFinite(saved.y) &&
@@ -174,6 +188,8 @@ export class PilotMode {
     await spiralCrossing(g,async () => {
       if (await this.toWarRoom()) {
         this.activeStation=null; this.forget();
+        this.music.stop();
+        document.getElementById('pilotTrail').hidden=true;
         if (destination==='entrance') g.setMode('entrance',true);
         else g.ui.sceneTitle('PLANTA BAJA','WAR ROOM');
       }
@@ -200,6 +216,9 @@ export class PilotMode {
     if (index===-1) return;
     this.dismissedIndex=index;
     this.activeStation=station;
+    this.searching=0;               // lo encontró: el rastro se apaga y el minuto vuelve a empezar
+    this.trail=null;
+    document.getElementById('pilotTrail').hidden=true;
     g.player.vx=g.player.vy=0;
     this.guide.hidden=true;
     g.ui.openChallenge('vision',index);
@@ -290,19 +309,22 @@ export class PilotMode {
       this.updateGuide(point,nearby);
       if (nearby!==-1 && this.questionAt(nearby)!==this.dismissedIndex && g.time>=this.readyAt && !this.refreshing) this.openQuestion(nearby);
       if (!this.targetPower && this.nearExit()) this.guided=false;
+      this.updateTrail(dt,nearby);
       const egg=this.nearbyEgg();
       if (!g.ui.challengeOpen) g.ui.hint(egg ? '<kbd>E</kbd> · '+egg.prompt : this.nearExit() ? '<kbd>E</kbd> · Salir a War Room' : '');
     } else {
       this.guide.hidden=true; this.guided=false;
     }
-    // La luz vuelve cuando ya no queda ninguna pregunta, en cuanto se cierra el último panel.
+    // La energía vuelve cuando ya no queda ninguna pregunta, en cuanto se cierra el último panel.
     if (this.allAnswered && this.gloom>0 && !g.ui.challengeOpen) {
       if (!this.lightReturned) {
         this.lightReturned=true;
-        g.ui.toast('¡Volvió la luz! Respondiste las '+this.assignments.length+' preguntas y el piso regresó a la normalidad.');
+        g.ui.toast('¡Se restableció la energía de la planta!');
       }
       this.gloom=Math.max(0,this.gloom-dt/2.4);
     }
+    // Música tétrica durante el apagón y normal con la energía de vuelta.
+    this.music.ping(this.lightReturned ? 'light' : 'dark');
     const size=this.sceneSize();
     g.camera.update(dt,p,r.vw,r.vh,size.w,size.h);
     g.fitCamera(size);
@@ -351,6 +373,7 @@ export class PilotMode {
     }
     if (plan) ctx.restore();
     if (this.gloom>0) this.drawGloom(ctx,ox,oy,visible);
+    if (this.trail) this.drawTrail(ctx,ox,oy);
     // Los rombos van encima de la penumbra: son la guía para encontrar a los personajes.
     for (const [x,y] of beacons) {
       ctx.save(); ctx.translate(x,y-133);
@@ -360,6 +383,58 @@ export class PilotMode {
       ctx.fillStyle='#e6fff4'; ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(0,2); ctx.lineTo(-6,0); ctx.fill();
       ctx.restore();
     }
+  }
+  /* Rastro de energía: si pasa un minuto de juego sin dar con el siguiente personaje, una línea
+     difuminada marca el camino hasta él; la primera vez aparece una tarjeta que lo explica. */
+  updateTrail(dt,nearby) {
+    const g=this.game,p=g.player,target=this.targetPower;
+    if (target!==this.trailFor) { this.trailFor=target; this.searching=0; this.trail=null; }
+    if (!target || nearby!==-1) { this.trail=null; return; }
+    this.searching+=dt;
+    if (this.searching<TRAIL_AFTER) return;
+    if (g.time>=this.trailAt) {
+      this.trailAt=g.time+0.4;
+      const path=this.route.find(p,target,q=>this.route.closeTo(q,target));
+      this.trail=path ? [...path,{x:target.x,y:target.y}] : null;
+    }
+    if (this.trailSeen) return;
+    // La tarjeta sale la primera vez en esta sesión del navegador.
+    this.trailSeen=true;
+    let shown=false;
+    try { shown=sessionStorage.getItem(trailKey)==='1'; sessionStorage.setItem(trailKey,'1'); } catch { /* Navegación privada. */ }
+    if (shown) return;
+    const card=document.getElementById('pilotTrail');
+    card.hidden=false;
+    setTimeout(() => { card.hidden=true; },20000);   // se va sola si nadie la cierra
+  }
+  drawTrail(ctx,ox,oy) {
+    const g=this.game,p=g.player;
+    const points=[{x:p.x,y:p.y},...this.trail].map(q=>[q.x-ox,q.y-oy]);
+    if (points.length<2) return;
+    const still=settings.reduceMotion;
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,(this.searching-TRAIL_AFTER)/1.2);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    // Curvas por los puntos medios: el camino de la cuadrícula se ve como un trazo continuo.
+    for (let i=1;i<points.length-1;i++) {
+      const [x,y]=points[i], [nx,ny]=points[i+1];
+      ctx.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2);
+    }
+    ctx.lineTo(...points[points.length-1]);
+    ctx.shadowColor='rgba(105,244,186,.85)';
+    ctx.shadowBlur=16;
+    ctx.strokeStyle='rgba(105,244,186,.22)';
+    ctx.lineWidth=16;
+    ctx.stroke();
+    ctx.shadowBlur=6;
+    ctx.strokeStyle='rgba(200,255,230,.7)';
+    ctx.lineWidth=3;
+    ctx.setLineDash([10,14]);
+    ctx.lineDashOffset=still ? 0 : -g.time*32;
+    ctx.stroke();
+    ctx.restore();
   }
   /* Apagón del Piso Pilot: color frío y apagado, oscuridad con la linterna del jugador, un halo
      tenue en cada personaje, lámparas que parpadean e intentan volver y una luz de emergencia
