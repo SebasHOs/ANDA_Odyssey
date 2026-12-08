@@ -43,10 +43,18 @@ export class PilotIntro {
     const status = p.practice ? 'Práctica: las respuestas no suman puntos.'
       : board.openEvent(event) ? 'Preguntas abiertas hasta las ' + clock.format(event.closes) + ' (hora de la sede).'
         : 'El curso ya cerró: puedes recorrer el piso y buscar los secretos.';
-    const go = node('button', 'Explorar el piso', 'primary');
+    // Apagón: el piso sigue en penumbra hasta responder todas las preguntas, bien o mal.
+    const dark = !p.allAnswered;
+    this.dialog.querySelector('h2').textContent = dark ? 'Piso Pilot · Apagón' : 'Piso Pilot';
+    const blackout = dark
+      ? node('p', ['Una falla dejó el piso a oscuras. ', node('b', 'Responde las ' + p.assignments.length +
+        ' preguntas, bien o mal, para que vuelva la luz'), ' y todo regrese a la normalidad.'], 'pilotDark')
+      : node('p', 'Ya respondiste todas las preguntas: el piso volvió a la normalidad.', 'pilotLit');
+    const go = node('button', dark ? 'Entrar a oscuras' : 'Explorar el piso', 'primary');
     go.type = 'button';
     go.onclick = () => this.dialog.close();
     this.body.replaceChildren(
+      blackout,
       node('p', ['Cinco personajes te esperan en el piso de producción. Cada uno tiene ', node('b', SET_SIZE + ' preguntas'),
         ' de un set del curso. Búscalos en cualquier orden: al acercarte, su pregunta se abre sola. ',
         '«Seguir ruta» te lleva al siguiente.']),

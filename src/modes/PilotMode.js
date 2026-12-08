@@ -12,6 +12,8 @@ import { PILOT_SETS, SET_SIZE, stationOf } from './pilotSets.js';
 import { TuesdayQuiz } from '../ui/TuesdayQuiz.js';
 import { PilotIntro } from '../ui/PilotIntro.js';
 import { PILOT_EGGS, actionOf } from '../challenges/eggs/catalog.js';
+import { makeCanvas } from '../graphics/canvas.js';
+import { settings } from '../services/settings.js';
 
 // Cinco personajes desde el descanso sur hacia el noroeste; cada uno atiende las siete preguntas de su set.
 const stationForQuestion = Array.from({ length: PILOT_SETS.length * SET_SIZE }, (_,i) => stationOf(i));
@@ -38,6 +40,9 @@ export class PilotMode {
     this.readyAt = 0;
     this.done = 0;
     this.activeStation = null;
+    // Apagón: 1 = piso en penumbra, 0 = luz normal. Vuelve la luz al responder todas las preguntas.
+    this.gloom = 1;
+    this.lightReturned = false;
     window.addEventListener('pagehide', () => {
       if (game.mode === 'pilot' && this.edition) this.remember();
     });
@@ -47,6 +52,8 @@ export class PilotMode {
     const ids=registry.map(c=>c.id).filter(id=>id!==playerId);
     this.npcs.forEach((n,i)=>{ n.id=ids[i%ids.length]; });
   }
+  /** Ya respondió todas, bien o mal (las vencidas también cuentan como respondidas). */
+  get allAnswered() { return this.assignments.length>0 && this.done>=this.assignments.length; }
   get nextStation() {
     if (this.pending) return this.assignments[this.pending.index];
     return this.assignments.find((_,i)=>!this.completed.has(i));
@@ -138,6 +145,8 @@ export class PilotMode {
         const [,response]=await Promise.all([this.preload(),courseRequest(this.apiPath(),board.calendar.edition),board.refresh()]);
         if (board.now()<event.opens) throw new Error('El curso del martes todavía no abre.');
         this.setProgress(response.progress);
+        this.gloom=this.allAnswered ? 0 : 1;
+        this.lightReturned=this.allAnswered;
         this.refreshAfter=0;
         this.guided=false;
         this.destination=null;
@@ -152,7 +161,7 @@ export class PilotMode {
         g.player.anim.play('idle',true);
         g.centerCamera();
         this.remember();
-        g.ui.sceneTitle('AI WEEK · MARTES','PISO PILOT');
+        g.ui.sceneTitle('AI WEEK · MARTES',this.allAnswered ? 'PISO PILOT' : 'PISO PILOT · APAGÓN');
       });
       // Mensaje de inicio: quiénes son los cinco personajes, dónde están, las reglas y los secretos.
       if (g.mode==='pilot') this.intro.show(event);
@@ -286,6 +295,14 @@ export class PilotMode {
     } else {
       this.guide.hidden=true; this.guided=false;
     }
+    // La luz vuelve cuando ya no queda ninguna pregunta, en cuanto se cierra el último panel.
+    if (this.allAnswered && this.gloom>0 && !g.ui.challengeOpen) {
+      if (!this.lightReturned) {
+        this.lightReturned=true;
+        g.ui.toast('¡Volvió la luz! Respondiste las '+this.assignments.length+' preguntas y el piso regresó a la normalidad.');
+      }
+      this.gloom=Math.max(0,this.gloom-dt/2.4);
+    }
     const size=this.sceneSize();
     g.camera.update(dt,p,r.vw,r.vh,size.w,size.h);
     g.fitCamera(size);
@@ -316,6 +333,7 @@ export class PilotMode {
     const visible=this.npcs.filter(n=>n.x>ox-55 && n.x<ox+r.vw+55 && n.y>oy-10 && n.y<oy+r.vh+155);
     const actors=[...art.props.map(f=>({y:f.y*SCALE,f})),...visible,g.player].sort((a,b)=>a.y-b.y);
     let plan=false;   // la transformación del plano se mantiene mientras se pintan muebles seguidos
+    const beacons=[];
     for (const actor of actors) {
       if (actor.f) {
         if (!plan) { ctx.save(); ctx.translate(-ox,-oy); ctx.scale(SCALE,SCALE); plan=true; }
@@ -329,15 +347,63 @@ export class PilotMode {
       const frame=Math.floor(g.time*ANIMS.idle.fps)%ANIMS.idle.frames;
       r.shadow(ctx,x,y,12,0.28);
       ctx.drawImage(g.chars.getFor(actor.id,0,'idle',frame),x-48,y-GROUND);
-      if (active) {
-        ctx.save(); ctx.translate(x,y-133);
-        ctx.fillStyle='#69f4ba'; ctx.strokeStyle='#103e37'; ctx.lineWidth=2;
-        ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(9,0); ctx.lineTo(0,14); ctx.lineTo(-9,0); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle='#e6fff4'; ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(0,2); ctx.lineTo(-6,0); ctx.fill();
-        ctx.restore();
-      }
+      if (active) beacons.push([x,y]);
     }
     if (plan) ctx.restore();
+    if (this.gloom>0) this.drawGloom(ctx,ox,oy,visible);
+    // Los rombos van encima de la penumbra: son la guía para encontrar a los personajes.
+    for (const [x,y] of beacons) {
+      ctx.save(); ctx.translate(x,y-133);
+      ctx.fillStyle='#69f4ba'; ctx.strokeStyle='#103e37'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(9,0); ctx.lineTo(0,14); ctx.lineTo(-9,0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#e6fff4'; ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(0,2); ctx.lineTo(-6,0); ctx.fill();
+      ctx.restore();
+    }
+  }
+  /* Apagón del Piso Pilot: color frío y apagado, oscuridad con la linterna del jugador, un halo
+     tenue en cada personaje, lámparas que parpadean e intentan volver y una luz de emergencia
+     roja en los bordes. Con «reducir movimiento» queda la penumbra sin parpadeos. */
+  drawGloom(ctx,ox,oy,npcs) {
+    const g=this.game,r=g.renderer,vw=r.vw,vh=r.vh,k=this.gloom,t=g.time,still=settings.reduceMotion;
+    ctx.save();
+    ctx.globalCompositeOperation='saturation';
+    ctx.fillStyle='rgba(128,128,128,'+(0.7*k)+')';
+    ctx.fillRect(0,0,vw,vh);
+    ctx.globalCompositeOperation='multiply';
+    ctx.fillStyle='rgba(86,112,138,'+(0.85*k)+')';
+    ctx.fillRect(0,0,vw,vh);
+    ctx.restore();
+    const shade=this.shade ??= makeCanvas(vw,vh);
+    if (shade.c.width!==vw || shade.c.height!==vh) { shade.c.width=vw; shade.c.height=vh; }
+    const x=shade.x;
+    // Cada once segundos las lámparas intentan volver: dos destellos cortos.
+    const beat=t%11, surge=still ? 0 : beat<0.08 || (beat>0.19 && beat<0.26) ? 0.55 : 0;
+    const flicker=still ? 1 : 1+0.05*Math.sin(t*12.7)+0.03*Math.sin(t*31.1);
+    x.globalCompositeOperation='source-over';
+    x.clearRect(0,0,vw,vh);
+    x.fillStyle='rgba(2,4,10,'+(0.88*k*(1-surge))+')';
+    x.fillRect(0,0,vw,vh);
+    x.globalCompositeOperation='destination-out';
+    const light=(cx,cy,radius,strength) => {
+      const glow=x.createRadialGradient(cx,cy,0,cx,cy,radius);
+      glow.addColorStop(0,'rgba(0,0,0,'+strength+')');
+      glow.addColorStop(0.55,'rgba(0,0,0,'+(strength*0.7)+')');
+      glow.addColorStop(1,'rgba(0,0,0,0)');
+      x.fillStyle=glow;
+      x.fillRect(cx-radius,cy-radius,radius*2,radius*2);
+    };
+    const p=g.player;
+    light(p.x-ox,p.y-oy-40,165*flicker,1);
+    for (const n of npcs) light(n.x-ox,n.y-oy-50,70,0.55);
+    x.globalCompositeOperation='source-over';
+    ctx.drawImage(shade.c,0,0);
+    if (still) return;
+    const pulse=(0.5+0.5*Math.sin(t*1.6))*0.18*k;
+    const edge=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*0.35,vw/2,vh/2,Math.max(vw,vh)*0.72);
+    edge.addColorStop(0,'rgba(120,10,20,0)');
+    edge.addColorStop(1,'rgba(160,16,30,'+pulse+')');
+    ctx.fillStyle=edge;
+    ctx.fillRect(0,0,vw,vh);
   }
 }
