@@ -9,7 +9,7 @@ self.addEventListener('push', event => {
     await self.registration.showNotification('ANDA · Actividad abierta', {
       body:names + (active.length === 1 && active[0].id !== 'final' ? ' · Cierra a las 22:00' :
         active.length === 1 ? ' · Final hasta el viernes a las 23:59. Desempate hasta el jueves a las 23:59.' :
-          ' · Curso hasta las 22:00 del jueves. Final hasta las 23:59 del viernes; desempate hasta las 23:59 del jueves.'),
+          ' · Misión 3 hasta las 22:00 del jueves. Final hasta las 23:59 del viernes; desempate hasta las 23:59 del jueves.'),
       icon:'/icon-192.png',tag:'anda-'+data.edition+'-'+data.opening,
       data:{ edition:data.edition, event:active.length===1 ? active[0].id : '' }
     });

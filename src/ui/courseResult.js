@@ -10,7 +10,7 @@ export function courseResult(host,state,repeat,exit) {
     if(state.last.explanation) el('small',state.last.explanation);
   }
   if(state.million) el('p','Premio de la escalera · '+prize(prizeWon(state.hits,state.retired,state.total)));
-  if(state.perfect && !state.practice) el('p','Insignia · Curso perfecto');
+  if(state.perfect && !state.practice) el('p','Insignia · Misión perfecta');
   el('small','La clasificación conserva la primera partida.');
   const retry=el('button','Repetir como práctica');
   retry.onclick=async()=>{retry.disabled=true;try{await repeat();}catch(err){el('p',err.message);retry.disabled=false;}};

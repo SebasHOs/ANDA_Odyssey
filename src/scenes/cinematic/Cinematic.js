@@ -95,6 +95,13 @@ export class Cinematic {
     st.classList.remove('cine', 'cine-hud');
     this.$('cineUI').classList.remove('show');
     this.setSub('', 0); this.setCap('');
+    if (this.game.touch) {
+      // La repetición reconstruye el set en start(). Libera los lienzos grandes al salir.
+      this.fxA.c.width=1; this.fxB.c.width=1;
+      this.built.c.width=1;
+      this.set=null; this.built=null; this.blockT=null; this.logo=null;
+      this.objs=[]; this.heroShards=[]; this.warm=[];
+    }
     this.game.endIntro(!!skipped);
   }
   /* texto de ANDA: n caracteres visibles; el resto ocupa sitio (invisible) para que el panel no baile */

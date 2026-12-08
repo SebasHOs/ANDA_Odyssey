@@ -70,7 +70,18 @@ export class InteriorMode {
     const sz = this.sceneSize();
     g.camera.update(dt, p, g.renderer.vw, g.renderer.vh, sz.w, sz.h);   // seguimiento suave
     g.fitCamera(sz);
-    sc.draw(g.renderer.ctx, g.camera, g);
+    if (!(g.touch && g.ui.board.millionShow && g.ui.board.root.open)) {
+      const idle = g.touch && !g.presence.peers.size && !sc.esd &&
+        (p.anim.name === 'idle' || p.anim.name === 'seated') &&
+        this.lastCameraX === g.camera.ox && this.lastCameraY === g.camera.oy &&
+        g.camera.zoom === g.zoomTarget && this.lastFloor === sc.map;
+      this.idleTime = idle ? (this.idleTime || 0) + dt : 0;
+      if (this.idleTime < 1 || g.time - this.lastPaint >= 1/20 || dt === 0) {
+        sc.draw(g.renderer.ctx, g.camera, g);
+        this.lastPaint = g.time;
+      }
+      this.lastCameraX = g.camera.ox; this.lastCameraY = g.camera.oy; this.lastFloor = sc.map;
+    }
     g.ui.updateHUD();
   }
 }

@@ -1,3 +1,5 @@
+import { plantAccess, sessionToken } from './plantAccess.js';
+export { PlantRoom } from './plantRoom.js';
 import { accessStatus, finalRun } from './finalAccess.js';
 import { FINAL_SECONDS, finalQuestions } from '../src/finale/questions.js';
 import { calendar, eventDay, isOpen, sedeDate, timeZone } from './calendar.js';
@@ -18,11 +20,6 @@ class ApiError extends Error {
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status, headers: { 'Cache-Control': 'private, no-store', ...headers }
 });
-function sessionToken(request, name) {
-  const cookies = (request.headers.get('Cookie') || '').split(';').map(s => s.trim());
-  const token = cookies.find(s => s.startsWith(name+'='))?.slice(name.length+1) || '';
-  return /^[\da-f-]{36}$/.test(token) ? token : '';
-}
 /* Puntos y posición de cada participante de la edición. Los cursos y Flow Factory suman
    puntos y el final sólo desempata, igual que en la clasificación de la agenda. Espera
    (edition, now) y deja disponibles token, name, points, tiebreak y position. */
@@ -389,7 +386,14 @@ export async function handleApi(request, env, now, realNow = now ?? Date.now()) 
 }
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
+    if(new URL(request.url).pathname==='/api/planta') {
+      const access=await plantAccess(request,env);
+      if(access instanceof Response) return access;
+      const room=env.PLANT_ROOM.get(env.PLANT_ROOM.idFromName(access.edition));
+      return room.fetch('https://plant.internal/',{headers:{Upgrade:'websocket',
+        'X-Plant-Player':encodeURIComponent(JSON.stringify(access))}});
+    }
     if (new URL(request.url).pathname.startsWith('/api/')) return handleApi(request,env);
     return env.ASSETS.fetch(request);
   },

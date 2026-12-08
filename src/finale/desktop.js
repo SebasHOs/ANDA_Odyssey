@@ -7,7 +7,7 @@ const today = opts => new Date().toLocaleDateString('es-MX', opts);
 const subject = '¡Felicidades! Tienes una transmisión';
 
 const inbox = [
-  ['AI WEEK Curso Intelligent Workflow', 'Gracias por asistir', 'Les compartimos la presentación y los ejercicios…'],
+  ['Misión 3', 'Gracias por jugar', 'Ya puedes consultar el resultado de tu misión…'],
   ['TI Planta', 'Mantenimiento nocturno', 'Los servidores de la línea 2 se reiniciarán…'],
   ['Comedor', 'Menú del viernes', 'Chilaquiles, pozole y agua de jamaica…']
 ];
@@ -15,7 +15,7 @@ const inbox = [
 /** Monta el escritorio. Devuelve {root, arrive(), read()}. */
 export function pcDesk({ onOpen, alias }) {
   const root = panel('pc');
-  const shortcuts = panel('pc-icons', ...[['papelera', 'Papelera'], ['equipo', 'Este equipo'], ['carpeta', 'Intelligent Workflow'], ['hoja', 'Turnos.xlsx']]
+  const shortcuts = panel('pc-icons', ...[['papelera', 'Papelera'], ['equipo', 'Este equipo'], ['carpeta', 'Misión 3'], ['hoja', 'Turnos.xlsx']]
     .map(([name, text]) => panel('pc-icon', icon(name), el('span', '', text))));
   const list = panel('mail-list', el('h2', '', 'Prioritarios'), ...inbox.map(([who, what, text]) =>
     panel('mail-row', el('b', '', who), el('strong', '', what), el('small', '', text))));

@@ -46,7 +46,7 @@ export class UIManager {
     this.$('btnEvents').onclick = () => this.openChallenge();
     this.$('chBack').onclick = () => this.closeChallenge();
     this.$('regForm').onsubmit = ev => { ev.preventDefault(); this.submitName(); };
-    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante');
+    this.$('exploreOnly').onclick = () => this.finishRegistration('Visitante',false);
     this.$('btnName').onclick = () => this.askName(true);
     this.$('btnChar').onclick = () => this.openSelect();
     this.$('selStart').onclick = () => this.startAdventure();
@@ -187,7 +187,9 @@ export class UIManager {
       this.$('exploreOnly').hidden = false;
     } finally { this.saving = false; this.$('regOk').disabled = false; }
   }
-  finishRegistration(name) {
+  finishRegistration(name,registered=true) {
+    this.game.presence.stop();
+    this.game.registered=registered;
     this.game.playerName = name;
     localStore.set('alias', name);                     // lo usa el final. Solo vive en este navegador
     this.$('hudName').textContent = name;
@@ -244,6 +246,7 @@ export class UIManager {
     if (this.game.crossing) return;
     if (!this.selCanvases) this.buildSelect();
     this.pick(this.game.chars.charId);
+    this.lastSelectFrame = -1;
     this.selOpen = true;
     this.game.input.enabled = false;
     this.$('charSelect').classList.add('show');
@@ -252,6 +255,8 @@ export class UIManager {
     if (!this.selOpen) return;
     const a = ANIMS.idle;
     const f = Math.floor(time * a.fps) % a.frames;
+    if (this.lastSelectFrame === f) return;
+    this.lastSelectFrame = f;
     for (const s of this.selCanvases) {
       s.cx.clearRect(0, 0, CFG.SPR_W, CFG.SPR_H);
       s.cx.drawImage(this.game.chars.getFor(s.id, 0, 'idle', f), 0, 0);
@@ -396,7 +401,7 @@ export class UIManager {
   dialogOpen() { return this.$('dialog').classList.contains('show'); }
   updateHUD() {
     const g = this.game, p = g.player;
-    if (g.time < (this.nextHud || 0)) return;
+    if (!this.$('hud').open || g.time < (this.nextHud || 0)) return;
     this.nextHud = g.time + 0.2;
     this.$('hudZone').textContent = g.mode === 'interior' ? g.interior.zoneAt(p.x, p.y)
       : g.mode === 'entrance' ? 'Exterior · Entrada' : '—';

@@ -11,6 +11,6 @@ export default defineConfig(async ({ command, mode, isPreview }) => ({
   build: {
     outDir: 'dist',          // carpeta que publica Firebase Hosting (ver firebase.json)
     sourcemap: false,
-    target: 'es2022'
+    target: ['es2022', 'safari16']
   }
 }));
